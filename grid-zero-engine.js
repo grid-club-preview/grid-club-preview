@@ -1,7 +1,7 @@
 /* Zero Down v5: single-number play with difficulty-specific final six numbers. */
 (function(root){
 'use strict';
-const VERSION=5,PREVIEW=6;
+const VERSION=6,PREVIEW=6;
 const V2_DIFFICULTIES=Object.freeze({
  beginner:Object.freeze({traySize:1,baseMin:3,baseMax:7,smallOnes:9,smallTwos:6}),
  apprentice:Object.freeze({traySize:2,baseMin:3,baseMax:9,smallOnes:4,smallTwos:5}),
@@ -18,7 +18,8 @@ const DIFFICULTIES=Object.freeze({
  beginner:Object.freeze({...V3_DIFFICULTIES.beginner,traySize:1}),
  medium:Object.freeze({...V3_DIFFICULTIES.apprentice,traySize:1}),
  hard:Object.freeze({...V3_DIFFICULTIES.advanced,traySize:1}),
- expert:Object.freeze({...V3_DIFFICULTIES.expert,traySize:1})
+ expert:Object.freeze({...V3_DIFFICULTIES.expert,traySize:1}),
+ fiendish:Object.freeze({traySize:1})
 });
 function rng(seed){let x=Number(seed)>>>0||1;return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;};}
 const rand=(r,min,max)=>min+Math.floor(r()*(max-min+1));
@@ -105,7 +106,7 @@ const TAILS=Object.freeze({
  hard:{small:[0,2],large:[2,4],last:[3,7]},
  expert:{small:[0,1],large:[3,5],last:[4,9]}
 });
-function generate(seed,difficulty='beginner'){
+function version5(seed,difficulty='beginner'){
  if(typeof difficulty==='number')return legacy(seed,difficulty);
  const rule=TAILS[difficulty];if(!rule)throw Error('Invalid difficulty');
  const r=rng((Number(seed)^0x9e3779b9)>>>0),within=(v,range)=>v>=range[0]&&v<=range[1];
@@ -125,13 +126,45 @@ function generate(seed,difficulty='beginner'){
      const endings=chosen.filter(x=>within(x.value,rule.last));if(!endings.length)continue;
      const last=endings[rand(r,0,endings.length-1)],tail=shuffle(chosen.filter(x=>x.i!==last.i),r).concat(last);
      const out=front.concat(tail);if(!varied(out.map(x=>x.value)))continue;
-     return {...p,version:VERSION,seed:Number(seed)>>>0,numbers:out.map(x=>x.value),solution:out.map(x=>x.cell)};
+     return {...p,version:5,seed:Number(seed)>>>0,numbers:out.map(x=>x.value),solution:out.map(x=>x.cell)};
    }
  }
  // Deterministic, tested fallback for extremely unlucky seeds.
- if((Number(seed)>>>0)!==174937)return {...generate(174937,difficulty),seed:Number(seed)>>>0};
+ if((Number(seed)>>>0)!==174937)return {...version5(174937,difficulty),seed:Number(seed)>>>0};
  throw Error('Unable to generate constrained tail');
 }
+function generate(seed,difficulty='beginner'){
+ if(typeof difficulty==='number')return legacy(seed,difficulty);
+ if(!DIFFICULTIES[difficulty])throw Error('Invalid difficulty');
+ if(difficulty==='beginner'||difficulty==='medium')return {...version5(seed,difficulty),version:VERSION,hidden:[]};
+ const mode=difficulty==='fiendish'?'expert':difficulty,r=rng((Number(seed)^0x4f1bbcdc)>>>0);
+ const roll=r(),target=mode==='hard'?(roll<.3?0:roll<.7?1:2):(roll<.6?0:roll<.9?1:2);
+ const rule=TAILS[mode],inRange=(v,a)=>v>=a[0]&&v<=a[1];
+ for(let a=0;a<128;a++){
+  const p=version4(a===0?seed:rand(r,1,4294967295),mode);
+  const pieces=p.numbers.map((value,i)=>({value,cell:p.solution[i],i}));
+  const small=pieces.filter(x=>x.value<=2),other=pieces.filter(x=>x.value>2);
+  if(small.length<target||other.length<7-target)continue;
+  for(let k=0;k<96;k++){
+   const chosen=shuffle(small.slice(),r).slice(0,target).concat(shuffle(other.slice(),r).slice(0,7-target));
+   const tail=shuffle(chosen,r),six=tail.slice(1),large=six.filter(x=>x.value>=5).length;
+   if(!inRange(large,rule.large)||!inRange(tail[6].value,rule.last)||!inRange(six.filter(x=>x.value<=2).length,rule.small))continue;
+   const ids=new Set(tail.map(x=>x.i)),out=pieces.filter(x=>!ids.has(x.i)).concat(tail);
+   if(out.some((x,i)=>i>=2&&x.value===out[i-1].value&&x.value===out[i-2].value))continue;
+   const hidden=[];
+   if(difficulty==='fiendish'){
+    const candidates=shuffle(Array.from({length:out.length-4},(_,i)=>i+4),r);
+    const count=rand(r,3,5);
+    // Four-index spacing ensures at most two concealed values in any six-tile preview.
+    for(const index of candidates){if(hidden.every(x=>Math.abs(x.index-index)>=4)){hidden.push({index,reveal:rand(r,1,3)});if(hidden.length===count)break;}}
+    if(hidden.length<3)continue;
+   }
+   return {...p,version:VERSION,seed:Number(seed)>>>0,difficulty,numbers:out.map(x=>x.value),solution:out.map(x=>x.cell),hidden};
+  }
+ }
+ throw Error('Unable to generate final-seven puzzle');
+}
+function concealed(p,index,cursor,furthest=cursor){const h=p.hidden?.find(x=>x.index===index);return !!h&&index-Math.max(cursor,furthest)+1>h.reveal;}
 function fresh(puzzle){return {cells:puzzle.cells.slice(),tray:puzzle.numbers.slice(0,puzzle.traySize),cursor:puzzle.traySize,moves:0};}
 function status(s){if(s.cells.every(n=>n===0))return 'won';return s.tray.some(v=>v!==null&&s.cells.some(n=>n>=v))?'playing':'stuck';}
 function place(p,s,tile,cell){
@@ -145,5 +178,5 @@ function valid(p,s){
  if(!s.cells.every((v,i)=>Number.isInteger(v)&&v>=0&&v<=p.cells[i])||!s.tray.every(v=>v===null||Number.isInteger(v)&&v>=1&&v<=9))return false;
  const rest=s.tray.filter(v=>v!==null).concat(p.numbers.slice(s.cursor));return s.moves===p.numbers.length-rest.length&&s.cells.reduce((a,b)=>a+b,0)===rest.reduce((a,b)=>a+b,0);
 }
-const api={VERSION,PREVIEW,DIFFICULTIES,generate,legacy,version2,version3,version4,TAILS,fresh,status,place,remaining,valid};root.GridZeroEngine=Object.freeze(api);if(typeof module!=='undefined'&&module.exports)module.exports=api;
+const api={VERSION,PREVIEW,DIFFICULTIES,generate,legacy,version2,version3,version4,version5,TAILS,concealed,fresh,status,place,remaining,valid};root.GridZeroEngine=Object.freeze(api);if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);
