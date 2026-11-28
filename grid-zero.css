@@ -68,3 +68,5 @@
 
 /* v0.9.88: Zero Down Daily Challenge */
 .gzdDailyCard{text-align:center}.gzdDailyCard h3{font-size:22px}.gzdPreview{width:148px;margin:16px auto;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.gzdPreview span{display:grid;place-items:center;aspect-ratio:1;background:#30465f;border:1px solid #526e89;border-radius:9px;color:#aebfd1;font-size:24px;font-weight:850}.gzdReward{color:#edc37d;font-weight:800}.gzdTotal{text-align:center}.gzcTimedIntro #gzdLimit{font-size:17px;font-weight:700;color:#e8f1fa;margin:12px 0 20px}#gzdIntro .gzcTimerIcon{font-size:42px}#gzdNotice:empty,#gzdStatus:empty{display:none}
+
+.gzcResultDialog #gzdClock{font-weight:750;color:#f5d9ab}
