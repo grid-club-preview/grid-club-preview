@@ -3686,6 +3686,7 @@ function record(progress,id,timeMs,moves,hints){
 }
 function spend(progress,amount,kind,attemptId){
  const p=normalize(progress),cost=Number(amount);
+ if(kind==='zero-stage-retry'&&cost===5&&attemptId&&p.spend[attemptId]?.[kind])return true;
  if(!attemptId||p.credits<cost)return false;
  const history=p.spend[attemptId] ||= {hint:0,'extra-time':0};
  // In-play: at most two +15s boosts, each at 5 credits.
@@ -3696,6 +3697,8 @@ function spend(progress,amount,kind,attemptId){
    if(cost!==COST)return false;
  }else if(kind==='word-friend'){
    if(cost!==10||history['word-friend'])return false;
+ }else if(kind==='zero-stage-retry'){
+   if(cost!==5)return false;
  }else if(kind==='word-rerack'){
    if(cost!==5)return false;
  }else if(kind==='pipe-hint-square'){

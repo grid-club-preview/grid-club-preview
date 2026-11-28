@@ -1,9 +1,9 @@
-/* Grid Club v0.9.83 · Zero Down rankings and personal stats */
-const CACHE='gridclub-pwa-v0.9.83';
+/* Grid Club v0.9.84 · Zero Down campaign */
+const CACHE='gridclub-pwa-v0.9.84';
 const APP_FILES=[
   './','./index.html',
   './puzzle.js?v=0.9.66',
-  './levels.js?v=0.9.56',
+  './levels.js?v=0.9.84',
   './win-messages.js?v=0.9.45',
   './daily-journey.js?v=0.9.73',
   './club-credits.js?v=0.9.11',
@@ -16,9 +16,10 @@ const APP_FILES=[
   './word-rescue-lexicon.js?v=0.9.30',
   './word-rescue-engine.js?v=0.9.72',
   './word-rescue.js?v=0.9.74',
-  './grid-zero.css?v=0.9.83',
+  './grid-zero.css?v=0.9.84',
   './grid-zero-engine.js?v=0.9.82',
-  './grid-zero.js?v=0.9.83',
+  './zero-down-levels.js?v=0.9.84',
+  './grid-zero.js?v=0.9.84',
   './edge-navigation.js?v=0.9.74',
   './vault-reward.js?v=0.9.25',
   './pipe-engine.js?v=0.9.33',
