@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="dot-daily.css?v=0.9.25">
   <link rel="stylesheet" href="home-roadmap.css?v=0.9.26">
   <link rel="stylesheet" href="word-rescue.css?v=0.9.74">
-  <link rel="stylesheet" href="grid-zero.css?v=0.9.87">
+  <link rel="stylesheet" href="grid-zero.css?v=0.9.88">
   <style>
     :root { color-scheme: dark; --bg:#0e1424; --surface:#1a243a; --tile:#253147; --muted:#9daabe; --mint:#7be3d4; --purple:#a178ff; }
     * { box-sizing: border-box; }
@@ -339,7 +339,7 @@
 <body>
   <main class="shell">
     <section id="home">
-      <header><div><div class="eyebrow">GRID CLUB</div><h1>A pocketful of challenges.</h1></div><div class="homeBrand"><div class="mark">✦</div><span class="homeVersion" id="homeVersion">v0.9.87</span></div></header>
+      <header><div><div class="eyebrow">GRID CLUB</div><h1>A pocketful of challenges.</h1></div><div class="homeBrand"><div class="mark">✦</div><span class="homeVersion" id="homeVersion">v0.9.88</span></div></header>
       <div class="homeSectionHeader" aria-label="Puzzle Deck games">
         <div class="eyebrow">PUZZLE DECK</div>
         <span class="homeSectionCount">4 playable · 3 planned</span>
@@ -442,11 +442,16 @@
   </svg></div><div class="gzHeroCopy"><h3>Zero every square before the grid locks.</h3><p>Subtract the right numbers and bring the whole board down to zero.</p><p class="gzHeroTagline">Think ahead. Beat the clock. Zero Down.</p></div>
 </div>
         <button id="gzContinue" class="gzPrimary gzContinue" type="button" hidden>Continue last puzzle ›</button>
-        <button id="gzLevels" class="wrMode gzMenuMode" type="button"><span class="wrModeIcon" aria-hidden="true">▦</span><span><strong>Zero Down Levels</strong><small>Play levels · Earn credits</small></span><span class="tileArrow" aria-hidden="true">›</span></button>
+        <button id="gzDailyEntry" class="wrMode gzMenuMode" type="button"><span class="wrModeIcon" aria-hidden="true">☀</span><span><strong>Daily Challenge</strong><small>Same puzzle for everyone · Earn credits</small></span><span class="tileArrow" aria-hidden="true">›</span></button><button id="gzLevels" class="wrMode gzMenuMode" type="button"><span class="wrModeIcon" aria-hidden="true">▦</span><span><strong>Zero Down Levels</strong><small>Play levels · Earn credits</small></span><span class="tileArrow" aria-hidden="true">›</span></button>
         <div class="gzCard gzFreePlay"><h3>Free Play</h3><div class="gzChoices" role="group" aria-label="Difficulty"><button id="gzChoiceBeginner" type="button" aria-pressed="true">Beginner</button><button id="gzChoiceMedium" type="button" aria-pressed="false" disabled>Medium</button><button id="gzChoiceHard" type="button" aria-pressed="false" disabled>Hard</button><button id="gzChoiceExpert" type="button" aria-pressed="false" disabled>Expert</button><button id="gzChoiceFiendish" type="button" aria-pressed="false" disabled>Fiendish</button></div><button id="gzStart" class="gzPrimary" type="button">Play now ›</button></div>
         <div class="gzControls"><button id="gzLeaderboards" class="gzSecondary" type="button">Leaderboard</button><button id="gzPersonalStats" class="gzSecondary" type="button">Your stats</button></div><details class="gzCard gzRules"><summary>How to play</summary><div class="gzRulesCopy"><p>Select a square to subtract the highlighted number from that square. Make every square zero to win.</p><p>Each subtraction brings the next number into play. Plan ahead: a wrong choice can leave you stuck. Restart to try the same puzzle again.</p></div></details>
       </div>
-      <div id="gzCampaign" hidden>
+      <div id="gzDaily" hidden><div id="gzdMenu"><div class="gzCard gzdDailyCard"><p class="eyebrow" id="gzdDate"></p><div class="gzdPreview" aria-hidden="true"><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span></div><h3>Today’s puzzle</h3><p id="gzdSummary" class="gzFine"></p><p id="gzdReward" class="gzdReward"></p><button id="gzdStart" class="gzPrimary" type="button">Play now ›</button><button id="gzdLeaderboard" class="gzSecondary" type="button">Today’s leaderboard</button><p id="gzdStatus" class="gzFine" role="status"></p><button id="gzdNext" class="gzPrimary" type="button" hidden>Next Daily Challenge ›</button><p id="gzdTomorrow" class="gzFine" hidden>All Daily Challenges complete, more tomorrow</p></div><details class="gzCard gzRules"><summary>Daily Challenge rules</summary><div class="gzRulesCopy"><p>Everyone plays the same puzzle. Restarts are free. Fewest restarts ranks first, then fastest total time.</p><p>The clock keeps running if you leave. On timed puzzles, restarting retains remaining time; after timeout you can retry the same puzzle with a fresh countdown. Total time and restarts carry over.</p><p>Earn 10, 8, 6 or 5 credits for completing with 0, 1, 2 or 3+ restarts. Offline starts count as personal results only.</p></div></details></div>
+<div id="gzdPlay" hidden><div class="gzStats"><div class="gzStat"><small>Zeroed</small><strong id="gzdZeroed">0/9</strong></div><div class="gzStat"><small id="gzdTimeLabel">Time</small><strong id="gzdTime">00:00</strong></div><div class="gzStat"><small>Restarts</small><strong id="gzdRestarts">0</strong></div></div><p class="gzFine gzdTotal" id="gzdTotal" hidden>Total time: <strong id="gzdTotalTime">00:00</strong></p><div id="gzdPuzzleContent"><div id="gzdCells" class="gzBoard"></div><div class="gzSequence" data-single="true"><div class="gzTray"><span id="gzdActive" class="gzcActive">·</span></div><div class="gzNext"><p class="gzNextLabel">Next numbers</p><div id="gzdQueue" class="gzQueue"></div></div></div><p id="gzdRemaining" class="gzLabel"></p><button id="gzdRestart" class="gzSecondary" type="button">↻ Restart · Free</button><button id="gzdReturn" class="gzSecondary" type="button">‹ Daily Challenge</button></div></div>
+<div id="gzdBoardPanel" hidden><div class="gzCard"><h3>Today’s leaderboard</h3><p class="gzFine">Fewest restarts, then fastest time</p><div class="gzTableWrap"><table class="gzTable"><thead><tr><th>Rank</th><th>Player</th><th>Restarts</th><th>Time</th></tr></thead><tbody id="gzdRows"></tbody></table></div><p id="gzdBoardStatus" class="gzFine" role="status"></p><button id="gzdRefresh" class="gzSecondary" type="button">Refresh</button></div></div>
+<dialog id="gzdIntro" class="gzcResultDialog gzcTimedIntro" aria-labelledby="gzdIntroTitle"><div class="gzcTimerIcon" aria-hidden="true">◷</div><h3 id="gzdIntroTitle">This challenge is timed</h3><p id="gzdLimit" class="gzFine"></p><button id="gzdIntroStart" class="gzPrimary" type="button">Play now ›</button></dialog>
+<dialog id="gzdResult" class="gzcResultDialog" aria-labelledby="gzdResultTitle"><h3 id="gzdResultTitle"></h3><p id="gzdResultText" class="gzFine"></p><p id="gzdNotice" class="gzFine" role="status"></p><div id="gzdVault" hidden></div><p id="gzdRankStatus" class="gzFine" role="status"></p><button id="gzdRetry" class="gzPrimary" type="button"></button><button id="gzdResultBoard" class="gzPrimary" type="button" hidden>Today’s leaderboard ›</button><button id="gzdResultReturn" class="gzSecondary" type="button">‹ Daily Challenge</button></dialog></div>
+<div id="gzCampaign" hidden>
 <div id="gzcList"><p class="gzFine gzcProgress" id="gzcProgress"></p><div id="gzcRows" class="pipeStageList"></div><details class="gzCard gzRules"><summary>About levels</summary><div class="gzRulesCopy"><p>First retry per stage is free; further retries cost 5 Club Credits. Earn 20 credits per completed level.</p></div></details></div>
 <div id="gzcPlay" hidden><h3 id="gzcStageTitle" class="gzcHeading"></h3><p id="gzcStageSpec" class="gzDifficulty"></p><div class="gzStats"><div class="gzStat"><small>Zeroed</small><strong id="gzcZeroed">0/9</strong></div><div class="gzStat"><small id="gzcTimeLabel">Time</small><strong id="gzcTime">00:00</strong></div><div class="gzStat"><small>Restarts</small><strong id="gzcRestarts">0</strong></div></div><div id="gzcPuzzleContent"><div id="gzcBoard" class="gzBoard"></div><div class="gzSequence" data-single="true"><div class="gzTray"><span id="gzcActive" class="gzcActive">·</span></div><div class="gzNext"><p class="gzNextLabel">Next numbers</p><div id="gzcQueue" class="gzQueue"></div></div></div><p class="gzLabel" id="gzcRemaining"></p><p id="gzcLiveNotice" class="gzFine" role="status"></p><button id="gzcRestartLive" class="gzSecondary" type="button"></button><button id="gzcReturnLive" class="gzSecondary" type="button">‹ Levels</button></div><dialog class="gzcResultDialog gzcTimedIntro" id="gzcTimedIntro" aria-labelledby="gzcTimedTitle" aria-describedby="gzcTimedLimit"><div class="gzcTimerIcon" aria-hidden="true"><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="27" r="15"/><path d="M19 5h10M24 5v6M35 12l4 4M24 17v10l6 3"/></svg></div><h3 id="gzcTimedTitle">This level is timed</h3><p id="gzcTimedLimit" class="gzFine"></p><button id="gzcTimedStart" class="gzPrimary" type="button">Play now ›</button></dialog><dialog class="gzcResultDialog" id="gzcResult" aria-labelledby="gzcResultTitle" aria-describedby="gzcResultText"><h3 id="gzcResultTitle"></h3><p id="gzcResultText" class="gzFine"></p><p id="gzcResultClock" class="gzFine" hidden></p><p id="gzcNotice" class="gzFine" role="status"></p><button id="gzcRestart" class="gzPrimary" type="button"></button><button id="gzcNext" class="gzPrimary" type="button" hidden>Continue ›</button><button id="gzcReturn" class="gzSecondary" type="button">‹ Levels</button></dialog></div>
 <div id="gzcReward" hidden><div class="gzCard gzResult"><h3 id="gzcRewardTitle"></h3><p id="gzcRewardText" class="gzFine"></p><div id="gzcVault"></div><button id="gzcFinish" class="gzPrimary" type="button">Continue ›</button></div></div></div>
@@ -1018,7 +1023,7 @@
       </div>
       
       <div class="adSlot" id="adSlot" aria-hidden="true" hidden></div>
-      <footer>Grid Club · v0.9.87 beta</footer>
+      <footer>Grid Club · v0.9.88 beta</footer>
     </section>
   </main>
   <div class="pauseLayer" id="dotDailyCompleteLayer" hidden role="dialog" aria-modal="true" aria-labelledby="dotDailyCompleteTitle">
@@ -1051,7 +1056,7 @@
   <script src="puzzle.js?v=0.9.66"></script>
   <script src="levels.js?v=0.9.84"></script>
   <script src="win-messages.js?v=0.9.45"></script>
-  <script src="daily-journey.js?v=0.9.73"></script>
+  <script src="daily-journey.js?v=0.9.88"></script>
   <script src="club-credits.js?v=0.9.11"></script>
   <script src="game.js?v=0.9.73"></script>
   <script src="pipe-engine.js?v=0.9.33"></script>
@@ -1062,7 +1067,9 @@
   <script src="word-rescue.js?v=0.9.74"></script>
   <script src="grid-zero-engine.js?v=0.9.82"></script>
   <script src="zero-down-levels.js?v=0.9.87"></script>
-  <script src="grid-zero.js?v=0.9.85"></script>
+  <script src="zero-down-daily-rules.js?v=0.9.88"></script>
+  <script src="zero-down-daily.js?v=0.9.88"></script>
+  <script src="grid-zero.js?v=0.9.88"></script>
   <script src="edge-navigation.js?v=0.9.74"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {

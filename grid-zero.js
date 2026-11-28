@@ -18,7 +18,7 @@ function cancelStart(){startSerial++;starting=false;$('gzStart').disabled=false;
 function clock(){ $('gzTime').textContent=fmt(time()); }
 function stop(){if(started!==null){elapsed=time();started=null;}if(timer!==null){clearInterval(timer);timer=null;}clock();}
 function run(){if(started!==null||screen!=='play'||root.hidden||document.hidden||E.status(state)==='won')return;started=now();timer=setInterval(()=>{clock();},250);}
-function route(which){if(screen==='campaign'&&which!=='campaign')globalThis.GridZeroCampaign?.hide();if(which!=='campaign'){$('gzHeaderEyebrow').textContent='GRID CLUB · PUZZLE DECK';$('gzHeaderTitle').textContent='Zero Down';}screen=which;$('gzCampaign').hidden=which!=='campaign';$('gzMenu').hidden=which!=='menu';$('gzPlay').hidden=which!=='play';$('gzLeaderboard').hidden=which!=='board';$('gzStatsPanel').hidden=which!=='stats';}
+function route(which){if(screen==='daily'&&which!=='daily')globalThis.GridZeroDaily?.hide();if(screen==='campaign'&&which!=='campaign')globalThis.GridZeroCampaign?.hide();if(which!=='campaign'&&which!=='daily'){$('gzHeaderEyebrow').textContent='GRID CLUB · PUZZLE DECK';$('gzHeaderTitle').textContent='Zero Down';}screen=which;$('gzDaily').hidden=which!=='daily';$('gzCampaign').hidden=which!=='campaign';$('gzMenu').hidden=which!=='menu';$('gzPlay').hidden=which!=='play';$('gzLeaderboard').hidden=which!=='board';$('gzStatsPanel').hidden=which!=='stats';}
 function restore(){const x=read();if(!x||![1,2,3,4,5,6].includes(x.version))return;
  if(x.version===1){best=Object.fromEntries(Object.entries(x.best||{}).map(([k,v])=>['legacy:'+k,v]));difficulty='beginner';}
  else{best=x.best&&typeof x.best==='object'?x.best:{};if(x.version>=2&&x.version<=5)best=Object.fromEntries(Object.entries(best).map(([k,v])=>[['beginner','apprentice','advanced','medium','hard','expert','fiendish'].includes(k)?'v'+x.version+':'+k:k,v]));const mode=currentMode(x.difficulty);difficulty=modes.includes(mode)?mode:'beginner';}
@@ -55,7 +55,7 @@ function complete(){
 function resume(){if(!puzzle)return;cancelStart();rankText='Personal practice · resumed game';route('play');render();run();save();}
 function restart(){if(!puzzle||starting)return;if(E.status(state)==='playing'&&state.moves&&!confirm('Restart this puzzle? Your stopwatch will keep its elapsed time.'))return;stop();if(rank?.finished){rank=null;rankText='Personal practice · replayed puzzle';}if(rank)rank.events.push({type:'restart',at:Math.round(elapsed)});state=E.fresh(puzzle);unlockMessage='';selected=0;restarts++;render();run();save();}
 function choose(n){if(starting||!modes.includes(n)||modes.indexOf(n)>unlocked||n===difficulty)return;difficulty=n;menu();}
-function back(){if(screen==='campaign'){if(globalThis.GridZeroCampaign?.back())return;menu();return;}if($('gzFiendishIntro').open){$('gzFiendishIntro').close();return;}if($('gzIntro').open){$('gzIntro').close();return;}if(screen!=='menu'){menu();return;}cancelStart();stop();save();root.hidden=true;home.hidden=false;}
+function back(){if(screen==='daily'){if(globalThis.GridZeroDaily?.back())return;menu();return;}if(screen==='campaign'){if(globalThis.GridZeroCampaign?.back())return;menu();return;}if($('gzFiendishIntro').open){$('gzFiendishIntro').close();return;}if($('gzIntro').open){$('gzIntro').close();return;}if(screen!=='menu'){menu();return;}cancelStart();stop();save();root.hidden=true;home.hidden=false;}
 function tile(value,index,kind){const el=document.createElement('button');el.type='button';el.className=kind;el.textContent=value===null?'·':String(value);el.dataset.index=String(index);return el;}
 function render(){
  if(!puzzle||!state)return;const status=E.status(state),won=status==='won',stuck=status==='stuck',locked=state.cells.filter(n=>n===0).length;
@@ -95,5 +95,7 @@ function showStats(){
  const older=Object.entries(best).filter(([k,v])=>k.startsWith('v')&&Number.isFinite(v));$('gzOldBests').textContent=older.length?'Earlier beta bests (different rules): '+modes.map(d=>{const vals=older.filter(([k])=>currentMode(k.split(':').pop())===d).map(([,v])=>v);return vals.length?label(d)+' '+fmt(Math.min(...vals)):null;}).filter(Boolean).join(' · '):'';
 }
 $('gzLevels').onclick=()=>{cancelStart();invalidateRank();stop();save();route('campaign');globalThis.GridZeroCampaign.show();};$('gzLeaderboards').onclick=()=>openBoard();$('gzResultBoard').onclick=()=>openBoard(puzzle.difficulty);$('gzPersonalStats').onclick=showStats;$('gzBoardMode').onchange=()=>{boardMode=$('gzBoardMode').value;loadBoard();};$('gzBoardPeriod').onchange=()=>{period=$('gzBoardPeriod').value;loadBoard();};$('gzBoardRefresh').onclick=loadBoard;
-restore();globalThis.GridZeroApp=Object.freeze({open,back,menu});
+function openDaily(){home.hidden=true;root.hidden=false;cancelStart();invalidateRank();stop();save();route('daily');globalThis.GridZeroDaily.show();}
+function goHome(){cancelStart();stop();save();route('menu');root.hidden=true;home.hidden=false;}
+$('gzDailyEntry').onclick=openDaily;restore();globalThis.GridZeroApp=Object.freeze({open,back,menu,home:goHome,openDaily});
 })();

@@ -1,11 +1,11 @@
-/* Grid Club v0.9.87 · Zero Down timed-stage introduction */
-const CACHE='gridclub-pwa-v0.9.87';
+/* Grid Club v0.9.88 · Zero Down Daily Challenge */
+const CACHE='gridclub-pwa-v0.9.88';
 const APP_FILES=[
   './','./index.html',
   './puzzle.js?v=0.9.66',
   './levels.js?v=0.9.84',
   './win-messages.js?v=0.9.45',
-  './daily-journey.js?v=0.9.73',
+  './daily-journey.js?v=0.9.88',
   './club-credits.js?v=0.9.11',
   './game.js?v=0.9.73',
   './pipe-shift.css?v=0.9.73',
@@ -16,10 +16,12 @@ const APP_FILES=[
   './word-rescue-lexicon.js?v=0.9.30',
   './word-rescue-engine.js?v=0.9.72',
   './word-rescue.js?v=0.9.74',
-  './grid-zero.css?v=0.9.87',
+  './grid-zero.css?v=0.9.88',
   './grid-zero-engine.js?v=0.9.82',
   './zero-down-levels.js?v=0.9.87',
-  './grid-zero.js?v=0.9.85',
+  './zero-down-daily-rules.js?v=0.9.88',
+  './zero-down-daily.js?v=0.9.88',
+  './grid-zero.js?v=0.9.88',
   './edge-navigation.js?v=0.9.74',
   './vault-reward.js?v=0.9.25',
   './pipe-engine.js?v=0.9.33',

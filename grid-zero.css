@@ -65,3 +65,6 @@
 .gzHeroFly,.gzHeroZero,.gzHeroTarget,.gzHeroBurst,.gzHeroRecoil,.gzHeroShock,.gzHeroSparks{animation-iteration-count:1;animation-fill-mode:forwards}
 @media(prefers-reduced-motion:reduce){.gzHeroRecoil{transform:translateX(2px) rotate(10deg) scale(.94)}.gzHeroFly{opacity:0}}
 .gzcTimedIntro{background:#192b40;border-color:#526e89}.gzcTimerIcon{display:grid;place-items:center;width:68px;height:68px;margin:0 auto 16px;background:#273f55;border-radius:50%;color:#edc37d}.gzcTimedIntro #gzcTimedLimit{font-size:17px;font-weight:700;color:#e8f1fa;margin:12px 0 20px}
+
+/* v0.9.88: Zero Down Daily Challenge */
+.gzdDailyCard{text-align:center}.gzdDailyCard h3{font-size:22px}.gzdPreview{width:148px;margin:16px auto;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.gzdPreview span{display:grid;place-items:center;aspect-ratio:1;background:#30465f;border:1px solid #526e89;border-radius:9px;color:#aebfd1;font-size:24px;font-weight:850}.gzdReward{color:#edc37d;font-weight:800}.gzdTotal{text-align:center}.gzcTimedIntro #gzdLimit{font-size:17px;font-weight:700;color:#e8f1fa;margin:12px 0 20px}#gzdIntro .gzcTimerIcon{font-size:42px}#gzdNotice:empty,#gzdStatus:empty{display:none}
