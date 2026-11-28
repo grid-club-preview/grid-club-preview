@@ -1,5 +1,5 @@
-/* Grid Club v0.9.85 · Zero Down hero and compact levels */
-const CACHE='gridclub-pwa-v0.9.85';
+/* Grid Club v0.9.86 · Zero Down recoil and stage result popups */
+const CACHE='gridclub-pwa-v0.9.86';
 const APP_FILES=[
   './','./index.html',
   './puzzle.js?v=0.9.66',
@@ -16,9 +16,9 @@ const APP_FILES=[
   './word-rescue-lexicon.js?v=0.9.30',
   './word-rescue-engine.js?v=0.9.72',
   './word-rescue.js?v=0.9.74',
-  './grid-zero.css?v=0.9.85',
+  './grid-zero.css?v=0.9.86',
   './grid-zero-engine.js?v=0.9.82',
-  './zero-down-levels.js?v=0.9.85',
+  './zero-down-levels.js?v=0.9.86',
   './grid-zero.js?v=0.9.85',
   './edge-navigation.js?v=0.9.74',
   './vault-reward.js?v=0.9.25',
