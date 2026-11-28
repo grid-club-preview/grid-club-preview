@@ -40,11 +40,13 @@ const fmt=ms=>{const n=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(n
 const spec=()=>STAGES.find(s=>s.id===active?.id),time=()=>Math.max(0,(active?.elapsed||0)+(start===null?0:performance.now()-start));
 const available=()=>STAGES.find(s=>!data.done[s.id]);
 function stop(){if(start!==null&&active){active.elapsed=time();start=null;}if(timer!==null){clearInterval(timer);timer=null;}save();}
-function tick(){if(!active)return;const s=spec();$('gzcTime').textContent=fmt(s.seconds?s.seconds*1000-time():time());if($('gzcResult').open&&!active.won&&!active.expired&&s.seconds)$('gzcResultClock').textContent='Time left: '+fmt(s.seconds*1000-time());if(s.seconds&&time()>=s.seconds*1000&&!active.won&&!active.expired){stop();active.elapsed=s.seconds*1000;active.expired=true;save();render();}}
-function run(){if(!visible||view!=='play'||document.hidden||start!==null||!active||active.won||active.expired)return;start=performance.now();timer=setInterval(tick,200);tick();}
+function tick(){if(!active||active.awaitingStart)return;const s=spec();$('gzcTime').textContent=fmt(s.seconds?s.seconds*1000-time():time());if($('gzcResult').open&&!active.won&&!active.expired&&s.seconds)$('gzcResultClock').textContent='Time left: '+fmt(s.seconds*1000-time());if(s.seconds&&time()>=s.seconds*1000&&!active.won&&!active.expired){stop();active.elapsed=s.seconds*1000;active.expired=true;save();render();}}
+function run(){if(!visible||view!=='play'||document.hidden||start!==null||!active||active.won||active.expired||active.awaitingStart)return;start=performance.now();timer=setInterval(tick,200);tick();}
 function closeResult(){const d=$('gzcResult');if(d.open)d.close();}
+function closeTimedIntro(){const d=$('gzcTimedIntro');if(d.open)d.close();}
+function playTimed(){if(!visible||view!=='play'||!active?.awaitingStart)return;active.awaitingStart=false;save();closeTimedIntro();render();run();}
 function notice(message){$('gzcNotice').textContent=message;$('gzcLiveNotice').textContent=message;}
-function panels(v){closeResult();view=v;$('gzHeaderEyebrow').textContent=v==='list'?'ZERO DOWN':'ZERO DOWN · LEVELS';$('gzHeaderTitle').textContent=v==='list'?'Levels':'Zero Down';$('gzcList').hidden=v!=='list';$('gzcPlay').hidden=v!=='play';$('gzcReward').hidden=v!=='reward';}
+function panels(v){closeResult();closeTimedIntro();view=v;$('gzHeaderEyebrow').textContent=v==='list'?'ZERO DOWN':'ZERO DOWN · LEVELS';$('gzHeaderTitle').textContent=v==='list'?'Levels':'Zero Down';$('gzcList').hidden=v!=='list';$('gzcPlay').hidden=v!=='play';$('gzcReward').hidden=v!=='reward';}
 function make(tag,klass,txt){const e=document.createElement(tag);if(klass)e.className=klass;if(txt!==undefined)e.textContent=String(txt);return e;}
 function reconcile(){for(let l=1;l<=LEVELS.length;l++){if(STAGES.filter(s=>s.level===l).every(s=>data.done[s.id])){const a=root.GridClubCredits?.award?.('club:zero-campaign-v1:'+l,20,'zero-campaign');if(a?.awarded&&!data.pendingReward){data.pendingReward={level:l,earned:20};save();}}}wallet();}
 function list(){
@@ -58,17 +60,17 @@ function list(){
  if(data.pendingReward)showReward();
 }
 function show(){visible=true;wallet();list();}
-function hide(){visible=false;closeResult();stop();if($('gzcVault')._vaultDispose)$('gzcVault')._vaultDispose();}
+function hide(){visible=false;closeResult();closeTimedIntro();stop();if($('gzcVault')._vaultDispose)$('gzcVault')._vaultDispose();}
 function back(){if(view==='reward'){finishReward();return true;}if(view==='play'){list();return true;}hide();return false;}
 function openStage(id){
  const s=available();if(!s||s.id!==id)return;stop();
  let a=data.attempts[id];
- if(!a){const p=puzzleFor(s);a={id,attempt:0,retries:0,restarts:0,elapsed:0,furthest:1,state:E.fresh(p),expired:false,won:false};data.attempts[id]=a;}
+ if(!a){const p=puzzleFor(s);a={id,attempt:0,retries:0,restarts:0,elapsed:0,furthest:1,state:E.fresh(p),expired:false,won:false,awaitingStart:!!s.seconds};data.attempts[id]=a;}
  puzzle=puzzleFor(s,a.attempt);if(!E.valid(puzzle,a.state)){ notice('Saved stage is unavailable.');return;}
- active=a;save();panels('play');render();run();
+ active=a;if(a.awaitingStart===undefined)a.awaitingStart=!!s.seconds&&!a.expired&&!a.won&&!a.state.moves&&!a.elapsed&&!a.restarts;save();panels('play');render();run();
 }
 function retry(fresh){
- if(!active||active.won||busy)return;const s=spec();tick();if(active.expired&&!fresh)return;if(!active.expired&&fresh)return;
+ if(!active||active.won||active.awaitingStart||busy)return;const s=spec();tick();if(active.expired&&!fresh)return;if(!active.expired&&fresh)return;
  const cost=active.retries===0?0:5;
  if(cost&&balance()<cost){notice('You need 5 Club Credits. Earn more in other levels or Daily Challenges.');return;}
  const msg=(fresh?'Try a new puzzle? The timer will reset.':'Restart the same puzzle? '+(s.seconds?'Your remaining time will not reset.':'Your elapsed time will be retained.'))+(cost?' This costs 5 Club Credits.':' Your first retry is free.');
@@ -77,7 +79,7 @@ function retry(fresh){
  busy=true;stop();
  const key='zero-campaign-v1:'+s.id+':retry:'+ (active.retries+1);
  if(cost&&!root.GridClubCredits?.spend?.(5,'zero-stage-retry',key)){notice('Unable to spend credits. Please try again.');busy=false;run();return;}
- active.retries++;if(fresh){active.attempt++;puzzle=puzzleFor(s,active.attempt);active.elapsed=0;active.furthest=1;active.expired=false;}
+ active.retries++;if(fresh){active.attempt++;puzzle=puzzleFor(s,active.attempt);active.elapsed=0;active.furthest=1;active.expired=false;active.awaitingStart=!!s.seconds;}
  active.restarts++;active.state=E.fresh(puzzle);save();busy=false;wallet();render();run();
 }
 function win(){
@@ -88,17 +90,17 @@ function win(){
  render();
 }
 function render(){
- if(!active||!puzzle)return;const s=spec(),st=active.state,status=active.expired?'expired':E.status(st),won=active.won||status==='won',stuck=status==='stuck',finished=won||stuck||active.expired,zeroed=st.cells.filter(n=>n===0).length,cost=active.retries===0?'Free':'◉ 5 credits';
+ if(!active||!puzzle)return;const s=spec(),st=active.state,status=active.expired?'expired':E.status(st),won=active.won||status==='won',stuck=status==='stuck',finished=won||stuck||active.expired,waiting=!!active.awaitingStart,zeroed=st.cells.filter(n=>n===0).length,cost=active.retries===0?'Free':'◉ 5 credits';
  $('gzcStageTitle').textContent='Level '+s.level+' · Stage '+s.number+' / '+LEVELS[s.level-1][1].length;
  $('gzcStageSpec').textContent=(s.hidden?s.hidden+' hidden number'+(s.hidden===1?'':'s')+' · ':'')+(s.seconds?'Complete within '+s.seconds+'s':'Untimed');$('gzcZeroed').textContent=zeroed+'/9';$('gzcTimeLabel').textContent=s.seconds?'Time left':'Time';$('gzcTime').textContent=fmt(s.seconds?s.seconds*1000-time():time());$('gzcRestarts').textContent=active.restarts;
- notice('');$('gzcBoard').replaceChildren();st.cells.forEach((n,i)=>{const b=make('button','gzCell',n);b.type='button';b.classList.toggle('gzLocked',n===0);b.classList.toggle('gzExact',n>0&&n===st.tray[0]);b.disabled=finished||n===0||n<st.tray[0];b.onclick=()=>{if(busy||active.expired||active.won)return;tick();if(active.expired||!E.place(puzzle,st,0,i))return;active.furthest=Math.max(active.furthest,st.cursor);if(E.status(st)==='won'){win();return;}save();render();};$('gzcBoard').append(b);});
+ notice('');$('gzcBoard').replaceChildren();st.cells.forEach((n,i)=>{const b=make('button','gzCell',n);b.type='button';b.classList.toggle('gzLocked',n===0);b.classList.toggle('gzExact',n>0&&n===st.tray[0]);b.disabled=finished||waiting||n===0||n<st.tray[0];b.onclick=()=>{if(busy||active.expired||active.won||active.awaitingStart)return;tick();if(active.expired||!E.place(puzzle,st,0,i))return;active.furthest=Math.max(active.furthest,st.cursor);if(E.status(st)==='won'){win();return;}save();render();};$('gzcBoard').append(b);});
  $('gzcActive').textContent=st.tray[0]??'·';$('gzcQueue').replaceChildren();for(let i=0;i<E.PREVIEW;i++){const j=st.cursor+i,hidden=E.concealed(puzzle,j,st.cursor,active.furthest);const e=make('span','gzIncoming'+(hidden?' gzMystery':''),hidden?'?':puzzle.numbers[j]??'·');$('gzcQueue').append(e);}
- $('gzcRemaining').textContent='Numbers remaining: '+E.remaining(puzzle,st);$('gzcPuzzleContent').classList.toggle('gzcConcealed',finished);$('gzcPuzzleContent').inert=finished;const result=$('gzcResult');result.dataset.outcome=won?'won':active.expired?'expired':'stuck';$('gzcResultTitle').textContent=won?'Zero Down!':active.expired?'Time’s up!':'Grid lock!';$('gzcResultText').textContent=won?'Stage complete · '+fmt(active.elapsed):zeroed+'/9 squares complete';$('gzcResultClock').hidden=!stuck||!s.seconds;$('gzcResultClock').textContent=s.seconds?'Time left: '+fmt(s.seconds*1000-time()):'';
- $('gzcRestart').hidden=won;$('gzcRestart').textContent=(active.expired?'Try new puzzle':'↻ Restart')+' · '+cost;$('gzcRestartLive').textContent='↻ Restart · '+cost;$('gzcNext').hidden=!won;$('gzcNext').textContent=available()?'Continue ›':'Finish ✓';if(finished&&visible&&view==='play'){if(!result.open)result.showModal();}else closeResult();
+ $('gzcRemaining').textContent='Numbers remaining: '+E.remaining(puzzle,st);$('gzcPuzzleContent').classList.toggle('gzcConcealed',finished||waiting);$('gzcPuzzleContent').inert=finished||waiting;const result=$('gzcResult');result.dataset.outcome=won?'won':active.expired?'expired':'stuck';$('gzcResultTitle').textContent=won?'Zero Down!':active.expired?'Time’s up!':'Grid lock!';$('gzcResultText').textContent=won?'Stage complete · '+fmt(active.elapsed):zeroed+'/9 squares complete';$('gzcResultClock').hidden=!stuck||!s.seconds;$('gzcResultClock').textContent=s.seconds?'Time left: '+fmt(s.seconds*1000-time()):'';
+ $('gzcRestart').hidden=won;$('gzcRestart').textContent=(active.expired?'Try new puzzle':'↻ Restart')+' · '+cost;$('gzcRestartLive').textContent='↻ Restart · '+cost;$('gzcNext').hidden=!won;$('gzcNext').textContent=available()?'Continue ›':'Finish ✓';if(waiting&&visible&&view==='play'){closeResult();$('gzcTimedLimit').textContent='Zero Down in '+s.seconds+'s or less';const intro=$('gzcTimedIntro');if(!intro.open)intro.showModal();}else{closeTimedIntro();if(finished&&visible&&view==='play'){if(!result.open)result.showModal();}else closeResult();}
 }
 function showReward(){stop();panels('reward');const p=data.pendingReward;$('gzcRewardTitle').textContent='Level '+p.level+' complete!';$('gzcRewardText').textContent=LEVELS[p.level-1][1].length+' stages completed';root.GridClubVault?.show?.('gzcVault',{earned:p.earned,balance:balance(),detail:'Level completion reward'});wallet();}
 function finishReward(){if($('gzcVault')._vaultDispose)$('gzcVault')._vaultDispose();data.pendingReward=null;save();list();}
-$('gzcResult').addEventListener('cancel',e=>{e.preventDefault();list();});$('gzcRestartLive').onclick=()=>retry(false);$('gzcReturnLive').onclick=list;$('gzcRestart').onclick=()=>retry(!!active?.expired);$('gzcNext').onclick=()=>{const n=available();if(n&&n.level===spec()?.level)openStage(n.id);else list();};$('gzcReturn').onclick=list;$('gzcFinish').onclick=finishReward;
+$('gzcTimedIntro').addEventListener('cancel',e=>{e.preventDefault();list();});$('gzcTimedStart').onclick=playTimed;$('gzcResult').addEventListener('cancel',e=>{e.preventDefault();list();});$('gzcRestartLive').onclick=()=>retry(false);$('gzcReturnLive').onclick=list;$('gzcRestart').onclick=()=>retry(!!active?.expired);$('gzcNext').onclick=()=>{const n=available();if(n&&n.level===spec()?.level)openStage(n.id);else list();};$('gzcReturn').onclick=list;$('gzcFinish').onclick=finishReward;
 document.addEventListener('visibilitychange',()=>{if(!visible)return;if(document.hidden)stop();else run();});window.addEventListener('pagehide',()=>{if(visible)stop();});
 root.GridZeroCampaign=Object.freeze({show,hide,back,puzzleFor,STAGES,LEVELS});
 })(globalThis);

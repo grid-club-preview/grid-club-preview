@@ -43,16 +43,16 @@
 
 /* v0.9.85: game hero, compact campaign cards and personal rank */
 .gzHero{overflow:hidden;background:#192b40;border:1px solid #46667e;border-radius:18px;margin:12px 0}.gzHeroScene{background:#244054;overflow:hidden}.gzHeroScene svg{width:100%;height:auto;display:block;max-height:185px}.gzHeroCopy{padding:15px 16px 17px}.gzHeroCopy h3{font-size:clamp(20px,5.6vw,26px);line-height:1.18;color:#f3f7fb;margin:0 0 8px}.gzHeroCopy p{font-size:13px;line-height:1.45;color:#aec0d2;margin:0}.gzHeroCopy .gzHeroTagline{margin-top:9px;color:#a0e7d6;font-weight:800}.gzHeroFly{animation:gzHeroCrash 4.5s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.gzHeroZero{animation:gzHeroZero 4.5s linear infinite}.gzHeroBurst{transform-box:fill-box;transform-origin:center;animation:gzHeroBurst 4.5s ease-out infinite}.gzHeroTarget{animation:gzHeroTarget 4.5s linear infinite}
-@keyframes gzHeroCrash{0%,15%{transform:translateX(0) scale(1);opacity:1}35%{transform:translateX(153px) scale(1.06);opacity:1}39%,90%{transform:translateX(153px) scale(.15);opacity:0}91%{transform:translateX(0);opacity:0}100%{transform:translateX(0);opacity:1}}
-@keyframes gzHeroZero{0%,34%,96%,100%{opacity:0}36%,90%{opacity:1}}
-@keyframes gzHeroTarget{0%,34%,96%,100%{opacity:1}36%,90%{opacity:0}}
+@keyframes gzHeroCrash{0%,15%{transform:translateX(0) scale(1);opacity:1}35%{transform:translateX(153px) scale(1.06);opacity:1}39%,100%{transform:translateX(153px) scale(.15);opacity:0}}
+@keyframes gzHeroZero{0%,34%{opacity:0}36%,100%{opacity:1}}
+@keyframes gzHeroTarget{0%,34%{opacity:1}36%,100%{opacity:0}}
 @keyframes gzHeroBurst{0%,34%,60%,100%{opacity:0;transform:scale(.7)}36%{opacity:1;transform:scale(.7)}52%{opacity:0;transform:scale(1.55)}}
 @media(prefers-reduced-motion:reduce){.gzHeroFly,.gzHeroBurst,.gzHeroTarget,.gzHeroZero{animation:none!important}.gzHeroZero{opacity:1}.gzHeroBurst,.gzHeroTarget{opacity:0}}
 #gridZeroScreen .gzMenuMode{margin:12px 0;background:#203e4a;border-color:#4e7784;color:#edf6fb}#gridZeroScreen .gzMenuMode .wrModeIcon{color:#b5e7dc}#gridZeroScreen .gzFreePlay{margin:12px 0}.gzcProgress{text-align:right;margin:4px 0 12px}.gzcLevelCard{color:#f2f6fb;min-height:74px}.gzcLevelCard[aria-disabled=true]{cursor:default}.gzOwnRank td{border-top:2px solid #83dfd0;background:#21414a}.gzOwnRank td:first-child{border-top-left-radius:6px}.gzOwnRank td:last-child{border-top-right-radius:6px}
 
 /* v0.9.86: recoil and opaque campaign result dialog */
 .gzHeroRecoil{transform-box:view-box;transform-origin:211px 74px;animation:gzHeroRecoil 4.5s cubic-bezier(.2,.8,.3,1) infinite}
-@keyframes gzHeroRecoil{0%,34%{transform:translateX(0) rotate(0deg) scale(1)}39%{transform:translateX(8px) rotate(45deg) scale(.79)}46%{transform:translateX(-3px) rotate(-14deg) scale(.93)}53%{transform:translateX(4px) rotate(18deg) scale(.91)}60%{transform:translateX(1px) rotate(6deg) scale(.95)}68%,90%{transform:translateX(2px) rotate(10deg) scale(.94)}96%,100%{transform:translateX(0) rotate(0deg) scale(1)}}
+@keyframes gzHeroRecoil{0%,34%{transform:translateX(0) rotate(0deg) scale(1)}39%{transform:translateX(8px) rotate(45deg) scale(.79)}46%{transform:translateX(-3px) rotate(-14deg) scale(.93)}53%{transform:translateX(4px) rotate(18deg) scale(.91)}60%{transform:translateX(1px) rotate(6deg) scale(.95)}68%,100%{transform:translateX(2px) rotate(10deg) scale(.94)}}
 .gzHeroShock,.gzHeroSparks{transform-box:fill-box;transform-origin:center;animation:gzHeroShock 4.5s ease-out infinite}.gzHeroSparks{animation-name:gzHeroSparks}
 @keyframes gzHeroShock{0%,34%,62%,100%{opacity:0;transform:scale(.65)}36%{opacity:1;transform:scale(.65)}55%{opacity:0;transform:scale(2.1)}}
 @keyframes gzHeroSparks{0%,34%,60%,100%{opacity:0;transform:scale(.5)}36%{opacity:1;transform:scale(.7)}52%{opacity:0;transform:scale(1.65) rotate(18deg)}}
@@ -60,3 +60,8 @@
 .gzcConcealed{visibility:hidden;pointer-events:none}
 .gzcResultDialog{box-sizing:border-box;width:min(calc(100% - 36px),340px);max-height:calc(100dvh - 36px);overflow:auto;margin:auto;padding:21px 18px;border:1px solid #72bbaa;border-radius:19px;background:#213f44;color:#edf6fb;text-align:center;box-shadow:0 16px 60px #0009}
 .gzcResultDialog::backdrop{background:#101827}.gzcResultDialog[data-outcome=stuck],.gzcResultDialog[data-outcome=expired]{background:#392e3b;border-color:#aa716e}.gzcResultDialog h3{margin:0 0 10px;font-size:25px}.gzcResultDialog .gzFine{margin:8px 0 14px}.gzcResultDialog .gzPrimary,.gzcResultDialog .gzSecondary{margin:5px 0}.gzcResultDialog #gzcResultClock{font-weight:750;color:#f5d9ab}.gzcResultDialog #gzcNotice:not(:empty){color:#f5d9ab}#gzcLiveNotice:empty{display:none}
+
+/* v0.9.87: single-play hero and timed-stage introduction. */
+.gzHeroFly,.gzHeroZero,.gzHeroTarget,.gzHeroBurst,.gzHeroRecoil,.gzHeroShock,.gzHeroSparks{animation-iteration-count:1;animation-fill-mode:forwards}
+@media(prefers-reduced-motion:reduce){.gzHeroRecoil{transform:translateX(2px) rotate(10deg) scale(.94)}.gzHeroFly{opacity:0}}
+.gzcTimedIntro{background:#192b40;border-color:#526e89}.gzcTimerIcon{display:grid;place-items:center;width:68px;height:68px;margin:0 auto 16px;background:#273f55;border-radius:50%;color:#edc37d}.gzcTimedIntro #gzcTimedLimit{font-size:17px;font-weight:700;color:#e8f1fa;margin:12px 0 20px}
