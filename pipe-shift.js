@@ -284,15 +284,15 @@ function stages(){saveCurrent();hub.hidden=true;root.hidden=false;route('stages'
  for(const s of e.STAGES){const count=Array.from({length:e.stageCount(s)},(_,i)=>s.first+i).filter(n=>progress.completed[n]).length;
    const enabled=stageUnlocked(s.id);const b=document.createElement('button');b.className='pipeStage';b.dataset.stage=s.id;
    b.disabled=!enabled;const number=document.createElement('span');number.className='pipeStageNum';number.textContent=s.id;
-   const text=document.createElement('span');text.className='pipeStageContent';const strong=document.createElement('strong');strong.textContent=`Level ${s.id} · ${s.name}`;
-   const small=document.createElement('small');small.textContent=`${s.size}×${s.size} · ${count} stage${count===1?'':'s'} complete`;text.append(strong,small);
+   const text=document.createElement('span');text.className='pipeStageContent';const strong=document.createElement('strong');strong.textContent=`Level ${s.id}`;
+   const small=document.createElement('small');small.textContent=`${count} stage${count===1?'':'s'} complete`;text.append(strong,small);
    const arrow=document.createElement('span');arrow.className='pipeChevron';arrow.textContent=!enabled?'🔒':count===e.stageCount(s)?'✓':'›';
    b.append(number,text,arrow);b.onclick=()=>stageMenu(s.id);list.append(b);
  }
 }
 function stageMenu(id){const s=e.STAGES.find(x=>x.id===id);if(!s||!stageUnlocked(id))return;
  saveCurrent();stage=id;hub.hidden=true;root.hidden=false;route('levels');
- $('pipeStageTitle').textContent=`Level ${id}`;$('pipeStageDescription').textContent=`${s.name} · ${s.size}×${s.size}`;
+ $('pipeStageTitle').textContent=`Level ${id}`;$('pipeStageDescription').textContent='';$('pipeStageDescription').hidden=true;
  const stageDone=Array.from({length:e.stageCount(s)},(_,i)=>s.first+i).filter(n=>progress.completed[n]).length;
  $('pipeStageCount').textContent=`${stageDone} stage${stageDone===1?'':'s'} complete`;
  const list=$('pipeLevelList');list.replaceChildren();

@@ -18,7 +18,7 @@ function cancelStart(){startSerial++;starting=false;$('gzStart').disabled=false;
 function clock(){ $('gzTime').textContent=fmt(time()); }
 function stop(){if(started!==null){elapsed=time();started=null;}if(timer!==null){clearInterval(timer);timer=null;}clock();}
 function run(){if(started!==null||screen!=='play'||root.hidden||document.hidden||E.status(state)==='won')return;started=now();timer=setInterval(()=>{clock();},250);}
-function route(which){if(screen==='campaign'&&which!=='campaign')globalThis.GridZeroCampaign?.hide();screen=which;$('gzCampaign').hidden=which!=='campaign';$('gzMenu').hidden=which!=='menu';$('gzPlay').hidden=which!=='play';$('gzLeaderboard').hidden=which!=='board';$('gzStatsPanel').hidden=which!=='stats';}
+function route(which){if(screen==='campaign'&&which!=='campaign')globalThis.GridZeroCampaign?.hide();if(which!=='campaign'){$('gzHeaderEyebrow').textContent='GRID CLUB · PUZZLE DECK';$('gzHeaderTitle').textContent='Zero Down';}screen=which;$('gzCampaign').hidden=which!=='campaign';$('gzMenu').hidden=which!=='menu';$('gzPlay').hidden=which!=='play';$('gzLeaderboard').hidden=which!=='board';$('gzStatsPanel').hidden=which!=='stats';}
 function restore(){const x=read();if(!x||![1,2,3,4,5,6].includes(x.version))return;
  if(x.version===1){best=Object.fromEntries(Object.entries(x.best||{}).map(([k,v])=>['legacy:'+k,v]));difficulty='beginner';}
  else{best=x.best&&typeof x.best==='object'?x.best:{};if(x.version>=2&&x.version<=5)best=Object.fromEntries(Object.entries(best).map(([k,v])=>[['beginner','apprentice','advanced','medium','hard','expert','fiendish'].includes(k)?'v'+x.version+':'+k:k,v]));const mode=currentMode(x.difficulty);difficulty=modes.includes(mode)?mode:'beginner';}
@@ -82,9 +82,9 @@ async function loadBoard(){
  if(!rankedReady()){$('gzBoardStatus').textContent='Global leaderboard unavailable offline.';return;}
  try{const data=await globalThis.GridRanked.call('zero_leaderboard',{mode:boardMode,period});if(token!==boardSerial||screen!=='board')return;
  const entries=Array.isArray(data.entries)?data.entries:[];
- for(const a of entries){const tr=document.createElement('tr');if(a.isYou)tr.className='gzYou';for(const v of [a.rank<=3?['🥇','🥈','🥉'][a.rank-1]:a.rank,a.isYou?a.name+' (You)':a.name,a.restarts,fmt(a.elapsedMs)]){const td=document.createElement('td');td.textContent=String(v);tr.append(td);}$('gzBoardRows').append(tr);}
+ for(const a of entries.filter(a=>a.rank<=10||a.isYou)){const tr=document.createElement('tr');if(a.isYou)tr.className='gzYou'+(a.rank>10?' gzOwnRank':'');for(const v of [a.rank<=3?['🥇','🥈','🥉'][a.rank-1]:a.rank,a.isYou?a.name+' (You)':a.name,a.restarts,fmt(a.elapsedMs)]){const td=document.createElement('td');td.textContent=String(v);tr.append(td);}$('gzBoardRows').append(tr);}
  $('gzBoardStatus').textContent=entries.length?'':'No ranked puzzles in this period yet.';
- $('gzBoardRank').textContent=data.yourRank?'Your position: '+data.yourRank+' of '+data.total+' · '+data.yourRestarts+' restart'+(data.yourRestarts===1?'':'s')+' · '+fmt(data.yourElapsedMs):data.total+' ranked player'+(data.total===1?'':'s');
+ $('gzBoardRank').textContent=data.total+' ranked player'+(data.total===1?'':'s');
  }catch(_){if(token===boardSerial&&screen==='board')$('gzBoardStatus').textContent='Leaderboard unavailable. Try Refresh.';}
 }
 function showStats(){
