@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="home-roadmap.css?v=0.9.26">
   <link rel="stylesheet" href="word-rescue.css?v=0.9.74">
   <link rel="stylesheet" href="grid-zero.css?v=0.9.92">
+  <link rel="stylesheet" href="blocks-out.css?v=0.9.99">
   <style>
     :root { color-scheme: dark; --bg:#0e1424; --surface:#1a243a; --tile:#253147; --muted:#9daabe; --mint:#7be3d4; --purple:#a178ff; }
     * { box-sizing: border-box; }
@@ -345,7 +346,7 @@
       <header><div><div class="eyebrow griddiWordmark">GRIDDI</div><h1>Puzzles in your pocket</h1></div><div class="homeBrand"><div class="mark griddiMark"><img src="./icons/griddi-mark.svg" alt="Griddi" width="52" height="52"></div></div></header>
       <div class="homeSectionHeader" aria-label="Puzzle Deck games">
         <div class="eyebrow">PUZZLE DECK</div>
-        <span class="homeSectionCount">4 playable · 3 planned</span>
+        <span class="homeSectionCount">5 playable · 2 planned</span>
       </div>
       <button class="tileButton" id="freeStart">
         <span class="tileIcon dotTrailsIcon" aria-hidden="true">
@@ -392,11 +393,9 @@
         <span class="tileArrow" aria-hidden="true">›</span>
       </button>
       <button class="tileButton" id="gzEntry" type="button"><span class="tileIcon" aria-hidden="true" style="background:linear-gradient(145deg,#304862,#275747);border:1px solid #5d897e"><svg viewBox="0 0 56 56" width="52" height="52" aria-hidden="true"><rect x="5" y="5" width="21" height="21" rx="5" fill="#3b5871"/><rect x="30" y="5" width="21" height="21" rx="5" fill="#285b49"/><rect x="5" y="30" width="21" height="21" rx="5" fill="#285b49"/><rect x="30" y="30" width="21" height="21" rx="5" fill="#3b5871"/><g font-size="15" font-weight="800" text-anchor="middle" fill="#b7e9d5"><text x="15.5" y="20">8</text><text x="40.5" y="20">0</text><text x="15.5" y="45">0</text><text x="40.5" y="45">6</text></g></svg></span><span><strong>Zero Down</strong><small>Zero every square</small></span><span class="tileArrow" aria-hidden="true">›</span></button>
+      <button class="tileButton" id="boEntry" type="button"><span class="tileIcon" aria-hidden="true" style="background:linear-gradient(145deg,#28465b,#284b47);border:1px solid #5d897e"><svg viewBox="0 0 56 56" width="52" height="52" aria-hidden="true"><rect x="5" y="7" width="46" height="42" rx="5" fill="#263b50" stroke="#8b9eae"/><path d="M51 21v15" stroke="#b9cbd6" stroke-width="4"/><rect x="9" y="11" width="24" height="11" rx="3" fill="#83dfd0"/><rect x="10" y="25" width="11" height="20" rx="3" fill="#b69ae7"/><rect x="24" y="28" width="17" height="17" rx="3" fill="#687b91"/><path d="M34 18h18m-5-5 5 5-5 5" stroke="#edc37d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span><span><strong>Blocks Out</strong><small>Clear the board</small></span><span class="tileArrow" aria-hidden="true">›</span></button>
       <div class="roadmapGrid" aria-label="Planned Puzzle Deck games">
-        <article class="roadmapCard" data-game="block">
-          <div class="roadmapCardHeader"><span class="roadmapSymbol" aria-hidden="true">▦</span><strong>Block Shift</strong></div>
-          <small>Planned</small>
-        </article>
+        
         <article class="roadmapCard" data-game="flip">
           <div class="roadmapCardHeader"><span class="roadmapSymbol" aria-hidden="true">◇</span><strong>Grid Flip</strong></div>
           <small>Planned</small>
@@ -427,8 +426,16 @@
         <p id="backendCheckMessage" role="status" aria-live="polite">Checking configuration…</p>
         <button id="testBackend" type="button">Test connection</button>
       </details>
-      <footer class="homeVersion" id="homeVersion">Griddi · v0.9.98 beta</footer>
+      <footer class="homeVersion" id="homeVersion">Griddi · v0.9.99 beta</footer>
     </section>
+    <section id="blocksOutScreen" hidden>
+<div class="wrHeader"><button class="back" id="boBack" type="button" aria-label="Back">‹</button><div class="wrHeading"><div class="eyebrow">GRIDDI · PUZZLE DECK</div><h2>Blocks Out</h2></div><span class="clubWalletBadge" id="boWallet" aria-label="Club Credits balance">◉ 0</span></div>
+<div id="boMenu"><div class="gzCard"><h3>Just Play</h3><p class="boMenuCopy">Clear the board. Find a way out.</p><button id="boContinue" class="gzSecondary" type="button" hidden>Continue last game ›</button><button id="boStart" class="gzPrimary" type="button">Start new game ›</button></div>
+<details class="gzCard gzRules" open><summary>How to play</summary><div class="gzRulesCopy"><p>Drag coloured blocks through any exit they fit. Arrows restrict movement. Grey blocks are obstacles. Get every coloured block out to win.</p><p>Each slide counts as one move. Undo adds one move.</p></div></details><p class="gzFine">Prototype · Just Play only. No Club Credits or global rankings yet.</p></div>
+<dialog id="boPicker" class="gcDifficultyDialog" aria-labelledby="boPickerTitle"><div class="gcDialogHeader"><h3 id="boPickerTitle">Choose difficulty</h3><button id="boPickerClose" type="button" aria-label="Close">×</button></div><button class="gzPrimary" data-mode="beginner" type="button">Beginner ›</button><button class="gzPrimary" data-mode="easy" type="button">Easy ›</button><button class="gzPrimary" data-mode="medium" type="button">Medium ›</button></dialog>
+<div id="boPlay" hidden><p id="boDifficulty" class="boDifficulty"></p><div class="gzStats"><div class="gzStat"><small>Blocks out</small><strong id="boOut">0/3</strong></div><div class="gzStat"><small>Moves</small><strong id="boMoves">0</strong></div><div class="gzStat"><small>Time</small><strong id="boTime">00:00</strong></div></div>
+<div class="boBoardWrap"><div id="boBoard" class="boBoard" aria-label="Blocks Out puzzle"></div><div id="boResult" class="boResult" hidden><div class="boResultInner"><h3>All blocks out!</h3><p id="boResultText"></p><button id="boResultNext" class="gzPrimary" type="button">New puzzle ›</button><button id="boResultMenu" class="gzSecondary" type="button">‹ Menu</button></div></div></div><p id="boMessage" class="boMessage" role="status" aria-live="polite"></p>
+<div class="boControls"><button id="boUndo" class="gzSecondary" type="button">↶ Undo</button><button id="boHint" class="gzSecondary" type="button">✧ Hint</button><button id="boRestart" class="gzSecondary" type="button">↻ Restart</button><button id="boNew" class="gzSecondary" type="button">New puzzle</button></div></div></section>
     <section id="gridZeroScreen" hidden>
       <div class="wrHeader"><button class="back" id="gzBack" type="button" aria-label="Back">‹</button><div class="wrHeading"><div class="eyebrow" id="gzHeaderEyebrow">GRIDDI · PUZZLE DECK</div><h2 id="gzHeaderTitle">Zero Down</h2></div><span class="clubWalletBadge" id="gzWallet" aria-label="Club Credits balance">◉ 0</span></div>
       <div id="gzMenu">
@@ -458,7 +465,7 @@
 <div id="gzCampaign" hidden>
 <div id="gzcList"><p class="gzFine gzcProgress" id="gzcProgress"></p><div id="gzcRows" class="pipeStageList"></div><details class="gzCard gzRules"><summary>About levels</summary><div class="gzRulesCopy"><p>First retry per stage is free; further retries cost 5 Club Credits. Earn 20 credits per completed level.</p></div></details></div>
 <div id="gzcPlay" hidden><h3 id="gzcStageTitle" class="gzcHeading"></h3><p id="gzcStageSpec" class="gzDifficulty"></p><div class="gzStats"><div class="gzStat"><small>Zeroed</small><strong id="gzcZeroed">0/9</strong></div><div class="gzStat"><small id="gzcTimeLabel">Time</small><strong id="gzcTime">00:00</strong></div><div class="gzStat"><small>Restarts</small><strong id="gzcRestarts">0</strong></div></div><div id="gzcPuzzleContent"><div id="gzcBoard" class="gzBoard"></div><div class="gzSequence" data-single="true"><div class="gzTray"><span id="gzcActive" class="gzcActive">·</span></div><div class="gzNext"><p class="gzNextLabel">Next numbers</p><div id="gzcQueue" class="gzQueue"></div></div></div><p class="gzLabel" id="gzcRemaining"></p><p id="gzcLiveNotice" class="gzFine" role="status"></p><button id="gzcRestartLive" class="gzSecondary" type="button"></button><button id="gzcReturnLive" class="gzSecondary" type="button">‹ Levels</button></div><dialog class="gzcResultDialog gzcTimedIntro" id="gzcTimedIntro" aria-labelledby="gzcTimedTitle" aria-describedby="gzcTimedLimit"><div class="gzcTimerIcon" aria-hidden="true"><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="27" r="15"/><path d="M19 5h10M24 5v6M35 12l4 4M24 17v10l6 3"/></svg></div><h3 id="gzcTimedTitle">This level is timed</h3><p id="gzcTimedLimit" class="gzFine"></p><button id="gzcTimedStart" class="gzPrimary" type="button">Play now ›</button></dialog><dialog class="gzcResultDialog" id="gzcResult" aria-labelledby="gzcResultTitle" aria-describedby="gzcResultText"><h3 id="gzcResultTitle"></h3><p id="gzcResultText" class="gzFine"></p><p id="gzcResultClock" class="gzFine" hidden></p><p id="gzcNotice" class="gzFine" role="status"></p><button id="gzcRestart" class="gzPrimary" type="button"></button><button id="gzcNext" class="gzPrimary" type="button" hidden>Continue ›</button><button id="gzcReturn" class="gzSecondary" type="button">‹ Levels</button></dialog></div>
-<div id="gzcReward" hidden><div class="gzCard gzResult"><h3 id="gzcRewardTitle"></h3><p id="gzcRewardText" class="gzFine"></p><div id="gzcVault"></div><button id="gzcFinish" class="gzPrimary" type="button">Continue ›</button></div></div></div>
+<div id="gzcReward" hidden><div class="gzCard gzResult"><h3 id="gzcRewardTitle"></h3><p id="gzcRewardText" class="gzFine"></p><div id="gzcVault"></div><button id="gzcFinish" class="gzPrimary" type="button">Level up ›</button></div></div></div>
 <div id="gzLeaderboard" hidden><div class="gzCard"><h3>Leaderboard</h3><p class="gzFine">Global rankings · all players</p><div class="gzFilters"><label>Difficulty<select id="gzBoardMode"><option value="beginner">Beginner</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="expert">Expert</option><option value="fiendish">Fiendish</option></select></label><label>Period<select id="gzBoardPeriod"><option value="day">Day</option><option value="month">Month</option><option value="all" selected>All Time</option></select></label></div><div class="gzTableWrap"><table class="gzTable"><thead><tr><th>Rank</th><th>Player</th><th>Restarts</th><th>Time</th></tr></thead><tbody id="gzBoardRows"></tbody></table></div><p id="gzBoardStatus" class="gzFine" role="status"></p><p id="gzBoardRank" class="gzFine" aria-live="polite"></p><button id="gzBoardRefresh" class="gzSecondary" type="button">Refresh</button><details class="gzCard gzRules"><summary>About rankings</summary><div class="gzRulesCopy"><p>Offline, resumed or interrupted games count towards personal stats only.</p></div></details></div></div>
       <div id="gzStatsPanel" hidden><div class="gzCard"><h3>Your stats</h3><p class="gzFine" id="gzStatsSummary"></p><div class="gzTableWrap"><table class="gzTable gzStatsTable"><thead><tr><th>Difficulty</th><th>Won</th><th>First try</th><th>Avg. restarts</th><th>Avg. time</th><th>Best</th></tr></thead><tbody id="gzStatsRows"></tbody></table></div><p class="gzFine">This device only. From v0.9.83: first-try success is wins without restarts divided by puzzles started, including unfinished puzzles. Averages use completed puzzles. Replaying an already completed puzzle does not count twice.</p><p class="gzFine" id="gzOldBests"></p></div></div>
       <dialog id="gzIntro" class="gzIntro" aria-labelledby="gzIntroTitle"><h3 id="gzIntroTitle">How to play Zero Down</h3><div class="gzIntroStep"><span class="gzIntroNumber gzIntroGold" aria-hidden="true">4</span><p>Tap a square to subtract the yellow number from it.</p></div><div class="gzIntroStep"><span class="gzIntroNumber gzIntroGreen" aria-hidden="true">0</span><p>Reduce every square to zero to win.</p></div><p class="gzFine">The next number appears automatically. Plan ahead to avoid getting stuck. Restart to try again.</p><button id="gzIntroStart" class="gzPrimary" type="button">Let's play ›</button></dialog>
@@ -977,7 +984,7 @@
       </div>
       
       <div class="adSlot" id="adSlot" aria-hidden="true" hidden></div>
-      <footer>Griddi · v0.9.98 beta</footer>
+      <footer>Griddi · v0.9.99 beta</footer>
     </section>
   </main>
   <div class="pauseLayer" id="dotDailyCompleteLayer" hidden role="dialog" aria-modal="true" aria-labelledby="dotDailyCompleteTitle">
@@ -1026,7 +1033,9 @@
   <script src="zero-down-daily-rules.js?v=0.9.88"></script>
   <script src="zero-down-daily.js?v=0.9.92"></script>
   <script src="grid-zero.js?v=0.9.97"></script>
-  <script src="edge-navigation.js?v=0.9.92"></script>
+  <script src="blocks-out-engine.js?v=0.9.99"></script>
+  <script src="blocks-out.js?v=0.9.99"></script>
+  <script src="edge-navigation.js?v=0.9.99"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));

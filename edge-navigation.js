@@ -6,6 +6,7 @@ const visible=id=>{const el=$(id);return !!el&&!el.hidden;};
 const current=()=>{
  if(doc.getElementById('gcPrepare')?.open)return null;
  if(visible('home'))return null;
+ if(visible('blocksOutScreen'))return [visible('boPlay')?'blocks-out-play':'blocks-out-menu',root.BlocksOutApp?.back];
  if(visible('gridZeroScreen'))return [visible('gzPlay')?'grid-zero-play':'grid-zero-menu',root.GridZeroApp?.back];
  if(visible('wordRescueScreen')){
    if(visible('wrRules'))return null;

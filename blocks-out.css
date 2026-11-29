@@ -1,0 +1,28 @@
+/* Blocks Out scoped prototype UI */
+#blocksOutScreen [hidden]{display:none!important}
+#blocksOutScreen{padding-bottom:env(safe-area-inset-bottom)}
+#blocksOutScreen .boMenuCopy{color:#aec0d2;font-size:14px;line-height:1.5;margin:10px 0}
+#blocksOutScreen .boDifficulty{font-weight:750;color:#a4eee2;font-size:13px;text-align:center;margin:0 0 6px}
+#blocksOutScreen .boBoardWrap{position:relative;width:min(100% - 36px,330px,calc(100dvh - 300px));min-width:190px;margin:20px auto}
+#blocksOutScreen .boBoard{position:relative;width:100%;aspect-ratio:1;background:#17263b;border:2px solid #596f85;border-radius:8px;touch-action:none;user-select:none;-webkit-user-select:none}
+#blocksOutScreen .boCell{position:absolute;width:calc(100% / var(--bo-n));height:calc(100% / var(--bo-n));border:2px solid #17263b;border-radius:5px;background:#25364b;pointer-events:none}
+#blocksOutScreen .boPiece{position:absolute;display:grid;place-items:center;padding:0;margin:0;border:3px solid transparent;background:transparent;background-clip:padding-box;isolation:isolate;color:#152c3b;font-weight:850;font-size:clamp(17px,5vw,31px);touch-action:none;min-height:0;min-width:0;border-radius:8px;line-height:1}
+#blocksOutScreen .boPiece:before{content:'';position:absolute;inset:0;border-radius:6px;background:var(--bo-color);box-shadow:inset 0 0 0 1px #ffffff45,inset 0 -4px 0 #00000018;z-index:-1}
+#blocksOutScreen .boPiece.boObstacle{color:#edf3fa}
+#blocksOutScreen .boPiece.boFixed:before{background:#48566a;box-shadow:inset 0 0 0 1px #8697a9}
+#blocksOutScreen .boPiece.boSelected:before,#blocksOutScreen .boPiece:focus-visible:before{box-shadow:inset 0 0 0 3px #fff}
+#blocksOutScreen .boExit{position:absolute;display:grid;place-items:center;z-index:2;background:#a8b9c8;color:#13273a;font-weight:900;line-height:1;font-size:19px;pointer-events:none;border-radius:3px}
+#blocksOutScreen .boExit-left,#blocksOutScreen .boExit-right{top:var(--bo-start);height:var(--bo-width);width:13px}
+#blocksOutScreen .boExit-left{left:-13px}#blocksOutScreen .boExit-right{right:-13px}
+#blocksOutScreen .boExit-top,#blocksOutScreen .boExit-bottom{left:var(--bo-start);width:var(--bo-width);height:13px}
+#blocksOutScreen .boExit-top{top:-13px}#blocksOutScreen .boExit-bottom{bottom:-13px}
+#blocksOutScreen .boMessage{font-size:12px;line-height:1.4;min-height:34px;text-align:center;color:#b5c8db;margin:0 0 7px}
+#blocksOutScreen .boControls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#blocksOutScreen .boControls button{margin:0;font-size:12px;padding:8px 2px;white-space:nowrap;min-height:42px}
+#blocksOutScreen .boControls button:disabled{opacity:.45}
+#blocksOutScreen .boResult{position:absolute;inset:0;z-index:10;display:grid;place-items:center;border-radius:8px;background:#0b1428d9;padding:10px;text-align:center}
+#blocksOutScreen .boResult h3{font-size:clamp(18px,6vw,26px);color:#a4eee2;margin:0 0 5px}
+#blocksOutScreen .boResult p{margin:0 0 10px;color:#c5d8e7;font-size:14px}
+#blocksOutScreen .boResult .gzPrimary,#blocksOutScreen .boResult .gzSecondary{min-height:40px;font-size:13px;margin:3px 0}
+#blocksOutScreen .boResultInner{width:min(100%,245px)}
+@media(max-height:700px){#blocksOutScreen .boBoardWrap{margin:15px auto}#blocksOutScreen .gzStats{margin:5px 0}#blocksOutScreen .gzStat{padding:5px}}
