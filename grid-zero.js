@@ -14,10 +14,10 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify({version:6,difficult
 function rankedReady(){return !!globalThis.GridRanked?.configured&&globalThis.navigator?.onLine!==false;}
 function stat(d){return stats[d]||(stats[d]={started:0,completed:0,clean:0,totalMs:0,totalRestarts:0,bestMs:null});}
 function invalidateRank(){if(rank&&!rank.finished){rank=null;rankText='Personal practice · interrupted game';}}
-function cancelStart(){startSerial++;starting=false;$('gzStart').disabled=false;$('gzStart').textContent='Start new game ›';$('gzNew').disabled=false;$('gzResultNext').disabled=false;}
+function cancelStart(){globalThis.GridPrepare?.cancel('zero-free');startSerial++;starting=false;$('gzStart').disabled=false;$('gzStart').textContent='Start new game ›';$('gzNew').disabled=false;$('gzResultNext').disabled=false;}
 function clock(){ $('gzTime').textContent=fmt(time()); }
 function stop(){if(started!==null){elapsed=time();started=null;}if(timer!==null){clearInterval(timer);timer=null;}clock();}
-function run(){if(started!==null||screen!=='play'||root.hidden||document.hidden||E.status(state)==='won')return;started=now();timer=setInterval(()=>{clock();},250);}
+function run(){if(starting||started!==null||screen!=='play'||root.hidden||document.hidden||E.status(state)==='won')return;started=now();timer=setInterval(()=>{clock();},250);}
 function route(which){if(which!=='menu'&&$('gzDifficultyPicker').open)$('gzDifficultyPicker').close();if(screen==='daily'&&which!=='daily')globalThis.GridZeroDaily?.hide();if(screen==='campaign'&&which!=='campaign')globalThis.GridZeroCampaign?.hide();if(which!=='campaign'&&which!=='daily'){$('gzHeaderEyebrow').textContent='GRID CLUB · PUZZLE DECK';$('gzHeaderTitle').textContent='Zero Down';}screen=which;$('gzDaily').hidden=which!=='daily';$('gzCampaign').hidden=which!=='campaign';$('gzMenu').hidden=which!=='menu';$('gzPlay').hidden=which!=='play';$('gzLeaderboard').hidden=which!=='board';$('gzStatsPanel').hidden=which!=='stats';}
 function restore(){const x=read();if(!x||![1,2,3,4,5,6].includes(x.version))return;
  if(x.version===1){best=Object.fromEntries(Object.entries(x.best||{}).map(([k,v])=>['legacy:'+k,v]));difficulty='beginner';}
@@ -35,13 +35,11 @@ async function begin(mode=difficulty){
  mode=currentMode(mode);if(starting||!modes.includes(mode)||modes.indexOf(mode)>unlocked)return;
  if(puzzle&&state&&E.status(state)==='playing'&&state.moves&&!confirm('Replace your current Zero Down puzzle?'))return;
  invalidateRank();stop();starting=true;const ticket=++startSerial;
- $('gzStart').disabled=true;$('gzStart').textContent='Preparing puzzle…';$('gzNew').disabled=true;$('gzResultNext').disabled=true;
- let issued=null;
- if(rankedReady()){try{issued=await Promise.race([globalThis.GridRanked.call('zero_start',{mode}),new Promise((_,reject)=>setTimeout(()=>reject(Error('timeout')),5000))]);}catch(_){}}
+ $('gzStart').disabled=true;$('gzStart').textContent='Preparing game…';$('gzNew').disabled=true;$('gzResultNext').disabled=true;
+ const prepared=await globalThis.GridPrepare.run({owner:'zero-free',game:'Zero Down',size:3,task:async()=>{let issued=null;if(rankedReady()){try{issued=await Promise.race([globalThis.GridRanked.call('zero_start',{mode}),new Promise((_,reject)=>setTimeout(()=>reject(Error('timeout')),5000))]);}catch(_){}}const eligible=issued?.rules===E.VERSION&&Number.isInteger(issued.seed)&&typeof issued.attemptId==='string'&&!document.hidden;return {puzzle:E.generate(eligible?issued.seed:seed(),mode),issued,eligible};}});
  if(ticket!==startSerial)return;
- cancelStart();difficulty=mode;
- const eligible=issued?.rules===E.VERSION&&Number.isInteger(issued.seed)&&typeof issued.attemptId==='string'&&!document.hidden;
- puzzle=E.generate(eligible?issued.seed:seed(),mode);state=E.fresh(puzzle);furthest=state.cursor;unlockMessage='';selected=0;elapsed=0;restarts=0;
+ cancelStart();if(!prepared){run();return;}difficulty=mode;
+ const {issued,eligible}=prepared.value;puzzle=prepared.value.puzzle;state=E.fresh(puzzle);furthest=state.cursor;unlockMessage='';selected=0;elapsed=0;restarts=0;
  rank=eligible?{id:issued.attemptId,events:[],finished:false}:null;rankText=eligible?'Ranked puzzle':'Personal practice · ranking unavailable';
  tracked=true;counted=false;stat(mode).started++;route('play');render();run();save();
 }

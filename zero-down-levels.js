@@ -41,7 +41,7 @@ const spec=()=>STAGES.find(s=>s.id===active?.id),time=()=>Math.max(0,(active?.el
 const available=()=>STAGES.find(s=>!data.done[s.id]);
 function stop(){if(start!==null&&active){active.elapsed=time();start=null;}if(timer!==null){clearInterval(timer);timer=null;}save();}
 function tick(){if(!active||active.awaitingStart)return;const s=spec();$('gzcTime').textContent=fmt(s.seconds?s.seconds*1000-time():time());if($('gzcResult').open&&!active.won&&!active.expired&&s.seconds)$('gzcResultClock').textContent='Time left: '+fmt(s.seconds*1000-time());if(s.seconds&&time()>=s.seconds*1000&&!active.won&&!active.expired){stop();active.elapsed=s.seconds*1000;active.expired=true;save();render();}}
-function run(){if(!visible||view!=='play'||document.hidden||start!==null||!active||active.won||active.expired||active.awaitingStart)return;start=performance.now();timer=setInterval(tick,200);tick();}
+function run(){if(busy||!visible||view!=='play'||document.hidden||start!==null||!active||active.won||active.expired||active.awaitingStart)return;start=performance.now();timer=setInterval(tick,200);tick();}
 function closeResult(){const d=$('gzcResult');if(d.open)d.close();}
 function closeTimedIntro(){const d=$('gzcTimedIntro');if(d.open)d.close();}
 function playTimed(){if(!visible||view!=='play'||!active?.awaitingStart)return;active.awaitingStart=false;save();closeTimedIntro();render();run();}
@@ -60,26 +60,27 @@ function list(){
  if(data.pendingReward)showReward();
 }
 function show(){visible=true;wallet();list();}
-function hide(){visible=false;closeResult();closeTimedIntro();stop();if($('gzcVault')._vaultDispose)$('gzcVault')._vaultDispose();}
+function hide(){root.GridPrepare?.cancel('zero-campaign');visible=false;closeResult();closeTimedIntro();stop();if($('gzcVault')._vaultDispose)$('gzcVault')._vaultDispose();}
 function back(){if(view==='reward'){finishReward();return true;}if(view==='play'){list();return true;}hide();return false;}
-function openStage(id){
- const s=available();if(!s||s.id!==id)return;stop();
- let a=data.attempts[id];
- if(!a){const p=puzzleFor(s);a={id,attempt:0,retries:0,restarts:0,elapsed:0,furthest:1,state:E.fresh(p),expired:false,won:false,awaitingStart:!!s.seconds};data.attempts[id]=a;}
- puzzle=puzzleFor(s,a.attempt);if(!E.valid(puzzle,a.state)){ notice('Saved stage is unavailable.');return;}
- active=a;if(a.awaitingStart===undefined)a.awaitingStart=!!s.seconds&&!a.expired&&!a.won&&!a.state.moves&&!a.elapsed&&!a.restarts;save();panels('play');render();run();
+async function openStage(id){
+ const s=available();if(!s||s.id!==id||busy)return;stop();busy=true;
+ const saved=data.attempts[id],waiting=!!s.seconds&&(!saved||(saved.awaitingStart===undefined?!saved.expired&&!saved.won&&!saved.state.moves&&!saved.elapsed&&!saved.restarts:saved.awaitingStart));
+ const result=await root.GridPrepare.run({owner:'zero-campaign',game:'Zero Down',size:3,timed:waiting?'Zero Down in '+s.seconds+'s or less':'',timedTitle:'This level is timed',task:()=>{const p=puzzleFor(s,saved?.attempt||0);if(saved&&!E.valid(p,saved.state))throw Error('Saved stage unavailable');return p;}});
+ busy=false;if(!result||!visible)return;const p=result.value;
+ let a=saved;if(!a){a={id,attempt:0,retries:0,restarts:0,elapsed:0,furthest:1,state:E.fresh(p),expired:false,won:false,awaitingStart:false};data.attempts[id]=a;}
+ puzzle=p;active=a;a.awaitingStart=false;save();panels('play');render();run();
 }
-function retry(fresh){
+async function retry(fresh){
  if(!active||active.won||active.awaitingStart||busy)return;const s=spec();tick();if(active.expired&&!fresh)return;if(!active.expired&&fresh)return;
  const cost=active.retries===0?0:5;
  if(cost&&balance()<cost){notice('You need 5 Club Credits. Earn more in other levels or Daily Challenges.');return;}
  const msg=(fresh?'Try a new puzzle? The timer will reset.':'Restart the same puzzle? '+(s.seconds?'Your remaining time will not reset.':'Your elapsed time will be retained.'))+(cost?' This costs 5 Club Credits.':' Your first retry is free.');
  if(!confirm(msg))return;
  tick();if(active.expired&&!fresh)return;
- busy=true;stop();
+ busy=true;stop();let nextPuzzle=puzzle;if(fresh){const result=await root.GridPrepare.run({owner:'zero-campaign',game:'Zero Down',size:3,timed:s.seconds?'Zero Down in '+s.seconds+'s or less':'',timedTitle:'This level is timed',task:()=>puzzleFor(s,active.attempt+1)});if(!result||!visible){busy=false;return;}nextPuzzle=result.value;}
  const key='zero-campaign-v1:'+s.id+':retry:'+ (active.retries+1);
  if(cost&&!root.GridClubCredits?.spend?.(5,'zero-stage-retry',key)){notice('Unable to spend credits. Please try again.');busy=false;run();return;}
- active.retries++;if(fresh){active.attempt++;puzzle=puzzleFor(s,active.attempt);active.elapsed=0;active.furthest=1;active.expired=false;active.awaitingStart=!!s.seconds;}
+ active.retries++;if(fresh){active.attempt++;puzzle=nextPuzzle;active.elapsed=0;active.furthest=1;active.expired=false;active.awaitingStart=false;}
  active.restarts++;active.state=E.fresh(puzzle);save();busy=false;wallet();render();run();
 }
 function win(){
