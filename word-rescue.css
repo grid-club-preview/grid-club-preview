@@ -469,4 +469,4 @@
 #wordRescueScreen .wrResult[data-daily-final=true] #wrResultDailyDone{margin:4px 0}
 #wordRescueScreen .wrResult[data-daily-final=true] #wrResultHome{order:1;grid-column:auto}
 #wordRescueScreen .wrResult[data-daily-final=true] #wrResultModes{order:2;grid-column:auto}
-#wordRescueScreen .wrResult[data-daily-final=true] #wrResultHome[hidden]~#wrResultModes{grid-column:1/-1}
+#wordRescueScreen .wrResult[data-daily-final=true]  .wrResultActions:has(#wrResultHome[hidden]) #wrResultModes{grid-column:1/-1}
