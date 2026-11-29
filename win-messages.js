@@ -6,6 +6,13 @@
 (function(root){
   'use strict';
   root.GridClubWinMessages = {
+    difficultyUnlock: {
+      easy: 'Easy difficulty unlocked. Go you!',
+      medium: 'Medium difficulty unlocked. You got this!',
+      hard: 'Hard difficulty unlocked. Nicely done!',
+      expert: 'Expert difficulty unlocked. Look at you go!',
+      fiendish: 'Fiendish difficulty unlocked. Impressive.'
+    },
     dotTrails: {
     general: ['You did it!','No flies on you.','You knew the score.','We have a winner!',
       'Nice one.','Consider it connected.','All tied up nicely.','You’ve cracked it.',
