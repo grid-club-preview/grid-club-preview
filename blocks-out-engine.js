@@ -62,5 +62,47 @@ function transform(p,turn,flip){
  return {n,blocks,exits};
 }
 function generate(mode,variant){const list=bank[mode]||bank.beginner;const count=list.length*8,v=((variant%count)+count)%count;const p=transform(list[v%list.length],Math.floor(v/list.length)%4,v>=list.length*4);return {...p,mode,variant:v};}
-root.BlocksOutEngine=Object.freeze({dimensions,bank,resolve,generate,copy,actions,rotate,apply,won,valid,solve,cells,key});
+
+/* Plan a continuous drag without ever allowing a diagonal or skipping an obstruction.
+   A segment commits at a turn, reversal, exit, or release. */
+function dragPlan(p,s,d,x,y,finish=false){
+ const b=s[d.i];if(!b)return {end:true};
+ const rx=x-d.x,ry=y-d.y;
+ const allowedAxis=b.m==='h'?'x':b.m==='v'?'y':null;
+ const eps=.12;
+ if(!d.axis){
+  if(Math.max(Math.abs(rx),Math.abs(ry))<eps)return {preview:null};
+  d.axis=allowedAxis||(Math.abs(rx)>=Math.abs(ry)?'x':'y');
+ }
+ const along=d.axis==='x'?rx:ry,cross=d.axis==='x'?ry:rx;
+ // Determine whether a turn is wanted relative to the most recent snapped position.
+ // When a new event contains both legs, find the first legal segment before turning.
+ const sign=Math.sign(along)||d.sign||1;
+ const dx=d.axis==='x'?sign:0,dy=d.axis==='y'?sign:0;
+ const legal=actions(p,s,d.i,dx,dy),raw=Math.abs(along);
+ const a=legal.filter(m=>m.out?raw>=m.k-.15:raw>=m.k-.5).at(-1)||null;
+ const max=legal.at(-1)?.k||0;
+ if(a?.out)return {commit:a,end:true};
+ // If the pointer starts back from a snapped cell, preserve the completed leg.
+ if(d.a&&!d.a.out&&d.sign&&Math.sign(along-d.sign*d.a.k)===-d.sign&&Math.abs(along-d.sign*d.a.k)>=.65){
+  return {commit:d.a,nextAxis:d.axis};
+ }
+ const snap=(a?.k||0)*sign;
+ if(!allowedAxis&&Math.abs(cross)>=.5&&Math.abs(cross)>Math.min(1,Math.abs(along-snap))+.12){
+  // Try the perpendicular leg at the legal snapped endpoint, not through a corner.
+  const prior=a||d.a;
+  if(prior&&!prior.out){
+   const next=apply(s,prior,p),perp=Math.sign(cross),cx=d.axis==='x'?0:perp,cy=d.axis==='x'?perp:0;
+   if(actions(p,next,d.i,cx,cy).length)return {commit:prior,nextAxis:d.axis==='x'?'y':'x'};
+  }else{
+   const perp=Math.sign(cross),cx=d.axis==='x'?0:perp,cy=d.axis==='x'?perp:0;
+   if(actions(p,s,d.i,cx,cy).length){d.axis=d.axis==='x'?'y':'x';d.a=null;d.sign=0;return dragPlan(p,s,d,x,y,finish);}
+  }
+ }
+ d.a=a;d.sign=sign;
+ if(finish)return {commit:a,end:true};
+ return {preview:{x:dx*Math.min(raw,max),y:dy*Math.min(raw,max)}};
+}
+
+root.BlocksOutEngine=Object.freeze({dragPlan,dimensions,bank,resolve,generate,copy,actions,rotate,apply,won,valid,solve,cells,key});
 })(globalThis);

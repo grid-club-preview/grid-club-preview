@@ -26,7 +26,7 @@ let touch=null,pointer=null;
 function start(target,x,y,id){
  const route=current();
  if(!route||typeof route[1]!=='function'||x>90||x<0)return null;
- if(target?.closest?.('input,select,textarea,.controls,.pipeControls,#pipeExtraTime,#wrDock,#wrResult,#wrRules,#gzBoard,#gzTray'))return null;
+ if(target?.closest?.('input,select,textarea,.controls,.pipeControls,#pipeExtraTime,#wrDock,#wrResult,#wrRules,#gzBoard,#gzTray,#boBoard,.boBoardWrap'))return null;
  if(target?.closest?.('#board,.boardWrap,#pipeBoard,.pipeBoardHolder')&&x>28)return null;
  return {id,x,y,route:route[0]};
 }
