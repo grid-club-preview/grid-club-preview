@@ -12,12 +12,12 @@
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <title>Grid Club · Puzzle Deck</title>
-  <link rel="stylesheet" href="pipe-shift.css?v=0.9.91">
+  <link rel="stylesheet" href="pipe-shift.css?v=0.9.92">
   <link rel="stylesheet" href="vault-reward.css?v=0.9.25">
   <link rel="stylesheet" href="dot-daily.css?v=0.9.25">
   <link rel="stylesheet" href="home-roadmap.css?v=0.9.26">
   <link rel="stylesheet" href="word-rescue.css?v=0.9.74">
-  <link rel="stylesheet" href="grid-zero.css?v=0.9.91">
+  <link rel="stylesheet" href="grid-zero.css?v=0.9.92">
   <style>
     :root { color-scheme: dark; --bg:#0e1424; --surface:#1a243a; --tile:#253147; --muted:#9daabe; --mint:#7be3d4; --purple:#a178ff; }
     * { box-sizing: border-box; }
@@ -334,12 +334,13 @@
     footer { text-align:center;color:var(--muted);font-size:12px;margin-top:20px;line-height:1.5; }
     [hidden] { display:none !important; }
     @media (min-width:600px) { .shell{padding-top:40px;} }
+    .dailyRankConfirmation{color:#a4eee2;text-align:center;font-size:13px;line-height:1.4;margin:8px 0}.dailyJourneyNext,#gzdNext,#gzdResultNext,#wrDailyNext,#wrResultNextDaily{white-space:normal;overflow-wrap:normal;line-height:1.3;font-size:clamp(12px,3.5vw,15px)}
   </style>
 </head>
 <body>
   <main class="shell">
     <section id="home">
-      <header><div><div class="eyebrow">GRID CLUB</div><h1>A pocketful of challenges.</h1></div><div class="homeBrand"><div class="mark">✦</div><span class="homeVersion" id="homeVersion">v0.9.91</span></div></header>
+      <header><div><div class="eyebrow">GRID CLUB</div><h1>A pocketful of challenges.</h1></div><div class="homeBrand"><div class="mark">✦</div><span class="homeVersion" id="homeVersion">v0.9.92</span></div></header>
       <div class="homeSectionHeader" aria-label="Puzzle Deck games">
         <div class="eyebrow">PUZZLE DECK</div>
         <span class="homeSectionCount">4 playable · 3 planned</span>
@@ -446,11 +447,11 @@
         <div class="gcJustPlay"><h3>Just Play</h3><button id="gzContinue" class="gzSecondary gzContinue" type="button" hidden>Continue last game ›</button><button id="gzStart" class="gzPrimary" type="button">Start new game ›</button></div><dialog id="gzDifficultyPicker" class="gcDifficultyDialog" aria-labelledby="gzDifficultyTitle"><div class="gcDialogHeader"><h3 id="gzDifficultyTitle">Choose difficulty</h3><button id="gzDifficultyClose" class="gcClose" type="button" aria-label="Close">×</button></div><div class="gzChoices" role="group" aria-label="Difficulty"><button id="gzChoiceBeginner" type="button" aria-pressed="true">Beginner</button><button id="gzChoiceMedium" type="button" aria-pressed="false" disabled>Medium</button><button id="gzChoiceHard" type="button" aria-pressed="false" disabled>Hard</button><button id="gzChoiceExpert" type="button" aria-pressed="false" disabled>Expert</button><button id="gzChoiceFiendish" type="button" aria-pressed="false" disabled>Fiendish</button></div></dialog>
         <div class="gcMenuLinks"><button type="button" id="gzLeaderboards">Leaderboard</button><button type="button" id="gzPersonalStats">Your stats</button></div><details class="gzCard gzRules"><summary>How to play</summary><div class="gzRulesCopy"><p>Select a square to subtract the highlighted number from that square. Make every square zero to win.</p><p>Each subtraction brings the next number into play. Plan ahead: a wrong choice can leave you stuck. Restart to try the same puzzle again.</p></div></details>
       </div>
-      <div id="gzDaily" hidden><div id="gzdMenu"><div class="gzCard gzdDailyCard"><p class="eyebrow" id="gzdDate"></p><div class="gzdPreview" aria-hidden="true"><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span></div><h3>Today’s puzzle</h3><p id="gzdSummary" class="gzFine"></p><p id="gzdReward" class="gzdReward"></p><button id="gzdStart" class="gzPrimary" type="button">Play now ›</button><button id="gzdLeaderboard" class="gzSecondary" type="button">Today’s leaderboard</button><p id="gzdStatus" class="gzFine" role="status"></p><button id="gzdNext" class="gzPrimary" type="button" hidden>Next Daily Challenge ›</button><p id="gzdTomorrow" class="gzFine" hidden>All Daily Challenges complete, more tomorrow</p></div><details class="gzCard gzRules"><summary>Daily Challenge rules</summary><div class="gzRulesCopy"><p>Everyone plays the same puzzle. Restarts are free. Fewest restarts ranks first, then fastest total time.</p><p>The clock keeps running if you leave. On timed puzzles, restarting retains remaining time; after timeout you can retry the same puzzle with a fresh countdown. Total time and restarts carry over.</p><p>Earn 10, 8, 6 or 5 credits for completing with 0, 1, 2 or 3+ restarts. Offline starts count as personal results only.</p></div></details></div>
+      <div id="gzDaily" hidden><div id="gzdMenu"><div class="gzCard gzdDailyCard"><p class="eyebrow" id="gzdDate"></p><div class="gzdPreview" aria-hidden="true"><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span></div><h3>Today’s puzzle</h3><p id="gzdSummary" class="gzFine"></p><p id="gzdReward" class="gzdReward"></p><button id="gzdStart" class="gzPrimary" type="button">Play now ›</button><p id="gzdStatus" class="gzFine" role="status"></p><button id="gzdLeaderboard" class="gzSecondary" type="button">Today’s leaderboard ›</button><button id="gzdNext" class="gzPrimary" type="button" hidden>Next Daily Challenge ›</button><p id="gzdTomorrow" class="gzFine" hidden>All Daily Challenges complete ✔️</p><button id="gzdMenuHome" class="gzSecondary" type="button" hidden>‹ Back to menu</button></div><details class="gzCard gzRules"><summary>Daily Challenge rules</summary><div class="gzRulesCopy"><p>Everyone plays the same puzzle. Restarts are free. Fewest restarts ranks first, then fastest total time.</p><p>The clock keeps running if you leave. On timed puzzles, restarting retains remaining time; after timeout you can retry the same puzzle with a fresh countdown. Total time and restarts carry over.</p><p>Earn 10, 8, 6 or 5 credits for completing with 0, 1, 2 or 3+ restarts. Offline starts count as personal results only.</p></div></details></div>
 <div id="gzdPlay" hidden><div class="gzStats"><div class="gzStat"><small>Zeroed</small><strong id="gzdZeroed">0/9</strong></div><div class="gzStat"><small id="gzdTimeLabel">Time</small><strong id="gzdTime">00:00</strong></div><div class="gzStat"><small>Restarts</small><strong id="gzdRestarts">0</strong></div></div><p class="gzFine gzdTotal" id="gzdTotal" hidden>Total time: <strong id="gzdTotalTime">00:00</strong></p><div id="gzdPuzzleContent"><div id="gzdCells" class="gzBoard"></div><div class="gzSequence" data-single="true"><div class="gzTray"><span id="gzdActive" class="gzcActive">·</span></div><div class="gzNext"><p class="gzNextLabel">Next numbers</p><div id="gzdQueue" class="gzQueue"></div></div></div><p id="gzdRemaining" class="gzLabel"></p><button id="gzdRestart" class="gzSecondary" type="button">↻ Restart</button><button id="gzdReturn" class="gzSecondary" type="button">‹ Daily Challenge</button></div></div>
 <div id="gzdBoardPanel" hidden><div class="gzCard"><h3>Today’s leaderboard</h3><p class="gzFine">Fewest restarts, then fastest time</p><div class="gzTableWrap"><table class="gzTable"><thead><tr><th>Rank</th><th>Player</th><th>Restarts</th><th>Time</th></tr></thead><tbody id="gzdRows"></tbody></table></div><p id="gzdBoardStatus" class="gzFine" role="status"></p><button id="gzdRefresh" class="gzSecondary" type="button">Refresh</button></div></div>
 <dialog id="gzdIntro" class="gzcResultDialog gzcTimedIntro" aria-labelledby="gzdIntroTitle"><div class="gzcTimerIcon" aria-hidden="true">◷</div><h3 id="gzdIntroTitle">This challenge is timed</h3><p id="gzdLimit" class="gzFine"></p><button id="gzdIntroStart" class="gzPrimary" type="button">Play now ›</button></dialog>
-<dialog id="gzdResult" class="gzcResultDialog" aria-labelledby="gzdResultTitle"><h3 id="gzdResultTitle"></h3><p id="gzdResultText" class="gzFine"></p><p id="gzdClock" class="gzFine" hidden></p><p id="gzdNotice" class="gzFine" role="status"></p><div id="gzdVault" hidden></div><p id="gzdRankStatus" class="gzFine" role="status"></p><button id="gzdRetry" class="gzPrimary" type="button"></button><button id="gzdResultNext" class="gzPrimary" type="button" hidden>Next Daily Challenge ›</button><p id="gzdResultTomorrow" class="gzFine" hidden>All Daily Challenges complete, more tomorrow</p><button id="gzdResultBoard" class="gzSecondary" type="button" hidden>Today’s leaderboard ›</button><button id="gzdResultReturn" class="gzSecondary" type="button">‹ Daily Challenge</button></dialog></div>
+<dialog id="gzdResult" class="gzcResultDialog" aria-labelledby="gzdResultTitle"><h3 id="gzdResultTitle"></h3><p id="gzdResultText" class="gzFine"></p><p id="gzdClock" class="gzFine" hidden></p><p id="gzdNotice" class="gzFine" role="status"></p><div id="gzdVault" hidden></div><p id="gzdRankStatus" class="gzFine" role="status"></p><button id="gzdRetry" class="gzPrimary" type="button"></button><button id="gzdResultBoard" class="gzSecondary" type="button" hidden>Today’s leaderboard ›</button><button id="gzdResultNext" class="gzPrimary" type="button" hidden>Next Daily Challenge ›</button><p id="gzdResultTomorrow" class="gzFine" hidden>All Daily Challenges complete ✔️</p><button id="gzdResultHome" class="gzSecondary" type="button" hidden>‹ Back to menu</button><button id="gzdResultReturn" class="gzSecondary" type="button">‹ Daily Challenge</button></dialog></div>
 <div id="gzCampaign" hidden>
 <div id="gzcList"><p class="gzFine gzcProgress" id="gzcProgress"></p><div id="gzcRows" class="pipeStageList"></div><details class="gzCard gzRules"><summary>About levels</summary><div class="gzRulesCopy"><p>First retry per stage is free; further retries cost 5 Club Credits. Earn 20 credits per completed level.</p></div></details></div>
 <div id="gzcPlay" hidden><h3 id="gzcStageTitle" class="gzcHeading"></h3><p id="gzcStageSpec" class="gzDifficulty"></p><div class="gzStats"><div class="gzStat"><small>Zeroed</small><strong id="gzcZeroed">0/9</strong></div><div class="gzStat"><small id="gzcTimeLabel">Time</small><strong id="gzcTime">00:00</strong></div><div class="gzStat"><small>Restarts</small><strong id="gzcRestarts">0</strong></div></div><div id="gzcPuzzleContent"><div id="gzcBoard" class="gzBoard"></div><div class="gzSequence" data-single="true"><div class="gzTray"><span id="gzcActive" class="gzcActive">·</span></div><div class="gzNext"><p class="gzNextLabel">Next numbers</p><div id="gzcQueue" class="gzQueue"></div></div></div><p class="gzLabel" id="gzcRemaining"></p><p id="gzcLiveNotice" class="gzFine" role="status"></p><button id="gzcRestartLive" class="gzSecondary" type="button"></button><button id="gzcReturnLive" class="gzSecondary" type="button">‹ Levels</button></div><dialog class="gzcResultDialog gzcTimedIntro" id="gzcTimedIntro" aria-labelledby="gzcTimedTitle" aria-describedby="gzcTimedLimit"><div class="gzcTimerIcon" aria-hidden="true"><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="27" r="15"/><path d="M19 5h10M24 5v6M35 12l4 4M24 17v10l6 3"/></svg></div><h3 id="gzcTimedTitle">This level is timed</h3><p id="gzcTimedLimit" class="gzFine"></p><button id="gzcTimedStart" class="gzPrimary" type="button">Play now ›</button></dialog><dialog class="gzcResultDialog" id="gzcResult" aria-labelledby="gzcResultTitle" aria-describedby="gzcResultText"><h3 id="gzcResultTitle"></h3><p id="gzcResultText" class="gzFine"></p><p id="gzcResultClock" class="gzFine" hidden></p><p id="gzcNotice" class="gzFine" role="status"></p><button id="gzcRestart" class="gzPrimary" type="button"></button><button id="gzcNext" class="gzPrimary" type="button" hidden>Continue ›</button><button id="gzcReturn" class="gzSecondary" type="button">‹ Levels</button></dialog></div>
@@ -544,7 +545,7 @@
           <p class="wrFine">Play offline or compete in the global rankings with an online, unassisted rescue.</p>
         </details>
       </div>
-      <div id="wrDaily" hidden><div class="wrCard"><div class="eyebrow" id="wrDailyDate"></div><h3>Triple Rescue</h3><p class="wrFine">Three rescues. Save Gridda as often as you can. Find 5, 6 and 7-letter words for one-time bonuses of 10, 20 and 30 points.</p><div id="wrDailyStages"></div><p id="wrDailySummary" class="wrFine"></p><button id="wrDailyPlay" class="wrAction" type="button">Play today’s rescue</button><button id="wrDailyNext" class="wrAction" type="button" hidden>Next Daily Challenge ›</button><p id="wrDailyTomorrow" class="wrFine" hidden>More Daily Challenges tomorrow.</p></div><div class="wrCard"><h3>Global leaderboard</h3><table class="wrBoardTable"><thead><tr><th>Rank</th><th>Player</th><th>Saved</th><th>Score</th></tr></thead><tbody id="wrDailyRows"></tbody></table><p id="wrDailyRank" class="wrFine"></p><button id="wrDailyRefresh" class="wrSecondary" type="button">Refresh</button></div></div>
+      <div id="wrDaily" hidden><div class="wrCard"><div class="eyebrow" id="wrDailyDate"></div><h3>Triple Rescue</h3><p class="wrFine">Three rescues. Save Gridda as often as you can. Find 5, 6 and 7-letter words for one-time bonuses of 10, 20 and 30 points.</p><div id="wrDailyStages"></div><p id="wrDailySummary" class="wrFine"></p><p id="wrDailyConfirmation" class="wrFine dailyRankConfirmation" role="status" hidden></p><button id="wrDailyPlay" class="wrAction" type="button">Play today’s rescue</button><button id="wrDailyNext" class="wrAction" type="button" hidden>Next Daily Challenge ›</button><p id="wrDailyTomorrow" class="wrFine" hidden>All Daily Challenges complete ✔️</p><button id="wrDailyHome" class="wrSecondary" type="button" hidden>‹ Back to menu</button></div><div class="wrCard"><h3>Global leaderboard</h3><table class="wrBoardTable"><thead><tr><th>Rank</th><th>Player</th><th>Saved</th><th>Score</th></tr></thead><tbody id="wrDailyRows"></tbody></table><p id="wrDailyRank" class="wrFine"></p><button id="wrDailyRefresh" class="wrSecondary" type="button">Refresh</button></div></div>
       <div id="wrCampaign" hidden><div class="wrCard"><h3 id="wrCampaignTitle">Rescue Challenge</h3><p id="wrCampaignSummary" class="wrFine"></p><p class="wrFine">Earn 5 credits each for completing all three stages, reaching the score target, and making a 5+ letter word in every stage.</p><button id="wrCampaignBack" class="wrSecondary" type="button" hidden>All levels</button></div><div id="wrCampaignList"></div></div>
       <div id="wrLeaderboard" hidden>
         <div class="wrCard wrScoreboard">
@@ -681,13 +682,13 @@
             <h3 id="wrResultTitle" tabindex="-1">Safe at last!</h3>
             <p id="wrResultOutcome"></p>
             <p id="wrResultText"></p>
-            <p id="wrResultCampaignNote" hidden></p><div id="wrTripleResults" hidden></div>
+            <p id="wrResultCampaignNote" hidden></p><p id="wrRankConfirmation" class="wrFine dailyRankConfirmation" role="status" hidden></p><div id="wrTripleResults" hidden></div>
           </div>
           <div class="wrResultActions">
             <button id="wrResultModes" class="wrSecondary" type="button">‹ Menu</button>
             <button id="wrResultBoard" class="wrSecondary" type="button">Leaderboard</button>
             <button id="wrResultLevels" class="wrSecondary" type="button">Levels ›</button>
-            <button id="wrTryAgain" type="button">↻ Play again</button>
+            <button id="wrTryAgain" type="button">↻ Play again</button><button id="wrResultNextDaily" class="wrAction" type="button" hidden>Next Daily Challenge ›</button><p id="wrResultDailyDone" class="wrFine" hidden>All Daily Challenges complete ✔️</p><button id="wrResultHome" class="wrSecondary" type="button" hidden>‹ Back to menu</button>
           </div>
         </div>
         <div id="wrRules" class="wrRules" hidden role="dialog" aria-modal="true" aria-labelledby="wrRulesTitle">
@@ -723,7 +724,7 @@
           <strong id="pipeDailyDifficulty">Use any pipes</strong>
           <p>Fix the flow using as few moves as possible.</p>
           <p id="pipeDailyNote" hidden></p>
-          <button id="pipeDailyPlay" type="button" class="pipeButton pipeDailyAction">Play today’s puzzle</button>
+          <p id="pipeDailyConfirmation" class="dailyRankConfirmation" role="status" hidden></p><button id="pipeDailyPlay" type="button" class="pipeButton pipeDailyAction">Play today’s puzzle</button><button id="pipeDailyNext" class="gzPrimary" type="button" hidden>Next Daily Challenge ›</button><p id="pipeDailyDone" class="dailyJourneyDone" hidden>All Daily Challenges complete ✔️</p><button id="pipeDailyHome" class="gzSecondary" type="button" hidden>‹ Back to menu</button>
         </div>
         <div class="pipeDailyBoard">
           <div class="pipeDailyBoardHeader"><strong>Global leaderboard</strong><button id="pipeDailyRefresh" type="button">Refresh</button></div>
@@ -820,9 +821,9 @@
                 <div id="pipeVaultReward" class="vaultReward" hidden></div>
                 <button type="button" id="pipeResultNext">Next stage →</button>
                 <p id="pipeDailyRemainingWin" class="dailyJourneyRemaining" hidden></p>
-                <button type="button" id="pipeDailyNextWin" class="dailyJourneyNext" hidden>Next Daily Challenge &gt;</button>
-                <p id="pipeDailyTomorrowWin" class="dailyJourneyDone" hidden>All Daily Challenges complete, more tomorrow</p>
-                <button type="button" class="pipeSecondary" id="pipeResultLevels">Back to Levels</button>
+                <p id="pipeDailyRankWin" class="dailyRankConfirmation" role="status" hidden></p><button type="button" id="pipeResultLevels" class="pipeSecondary">Back to Levels</button><button type="button" id="pipeDailyNextWin" class="dailyJourneyNext" hidden>Next Daily Challenge &gt;</button>
+                <p id="pipeDailyTomorrowWin" class="dailyJourneyDone" hidden>All Daily Challenges complete ✔️</p>
+                <button id="pipeDailyHomeWin" class="pipeSecondary" type="button" hidden>‹ Back to menu</button>
               </div>
             </div>
             <div class="pipeResult pipeTrialIntro" id="pipeTimeIntro" hidden role="dialog" aria-modal="true" aria-label="Time trial">
@@ -886,7 +887,7 @@
       <div class="dotDailyCard dotDailyHero">
         <p>Connect every pair and fill the grid as quickly as possible.</p>
         <p id="dotDailyResultNote" class="dotDailyResultNote" hidden></p>
-        <button type="button" id="dotDailyPlay" class="dotDailyPlay">Play today's puzzle</button>
+        <p id="dotDailyConfirmation" class="dailyRankConfirmation" role="status" hidden></p><button type="button" id="dotDailyPlay" class="dotDailyPlay">Play today's puzzle</button><button id="dotDailyNext" class="gzPrimary" type="button" hidden>Next Daily Challenge ›</button><p id="dotDailyDone" class="dailyJourneyDone" hidden>All Daily Challenges complete ✔️</p><button id="dotDailyHome" class="gzSecondary" type="button" hidden>‹ Back to menu</button>
       </div>
       <div class="dotDailyCard dotDailyLeaderboard">
         <div class="dotDailyLeaderboardHeader"><strong>Global leaderboard</strong><button type="button" id="dotDailyRefresh">Refresh</button></div>
@@ -956,14 +957,14 @@
             <button id="next">Next puzzle</button>
             <p id="dotDailyRemainingWin" class="dailyJourneyRemaining" hidden></p>
             <button type="button" id="dotDailyNextWin" class="dailyJourneyNext" hidden>Next Daily Challenge &gt;</button>
-            <p id="dotDailyTomorrowWin" class="dailyJourneyDone" hidden>All Daily Challenges complete, more tomorrow</p>
+            <p id="dotDailyTomorrowWin" class="dailyJourneyDone" hidden>All Daily Challenges complete ✔️</p>
             <button type="button" id="winToLevels" class="secondary" hidden>Return to Levels overview</button>
             <div class="winDifficultyActions" id="winDifficultyActions">
               <button type="button" id="winEasier" class="difficultyShift">← Easier</button>
               <button type="button" id="winHarder" class="difficultyShift">Harder →</button>
             </div>
             <button type="button" class="secondary" id="winToRandom" hidden>Back to Just Play</button>
-            <button class="secondary" id="returnWinHome" hidden>Return to Grid Club</button><button class="secondary" id="share">↗ Share result</button>
+            <button class="secondary" id="returnWinHome" hidden>‹ Back to menu</button><button class="secondary" id="share">↗ Share result</button>
           </div></div>
         </div>
         <div class="accessibilityBar"><p id="incomplete" class="boardAlert" role="status" aria-live="polite" hidden>Oof, nice work, but all squares need filling</p><button class="numberToggle" type="button" id="numberToggle" aria-pressed="false" aria-label="Show numbers on coloured dots" title="Increase accessibility: show numbers on matching dot pairs">123</button></div>
@@ -975,7 +976,7 @@
       </div>
       
       <div class="adSlot" id="adSlot" aria-hidden="true" hidden></div>
-      <footer>Grid Club · v0.9.91 beta</footer>
+      <footer>Grid Club · v0.9.92 beta</footer>
     </section>
   </main>
   <div class="pauseLayer" id="dotDailyCompleteLayer" hidden role="dialog" aria-modal="true" aria-labelledby="dotDailyCompleteTitle">
@@ -986,9 +987,9 @@
       <p id="dotDailyCompleteRemaining" class="dailyCompletedRemaining" hidden></p>
       <button type="button" id="dotDailyCompleteStats" class="secondary dailyCompletedStats">View stats</button>
       <button type="button" id="dotDailyCompleteNext" hidden>Next Daily Challenge ›</button>
-      <p id="dotDailyCompleteTomorrow" class="dailyCompletedTomorrow" hidden>All Daily Challenges complete, more tomorrow</p>
+      <p id="dotDailyCompleteTomorrow" class="dailyCompletedTomorrow" hidden>All Daily Challenges complete ✔️</p>
       <button type="button" id="dotDailyCompleteFree" class="secondary dailyCompletedFree">Just Play</button>
-      <button type="button" id="dotDailyCompleteClose" class="secondary dailyCompletedClose">Back to Dot Trails</button>
+      <button type="button" id="dotDailyCompleteClose" class="secondary dailyCompletedClose">Back to Dot Trails</button><button id="dotDailyCompleteHome" class="secondary" type="button" hidden>‹ Back to menu</button>
     </div>
   </div>
   <div class="pauseLayer" id="timeUpLayer" hidden role="dialog" aria-modal="true" aria-labelledby="timeUpTitle"><div class="pauseInner"><div style="font-size:47px;color:var(--mint)">◷</div><h2 id="timeUpTitle">Time's up!</h2><p>Retry for free (first-attempt puzzle credits forfeited), or continue this attempt for credits.</p><button id="timeUpBoost" type="button">Continue +30 seconds · 15 ◉</button><p id="timeUpBoostNote" class="timeUpBoostNote" role="status" aria-live="polite"></p><button id="timeUpRetry" class="secondary">Retry puzzle</button><button id="timeUpBack" class="secondary">Return to Levels</button></div></div>
@@ -1008,23 +1009,23 @@
   <script src="puzzle.js?v=0.9.66"></script>
   <script src="levels.js?v=0.9.84"></script>
   <script src="win-messages.js?v=0.9.45"></script>
-  <script src="daily-journey.js?v=0.9.88"></script>
+  <script src="daily-journey.js?v=0.9.92"></script>
   <script src="club-credits.js?v=0.9.11"></script>
   <dialog id="gcPrepare" aria-labelledby="gcPrepareTitle" class="gcPrepare"><div class="gcPrepareGhost" aria-hidden="true"><h2 id="gcPrepareGame"></h2><div class="gcPrepareStats"><span></span><span></span><span></span></div><div id="gcPrepareGrid" class="gcPrepareGrid"></div><div class="gcPrepareBar"></div><div class="gcPrepareBar"></div></div><div class="gcPrepareForeground"><div id="gcPrepareSpinner" class="gcPrepareSpinner" aria-hidden="true"><span style="--i:0">G</span><span style="--i:1">R</span><span style="--i:2">I</span><span style="--i:3">D</span><span style="--i:4">D</span><span style="--i:5">I</span></div><div id="gcPrepareTimer" class="gcPrepareTimer" aria-hidden="true" hidden><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="27" r="15"/><path d="M19 5h10M24 5v6M35 12l4 4M24 17v10l6 3"/></svg></div><h3 id="gcPrepareTitle">Preparing game…</h3><p id="gcPrepareDetail" hidden></p><p id="gcPrepareStatus" role="status" aria-live="polite" hidden></p><button id="gcPreparePlay" class="gzPrimary" type="button" hidden disabled>Play now ›</button><button id="gcPrepareRetry" class="gzPrimary" type="button" hidden>Try again ›</button><button id="gcPrepareBack" class="gzSecondary" type="button" hidden>‹ Back</button></div></dialog>
-  <script src="game-prepare.js?v=0.9.91"></script>
-  <script src="game.js?v=0.9.91"></script>
+  <script src="game-prepare.js?v=0.9.92"></script>
+  <script src="game.js?v=0.9.92"></script>
   <script src="pipe-engine.js?v=0.9.33"></script>
   <script src="vault-reward.js?v=0.9.25"></script>
-  <script src="pipe-shift.js?v=0.9.91"></script>
+  <script src="pipe-shift.js?v=0.9.92"></script>
   <script src="word-rescue-lexicon.js?v=0.9.30"></script>
   <script src="word-rescue-engine.js?v=0.9.72"></script>
-  <script src="word-rescue.js?v=0.9.91"></script>
+  <script src="word-rescue.js?v=0.9.92"></script>
   <script src="grid-zero-engine.js?v=0.9.82"></script>
-  <script src="zero-down-levels.js?v=0.9.91"></script>
+  <script src="zero-down-levels.js?v=0.9.92"></script>
   <script src="zero-down-daily-rules.js?v=0.9.88"></script>
-  <script src="zero-down-daily.js?v=0.9.91"></script>
-  <script src="grid-zero.js?v=0.9.91"></script>
-  <script src="edge-navigation.js?v=0.9.91"></script>
+  <script src="zero-down-daily.js?v=0.9.92"></script>
+  <script src="grid-zero.js?v=0.9.92"></script>
+  <script src="edge-navigation.js?v=0.9.92"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
