@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/griddi-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/griddi-touch.png">
-  <title>Griddi · Puzzle Arcade</title>
+  <title>Griddi · Puzzle Deck</title>
   <link rel="stylesheet" href="pipe-shift.css?v=0.9.92">
   <link rel="stylesheet" href="vault-reward.css?v=0.9.25">
   <link rel="stylesheet" href="dot-daily.css?v=0.9.25">
@@ -28,8 +28,8 @@
     .eyebrow { font-size:11px; font-weight:800; letter-spacing:2.5px; color:var(--mint); }
     header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:26px; }
     h1 { font-size:clamp(26px,7vw,36px); font-weight:800; letter-spacing:-1.5px; line-height:1.08; margin:9px 0 0; }
-    .homeBrand {display:flex; flex-direction:column; align-items:center; gap:5px; flex:none;}
-    .homeVersion {font-size:11px; font-weight:800; color:var(--mint); letter-spacing:.3px; white-space:nowrap;}
+    .homeBrand {display:flex; align-items:center; justify-content:center; align-self:center; flex:none;}
+    .homeVersion {font-size:11px; font-weight:500; color:var(--muted); letter-spacing:.3px; white-space:nowrap; text-align:center; margin-top:24px;}
     /* Matching, subdued secondary-navigation links across both games. */
     .statsLink{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:39px;padding:10px 14px;border-radius:12px;background:#1c2535;border:1px solid #354157;color:#acbacb;font-size:13px;font-weight:700;text-align:left;line-height:1.35;}
     .statsLink span{flex:none;font-size:19px;color:#8e9fb4;}
@@ -341,7 +341,7 @@
 <body>
   <main class="shell">
     <section id="home">
-      <header><div><div class="eyebrow griddiWordmark">GRIDDI</div><h1>Puzzles in your pocket</h1></div><div class="homeBrand"><div class="mark griddiMark"><img src="./icons/griddi-mark.svg" alt="Griddi" width="52" height="52"></div><span class="homeVersion" id="homeVersion">v0.9.95</span></div></header>
+      <header><div><div class="eyebrow griddiWordmark">GRIDDI</div><h1>Puzzles in your pocket</h1></div><div class="homeBrand"><div class="mark griddiMark"><img src="./icons/griddi-mark.svg" alt="Griddi" width="52" height="52"></div></div></header>
       <div class="homeSectionHeader" aria-label="Puzzle Deck games">
         <div class="eyebrow">PUZZLE DECK</div>
         <span class="homeSectionCount">4 playable · 3 planned</span>
@@ -426,9 +426,10 @@
         <p id="backendCheckMessage" role="status" aria-live="polite">Checking configuration…</p>
         <button id="testBackend" type="button">Test connection</button>
       </details>
+      <footer class="homeVersion" id="homeVersion">Griddi · v0.9.96 beta</footer>
     </section>
     <section id="gridZeroScreen" hidden>
-      <div class="wrHeader"><button class="back" id="gzBack" type="button" aria-label="Back">‹</button><div class="wrHeading"><div class="eyebrow" id="gzHeaderEyebrow">GRIDDI · PUZZLE ARCADE</div><h2 id="gzHeaderTitle">Zero Down</h2></div><span class="clubWalletBadge" id="gzWallet" aria-label="Club Credits balance">◉ 0</span></div>
+      <div class="wrHeader"><button class="back" id="gzBack" type="button" aria-label="Back">‹</button><div class="wrHeading"><div class="eyebrow" id="gzHeaderEyebrow">GRIDDI · PUZZLE DECK</div><h2 id="gzHeaderTitle">Zero Down</h2></div><span class="clubWalletBadge" id="gzWallet" aria-label="Club Credits balance">◉ 0</span></div>
       <div id="gzMenu">
         <div class="gzHero">
   <div class="gzHeroScene" aria-hidden="true"><svg viewBox="0 0 320 150" xmlns="http://www.w3.org/2000/svg" role="presentation">
@@ -464,9 +465,9 @@
     </section>
     <section id="wordRescueScreen" hidden>
       <div class="wrHeader">
-        <button class="back" id="wrBack" type="button" aria-label="Back to Word Rescue menu or Grid Club">‹</button>
+        <button class="back" id="wrBack" type="button" aria-label="Back to Word Rescue menu or Griddi">‹</button>
         <div class="wrHeading">
-          <div class="wrHeadingTop"><div class="eyebrow">GRIDDI · PUZZLE ARCADE</div></div>
+          <div class="wrHeadingTop"><div class="eyebrow">GRIDDI · PUZZLE DECK</div></div>
           <h2>Word Rescue</h2>
         </div>
         <span class="clubWalletBadge" id="wrWallet" aria-label="Club Credits balance">◉ 0</span>
@@ -711,7 +712,7 @@
     <section id="pipeShiftScreen" hidden>
       <div id="pipe-menu">
         <div class="pipeHeader"><button class="back" id="pipeHomeBack" aria-label="Back to Griddi">‹</button>
-          <div><div class="eyebrow">GRID CLUB</div><h2>Pipe Shift</h2></div>
+          <div><div class="eyebrow">GRIDDI · PUZZLE DECK</div><h2>Pipe Shift</h2></div>
           <span class="clubWalletBadge" id="pipeMenuWallet" aria-label="Club Credits balance">◉ 0</span>
         </div>
 <div class="gcHero gcHero-pipe"><div class="gcHeroScene" aria-hidden="true"><svg viewBox="0 0 320 150" role="presentation" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="150" fill="#24455f"/><rect x="100" y="15" width="36" height="36" rx="5" fill="#304e66" stroke="#627f98"/><rect x="140" y="15" width="36" height="36" rx="5" fill="#304e66" stroke="#627f98"/><rect x="180" y="15" width="36" height="36" rx="5" fill="#304e66" stroke="#627f98"/><rect x="100" y="55" width="36" height="36" rx="5" fill="#304e66" stroke="#627f98"/><rect x="140" y="55" width="36" height="36" rx="5" fill="#304e66" stroke="#627f98"/><rect x="180" y="55" width="36" height="36" rx="5" fill="#304e66" stroke="#627f98"/><rect x="100" y="95" width="36" height="36" rx="5" fill="#304e66" stroke="#627f98"/><rect x="140" y="95" width="36" height="36" rx="5" fill="#304e66" stroke="#627f98"/><rect x="180" y="95" width="36" height="36" rx="5" fill="#304e66" stroke="#627f98"/><g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M118 5V73H158M158 113H198V73H238" stroke="#152e40" stroke-width="17"/><path d="M118 5V73H158M158 113H198V73H238" stroke="#b5cfe1" stroke-width="11"/><g class="gcPipeSlide"><rect x="140" y="55" width="36" height="36" rx="5" fill="#3f6079" stroke="#a6c5da"/><path d="M140 73H158V91" stroke="#152e40" stroke-width="17"/><path d="M140 73H158V91" stroke="#b5cfe1" stroke-width="11"/></g><path d="M158 91V113" stroke="#b5cfe1" stroke-width="11"/><path class="gcPipeWater" d="M118 5V73H158V113H198V73H238" pathLength="1" stroke="#83dfd0" stroke-width="6"/></g><circle cx="118" cy="5" r="5" fill="#a4ffdc"/><circle cx="238" cy="73" r="5" fill="#a4ffdc"/></svg></div><div class="gcHeroCopy"><h3>Pipes are running dry.</h3><p>Move the pipes to reconnect the water flow.</p><p class="gcHeroTag">Slide those pipes. Get the water flowing!</p></div></div><button id="pipeDailyEntry" class="wrMode gcMenuMode" type="button"><span class="wrModeIcon" aria-hidden="true">☀</span><span><strong>Daily Challenge</strong><small>Play today’s puzzle · Earn credits</small></span><span class="tileArrow" aria-hidden="true">›</span></button><button id="pipeLevelsEntry" class="wrMode gcMenuMode" type="button"><span class="wrModeIcon" aria-hidden="true">▦</span><span><strong>Play Game Levels</strong><small id="pipeLevelsSummary">Complete levels · Earn credits</small></span><span class="tileArrow" aria-hidden="true">›</span></button><div class="gcJustPlay"><h3>Just Play</h3><button id="pipeContinueLast" class="gzSecondary" type="button" hidden>Continue last game ›</button><button id="pipeRandomEntry" class="gzPrimary" type="button">Start new game ›</button></div><div class="gcMenuLinks"><button type="button" id="pipeBoardEntry">Leaderboard</button><button type="button" id="pipeStatsEntry">Your stats</button></div><details class="gcJustPlay gzRules"><summary>How to play</summary><div class="gzRulesCopy"><p>Slide pipes into empty squares to reconnect IN to OUT. Choose whether all working pipes must carry water or only a leak-free route is needed.</p></div></details>
@@ -869,7 +870,7 @@
     </section>
     <section id="statsScreen" hidden>
       <div class="statsHeader"><button class="back" id="statsBack" aria-label="Back to Dot Trails">‹</button>
-        <div><div class="eyebrow">GRID CLUB · DOT TRAILS</div><h2>Your statistics</h2></div></div>
+        <div><div class="eyebrow">PUZZLE DECK · DOT TRAILS</div><h2>Your statistics</h2></div></div>
       <p class="chooseIntro">Your progress and daily results.</p>
       <div id="statsOverview" class="overviewRow" aria-label="Your performance overview"></div>
       <div class="statHeading">Performance by difficulty</div>
@@ -899,7 +900,7 @@
     <section id="difficultyScreen" hidden>
       <div class="chooseHeader">
         <button class="back" id="chooseBack" aria-label="Back to Griddi games">‹</button>
-        <div><div class="eyebrow">GRID CLUB</div><h2>Dot Trails</h2></div>
+        <div><div class="eyebrow">GRIDDI · PUZZLE DECK</div><h2>Dot Trails</h2></div>
         <span class="clubWalletBadge" id="dotMenuWallet" aria-label="Club Credits balance">◉ 0</span>
       </div>
 <div class="gcHero gcHero-dot"><div class="gcHeroScene" aria-hidden="true"><svg viewBox="0 0 320 150" role="presentation" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="150" fill="#24455f"/><rect x="97" y="10" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="123" y="10" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="149" y="10" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="175" y="10" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="201" y="10" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="97" y="36" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="123" y="36" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="149" y="36" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="175" y="36" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="201" y="36" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="97" y="62" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="123" y="62" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="149" y="62" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="175" y="62" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="201" y="62" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="97" y="88" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="123" y="88" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="149" y="88" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="175" y="88" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="201" y="88" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="97" y="114" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="123" y="114" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="149" y="114" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="175" y="114" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><rect x="201" y="114" width="23" height="23" rx="4" fill="#192e43" stroke="#54748a" stroke-opacity=".55"/><path class="gcDotTrail" style="--delay:0s" d="M108.5 21.5V73.5H160.5V125.5" pathLength="1" stroke="#83dfd0" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/><circle cx="108.5" cy="21.5" r="8" fill="#83dfd0"/><circle cx="160.5" cy="125.5" r="8" fill="#83dfd0"/><path class="gcDotTrail" style="--delay:0.35s" d="M134.5 21.5H212.5V73.5H186.5" pathLength="1" stroke="#edc37d" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/><circle cx="134.5" cy="21.5" r="8" fill="#edc37d"/><circle cx="186.5" cy="73.5" r="8" fill="#edc37d"/><path class="gcDotTrail" style="--delay:0.7s" d="M108.5 99.5V125.5H134.5" pathLength="1" stroke="#b69ae7" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/><circle cx="108.5" cy="99.5" r="8" fill="#b69ae7"/><circle cx="134.5" cy="125.5" r="8" fill="#b69ae7"/><path class="gcDotTrail" style="--delay:1.0499999999999998s" d="M186.5 99.5H212.5V125.5H186.5" pathLength="1" stroke="#ef9b9a" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/><circle cx="186.5" cy="99.5" r="8" fill="#ef9b9a"/><circle cx="186.5" cy="125.5" r="8" fill="#ef9b9a"/></svg></div><div class="gcHeroCopy"><h3>Dots need connecting.</h3><p>Fill the grid, connect matching dots without crossing paths.</p><p class="gcHeroTag">Drag. Drop. Connect those dots.</p></div></div><button id="dailyStart" class="wrMode gcMenuMode" type="button"><span class="wrModeIcon" aria-hidden="true">☀</span><span><strong>Daily Challenge</strong><small id="dailyStartText">Play today’s puzzle</small></span><span class="tileArrow" aria-hidden="true">›</span></button><button id="levelsStart" class="wrMode gcMenuMode" type="button"><span class="wrModeIcon" aria-hidden="true">▦</span><span><strong>Play Game Levels</strong><small id="levelsSubtitle">Complete levels · Earn credits</small></span><span class="tileArrow" aria-hidden="true">›</span></button><div class="gcJustPlay"><h3>Just Play</h3><button id="dotContinueLast" class="gzSecondary" type="button" hidden>Continue last game ›</button><button id="randomStart" class="gzPrimary" type="button">Start new game ›</button></div><div class="gcMenuLinks"><button type="button" id="dotBoardEntry">Leaderboard</button><button type="button" id="viewStats">Your stats</button></div><details class="gcJustPlay gzRules"><summary>How to play</summary><div class="gzRulesCopy"><p>Connect matching dots and fill every playable square. Paths cannot cross. Tap a dot to clear its path. Use 123 to show matching numbers.</p></div></details>
@@ -914,7 +915,7 @@
       </div>
     </dialog>
     <section id="levelsScreen" hidden>
-      <div class="chooseHeader"><button class="back" id="levelsBack" aria-label="Back to Dot Trails">‹</button><div><div class="eyebrow">GRID CLUB · DOT TRAILS</div><h2>Levels</h2></div></div>
+      <div class="chooseHeader"><button class="back" id="levelsBack" aria-label="Back to Dot Trails">‹</button><div><div class="eyebrow">PUZZLE DECK · DOT TRAILS</div><h2>Levels</h2></div></div>
       <div class="walletCard"><span>Club Credits</span><strong id="levelsWallet">◉ 0</strong></div>
       <p id="levelSaveStatus" class="levelSaveStatus" role="status" aria-live="polite">Checking this device’s saved progress…</p>
       <div class="levelBackupActions"><button type="button" id="exportLevels">Backup progress</button><button type="button" id="importLevels">Restore backup</button></div>
@@ -977,7 +978,7 @@
       </div>
       
       <div class="adSlot" id="adSlot" aria-hidden="true" hidden></div>
-      <footer>Griddi · v0.9.95 beta</footer>
+      <footer>Griddi · v0.9.96 beta</footer>
     </section>
   </main>
   <div class="pauseLayer" id="dotDailyCompleteLayer" hidden role="dialog" aria-modal="true" aria-labelledby="dotDailyCompleteTitle">
@@ -1014,7 +1015,7 @@
   <script src="club-credits.js?v=0.9.11"></script>
   <dialog id="gcPrepare" aria-labelledby="gcPrepareTitle" class="gcPrepare"><div class="gcPrepareGhost" aria-hidden="true"><h2 id="gcPrepareGame"></h2><div class="gcPrepareStats"><span></span><span></span><span></span></div><div id="gcPrepareGrid" class="gcPrepareGrid"></div><div class="gcPrepareBar"></div><div class="gcPrepareBar"></div></div><div class="gcPrepareForeground"><div id="gcPrepareSpinner" class="gcPrepareSpinner" aria-hidden="true"><span style="--i:0">G</span><span style="--i:1">R</span><span style="--i:2">I</span><span style="--i:3">D</span><span style="--i:4">D</span><span style="--i:5">I</span></div><div id="gcPrepareTimer" class="gcPrepareTimer" aria-hidden="true" hidden><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="27" r="15"/><path d="M19 5h10M24 5v6M35 12l4 4M24 17v10l6 3"/></svg></div><h3 id="gcPrepareTitle">Preparing game…</h3><p id="gcPrepareDetail" hidden></p><p id="gcPrepareStatus" role="status" aria-live="polite" hidden></p><button id="gcPreparePlay" class="gzPrimary" type="button" hidden disabled>Play now ›</button><button id="gcPrepareRetry" class="gzPrimary" type="button" hidden>Try again ›</button><button id="gcPrepareBack" class="gzSecondary" type="button" hidden>‹ Back</button></div></dialog>
   <script src="game-prepare.js?v=0.9.92"></script>
-  <script src="game.js?v=0.9.92"></script>
+  <script src="game.js?v=0.9.96"></script>
   <script src="pipe-engine.js?v=0.9.33"></script>
   <script src="vault-reward.js?v=0.9.25"></script>
   <script src="pipe-shift.js?v=0.9.92"></script>
@@ -1025,7 +1026,7 @@
   <script src="zero-down-levels.js?v=0.9.92"></script>
   <script src="zero-down-daily-rules.js?v=0.9.88"></script>
   <script src="zero-down-daily.js?v=0.9.92"></script>
-  <script src="grid-zero.js?v=0.9.93"></script>
+  <script src="grid-zero.js?v=0.9.96"></script>
   <script src="edge-navigation.js?v=0.9.92"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {

@@ -1396,7 +1396,7 @@
   $('returnWinHome').onclick=returnHome;
   document.querySelectorAll('[data-size]').forEach(button=>button.onclick=()=>{const n=Number(button.dataset.size),saved=savedGame('free',n);if(saved&&!saved.finishedAt&&(Object.keys(saved.paths).length||core.elapsed(saved)>3000)&&!confirm('Replace your unfinished '+labels[n]+' puzzle?'))return;start('free',n,true);});
   $('share').onclick=async()=>{
-    const text=`🧩 Grid Club · Dot Trails\n${mode==='daily'?`Daily challenge ${today()}`:mode==='level'?`Level ${game.level.stage} puzzle ${game.level.step}`:`${label()} (${size}×${size})`} solved in ${game.moves} moves and ${fmtSeconds(core.elapsed(game))}${game.hints?' · Assisted':''}.`;
+    const text=`🧩 Griddi · Dot Trails\n${mode==='daily'?`Daily challenge ${today()}`:mode==='level'?`Level ${game.level.stage} puzzle ${game.level.step}`:`${label()} (${size}×${size})`} solved in ${game.moves} moves and ${fmtSeconds(core.elapsed(game))}${game.hints?' · Assisted':''}.`;
     try {if(navigator.share)await navigator.share({text});else if(navigator.clipboard){await navigator.clipboard.writeText(text);alert('Result copied!');}else prompt('Copy your result:',text);}catch(_){}
   };
   // Consistent left-edge swipe navigation on every Dot Trails screen.

@@ -1,5 +1,5 @@
-/* Griddi v0.9.95 · Refine header logo alignment */
-const CACHE='gridclub-pwa-v0.9.95';
+/* Griddi v0.9.96 · Puzzle Deck branding and home footer */
+const CACHE='gridclub-pwa-v0.9.96';
 const APP_FILES=[
   './','./index.html',
   './puzzle.js?v=0.9.66',
@@ -8,7 +8,7 @@ const APP_FILES=[
   './daily-journey.js?v=0.9.92',
   './club-credits.js?v=0.9.11',
   './game-prepare.js?v=0.9.92',
-  './game.js?v=0.9.92',
+  './game.js?v=0.9.96',
   './pipe-shift.css?v=0.9.92',
   './vault-reward.css?v=0.9.25',
   './dot-daily.css?v=0.9.25',
@@ -22,7 +22,7 @@ const APP_FILES=[
   './zero-down-levels.js?v=0.9.92',
   './zero-down-daily-rules.js?v=0.9.88',
   './zero-down-daily.js?v=0.9.92',
-  './grid-zero.js?v=0.9.93',
+  './grid-zero.js?v=0.9.96',
   './edge-navigation.js?v=0.9.92',
   './vault-reward.js?v=0.9.25',
   './pipe-engine.js?v=0.9.33',
