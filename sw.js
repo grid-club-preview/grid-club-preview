@@ -1,5 +1,5 @@
-/* Griddi v0.9.99 · Blocks Out prototype */
-const CACHE='gridclub-pwa-v0.9.99';
+/* Griddi v0.9.100 · Blocks Out prototype in development */
+const CACHE='gridclub-pwa-v0.9.100';
 const APP_FILES=[
   './','./index.html',
   './puzzle.js?v=0.9.66',
@@ -24,9 +24,9 @@ const APP_FILES=[
   './zero-down-daily.js?v=0.9.92',
   './grid-zero.js?v=0.9.97',
   './edge-navigation.js?v=0.9.99',
-  './blocks-out-engine.js?v=0.9.99',
-  './blocks-out.js?v=0.9.99',
-  './blocks-out.css?v=0.9.99',
+  './blocks-out-engine.js?v=0.9.100',
+  './blocks-out.js?v=0.9.100',
+  './blocks-out.css?v=0.9.100',
   './vault-reward.js?v=0.9.25',
   './pipe-engine.js?v=0.9.33',
   './pipe-shift.js?v=0.9.98',
