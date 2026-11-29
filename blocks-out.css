@@ -58,3 +58,11 @@
 #blocksOutScreen #boPicker button[data-mode]:disabled{background:#293749;color:#a3afbf;border:1px solid #46566a;opacity:1;cursor:default}
 #blocksOutScreen #boUnlock{color:#f2cb7c;font-weight:750;margin:4px 0 8px;line-height:1.25;font-size:12px}
 #blocksOutScreen .boResultInner:has(#boResultLevelUp:not([hidden])) #boResultNext{background:#294356;color:#eaf2fa}
+
+/* Rectangular boards retain square cells and the same collision coordinates. */
+#blocksOutScreen .boBoardWrap{width:min(100% - 36px,330px,var(--bo-fit,calc(100dvh - 300px)))}
+#blocksOutScreen .boCell{width:calc(100% / var(--bo-w));height:calc(100% / var(--bo-h));box-sizing:border-box}
+#blocksOutScreen .boWall{display:grid;place-items:center;background:repeating-linear-gradient(135deg,#101a2a 0 5px,#162236 5px 9px);border-color:#344354;color:#506176;font-weight:700;font-size:clamp(12px,4vw,18px);border-radius:2px}
+#blocksOutScreen .boPairTag{position:absolute;transform:translate(-135%,-110%);font-size:10px;font-weight:800;background:#152a3b;color:#f2cb7c;border:1px solid #9f8557;border-radius:5px;min-width:13px;height:13px;display:grid;place-items:center;z-index:4;pointer-events:none}
+#blocksOutScreen .boBoard:has(.boWall) .boSymbol{font-size:clamp(12px,4vw,21px)}
+#blocksOutScreen .boBoard:has(.boWall) .boMotorTurn{font-size:clamp(12px,3.5vw,18px)}

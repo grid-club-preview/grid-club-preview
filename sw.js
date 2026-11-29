@@ -1,5 +1,5 @@
-/* Griddi v0.9.108 · Word Rescue daily results navigation */
-const CACHE='gridclub-pwa-v0.9.108';
+/* Griddi v0.9.109 · Blocks Out rectangular boards and mechanical corridors */
+const CACHE='gridclub-pwa-v0.9.109';
 const APP_FILES=[
   './','./index.html',
   './puzzle.js?v=0.9.66',
@@ -24,9 +24,9 @@ const APP_FILES=[
   './zero-down-daily.js?v=0.9.92',
   './grid-zero.js?v=0.9.97',
   './edge-navigation.js?v=0.9.102',
-  './blocks-out-engine.js?v=0.9.105',
-  './blocks-out.js?v=0.9.105',
-  './blocks-out.css?v=0.9.104',
+  './blocks-out-engine.js?v=0.9.109',
+  './blocks-out.js?v=0.9.109',
+  './blocks-out.css?v=0.9.109',
   './vault-reward.js?v=0.9.25',
   './pipe-engine.js?v=0.9.33',
   './pipe-shift.js?v=0.9.98',
