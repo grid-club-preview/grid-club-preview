@@ -70,12 +70,11 @@ function startTimer(){
    const original=state;rankStarting=true;state.rankEligible=false;
    $('wrDock').inert=true;render();
    const pace=state.mode==='raft'?4:3;
-   const request=globalThis.GridRanked.call('word_start',{mode:state.mode,rackRules:4,raftPace:pace,sinkRules:3});
    let timeout;
-   Promise.race([request,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Connection timeout')),10000);})]).then(reply=>{
+   globalThis.GridPrepare.run({owner:'word',game:'Word Rescue',size:4,task:()=>Promise.race([globalThis.GridRanked.call('word_start',{mode:original.mode,rackRules:4,raftPace:pace,sinkRules:3}),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Connection timeout')),10000);})]).then(reply=>{if(!reply.attemptId||!Number.isInteger(reply.seed)||reply.rules!==(pace===4?10:9))return null;return {reply,newState:engine.create(reply.seed,original.mode,4,pace,3)};}).catch(()=>null)}).then(result=>{const reply=result?.value?.reply;
      if(state!==original||screen!=='play'||!rankStarting)return;
-     if(!reply.attemptId||!Number.isInteger(reply.seed)||reply.rules!==(pace===4?10:9))throw Error('Ranked rescue unavailable');
-     state=engine.create(reply.seed,original.mode,4,pace,3);
+     if(!reply)throw Error('Ranked rescue unavailable');
+     state=result.value.newState;
      state.attemptId=original.attemptId;state.reracks=0;state.started=true;
      state.rankEligible=true;state.rankAttempt=reply.attemptId;state.rankEvents=[];
      delete state.rankReason;
@@ -254,9 +253,9 @@ function startDailyTimer(){
    lastTick=performance.now();timer=setInterval(tick,125);return;
  }
  rankStarting=true;$('wrDock').inert=true;render();let timeout;
- Promise.race([globalThis.GridRanked.call('word_daily_start',{index:meta.index,day:meta.day}),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Connection timeout')),10000);})]).then(reply=>{
+ globalThis.GridPrepare.run({owner:'word',game:'Word Rescue',size:4,task:()=>Promise.race([globalThis.GridRanked.call('word_daily_start',{index:meta.index,day:meta.day}),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Connection timeout')),10000);})]).catch(()=>null)}).then(result=>{const reply=result?.value;
  if(state!==run||screen!=='play'||!rankStarting)return;
- if(reply.seed!==meta.seed||reply.mode!==run.mode)throw Error('Daily version mismatch');
+ if(!reply||reply.seed!==meta.seed||reply.mode!==run.mode)throw Error('Daily version mismatch');
  run.dailyRanked=true;run.rankEligible=true;run.rankEvents=[];
  }).catch(()=>{if(state===run&&dailyRun){dailyRun.eligible=false;storeDaily(dailyRun);run.rankEligible=false;}}).finally(()=>{
  clearTimeout(timeout);if(state!==run||screen!=='play'||!rankStarting)return;
@@ -323,7 +322,7 @@ function menu(){
  $('wrWallet').textContent='◉ '+balance();
 
 }
-function homeScreen(){if(!root.hidden&&screen==='play'){if(rankStarting||state?.rankEligible&&!state.won)unrank();save();}stop();root.hidden=true;home.hidden=false;}
+function homeScreen(){globalThis.GridPrepare?.cancel('word');if(!root.hidden&&screen==='play'){if(rankStarting||state?.rankEligible&&!state.won)unrank();save();}stop();root.hidden=true;home.hidden=false;}
 function open(){
  home.hidden=true;root.hidden=false;menu();
 }
@@ -513,11 +512,12 @@ function tick(){
    if(previousCount>state.rack.filter(Boolean).length)message(state.rescueRules>=3?(state.sinkRules>=2?'Wreckage is sinking!':state.rack.filter(Boolean).length%2===0?'Wreckage is drifting away!':'Wreckage is sinking!'):'A letter sank. Complete a word to refill the tray.',false);
  }
 }
-function begin(mode,continueSaved=false,campaign=null,dailyMeta=null){
+async function begin(mode,continueSaved=false,campaign=null,dailyMeta=null){
+ if(globalThis.GridPrepare.busy())return;
  rankStarting=false;stop();
  if(!continueSaved){
    if(!dailyMeta&&readState()&&!confirm('Start a new run? Your unfinished Word Rescue attempt will be replaced.'))return;
-   state=engine.create(dailyMeta?.seed||Date.now(),mode,4,mode==='raft'?4:3,3);
+   const seed=dailyMeta?.seed||Date.now(),result=await globalThis.GridPrepare.run({owner:'word',game:'Word Rescue',size:4,timed:'Save Gridda before danger catches her.',timedTitle:'This game is timed',task:()=>engine.create(seed,mode,4,mode==='raft'?4:3,3)});if(!result){if(root.hidden)return;if(dailyMeta)dailyMenu();else if(campaign)campaignMenu(campaign.level);else menu();return;}state=result.value;
    if(dailyMeta){state.daily=dailyMeta;state.rankEligible=false;state.rankEvents=[];}
    if(campaign){state.campaign={...campaign};state.rankEligible=false;state.rankReason='Campaign stages are personal challenges.';}
  }else {state=readState();if(state?.daily){dailyRun=dailyStored();if(!dailyRun||dailyRun.day!==state.daily.day||dailyRun.completed){safeDel(KEY);return dailyMenu();}}if(state)unrank('A saved round was resumed.');}
