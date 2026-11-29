@@ -265,7 +265,7 @@
     $('freeStartText').textContent = 'Dot Trails';
     const progress=loadLevelState();
     const finished=Object.keys(progress.completed).filter(id=>progress.completed[id]).length;
-    if($('levelsSubtitle'))$('levelsSubtitle').textContent=finished?`${finished}/75 complete · Earn credits`:'Complete levels · Earn credits';
+    if($('levelsSubtitle'))$('levelsSubtitle').textContent=finished?`${finished}/75 complete`:'Complete levels';
   }
   function saveDifficulty() { try { localStorage.setItem(DIFFICULTY_KEY,String(size)); } catch (_) {} }
   function loadDifficulty() {

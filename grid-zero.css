@@ -95,3 +95,10 @@
 /* Completed timed/campaign boards remain visible beneath the result; failed boards stay concealed. */
 #gzcPlay:has(#gzcResult[open][data-outcome=won]) #gzcPuzzleContent,#gzdPlay:has(#gzdResult[open][data-outcome=won]) #gzdPuzzleContent{visibility:visible;opacity:.45}
 #gzcResult[data-outcome=won]::backdrop,#gzdResult[data-outcome=won]::backdrop{background:#10182766}
+
+/* Earn Credits mirrors the existing Just Play menu card. */
+.gcEarnCredits{display:grid;gap:9px}
+.gcEarnCredits h3{margin:0}
+.gcEarnCredits .wrMode{width:100%;margin:0}
+.gcEarnCredits .gcCampaignContinue{margin:0}
+.gcEarnCredits [hidden]{display:none!important}

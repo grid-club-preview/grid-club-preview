@@ -1,5 +1,5 @@
-/* Griddi v0.9.105 · Blocks Out valid starts and mastery */
-const CACHE='gridclub-pwa-v0.9.105';
+/* Griddi v0.9.106 · Earn Credits menu grouping */
+const CACHE='gridclub-pwa-v0.9.106';
 const APP_FILES=[
   './','./index.html',
   './puzzle.js?v=0.9.66',
@@ -8,7 +8,7 @@ const APP_FILES=[
   './daily-journey.js?v=0.9.92',
   './club-credits.js?v=0.9.11',
   './game-prepare.js?v=0.9.92',
-  './game.js?v=0.9.98',
+  './game.js?v=0.9.106',
   './pipe-shift.css?v=0.9.92',
   './vault-reward.css?v=0.9.25',
   './dot-daily.css?v=0.9.25',
@@ -17,7 +17,7 @@ const APP_FILES=[
   './word-rescue-lexicon.js?v=0.9.30',
   './word-rescue-engine.js?v=0.9.72',
   './word-rescue.js?v=0.9.98',
-  './grid-zero.css?v=0.9.92',
+  './grid-zero.css?v=0.9.106',
   './grid-zero-engine.js?v=0.9.82',
   './zero-down-levels.js?v=0.9.92',
   './zero-down-daily-rules.js?v=0.9.88',
