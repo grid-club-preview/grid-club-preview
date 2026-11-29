@@ -12,12 +12,12 @@
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <title>Grid Club · Puzzle Deck</title>
-  <link rel="stylesheet" href="pipe-shift.css?v=0.9.90">
+  <link rel="stylesheet" href="pipe-shift.css?v=0.9.91">
   <link rel="stylesheet" href="vault-reward.css?v=0.9.25">
   <link rel="stylesheet" href="dot-daily.css?v=0.9.25">
   <link rel="stylesheet" href="home-roadmap.css?v=0.9.26">
   <link rel="stylesheet" href="word-rescue.css?v=0.9.74">
-  <link rel="stylesheet" href="grid-zero.css?v=0.9.90">
+  <link rel="stylesheet" href="grid-zero.css?v=0.9.91">
   <style>
     :root { color-scheme: dark; --bg:#0e1424; --surface:#1a243a; --tile:#253147; --muted:#9daabe; --mint:#7be3d4; --purple:#a178ff; }
     * { box-sizing: border-box; }
@@ -339,7 +339,7 @@
 <body>
   <main class="shell">
     <section id="home">
-      <header><div><div class="eyebrow">GRID CLUB</div><h1>A pocketful of challenges.</h1></div><div class="homeBrand"><div class="mark">✦</div><span class="homeVersion" id="homeVersion">v0.9.90</span></div></header>
+      <header><div><div class="eyebrow">GRID CLUB</div><h1>A pocketful of challenges.</h1></div><div class="homeBrand"><div class="mark">✦</div><span class="homeVersion" id="homeVersion">v0.9.91</span></div></header>
       <div class="homeSectionHeader" aria-label="Puzzle Deck games">
         <div class="eyebrow">PUZZLE DECK</div>
         <span class="homeSectionCount">4 playable · 3 planned</span>
@@ -458,7 +458,7 @@
 <div id="gzLeaderboard" hidden><div class="gzCard"><h3>Leaderboard</h3><p class="gzFine">Global rankings · all players</p><div class="gzFilters"><label>Difficulty<select id="gzBoardMode"><option value="beginner">Beginner</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="expert">Expert</option><option value="fiendish">Fiendish</option></select></label><label>Period<select id="gzBoardPeriod"><option value="day">Day</option><option value="month">Month</option><option value="all" selected>All Time</option></select></label></div><div class="gzTableWrap"><table class="gzTable"><thead><tr><th>Rank</th><th>Player</th><th>Restarts</th><th>Time</th></tr></thead><tbody id="gzBoardRows"></tbody></table></div><p id="gzBoardStatus" class="gzFine" role="status"></p><p id="gzBoardRank" class="gzFine" aria-live="polite"></p><button id="gzBoardRefresh" class="gzSecondary" type="button">Refresh</button><details class="gzCard gzRules"><summary>About rankings</summary><div class="gzRulesCopy"><p>Offline, resumed or interrupted games count towards personal stats only.</p></div></details></div></div>
       <div id="gzStatsPanel" hidden><div class="gzCard"><h3>Your stats</h3><p class="gzFine" id="gzStatsSummary"></p><div class="gzTableWrap"><table class="gzTable gzStatsTable"><thead><tr><th>Difficulty</th><th>Won</th><th>First try</th><th>Avg. restarts</th><th>Avg. time</th><th>Best</th></tr></thead><tbody id="gzStatsRows"></tbody></table></div><p class="gzFine">This device only. From v0.9.83: first-try success is wins without restarts divided by puzzles started, including unfinished puzzles. Averages use completed puzzles. Replaying an already completed puzzle does not count twice.</p><p class="gzFine" id="gzOldBests"></p></div></div>
       <dialog id="gzIntro" class="gzIntro" aria-labelledby="gzIntroTitle"><h3 id="gzIntroTitle">How to play Zero Down</h3><div class="gzIntroStep"><span class="gzIntroNumber gzIntroGold" aria-hidden="true">4</span><p>Tap a square to subtract the yellow number from it.</p></div><div class="gzIntroStep"><span class="gzIntroNumber gzIntroGreen" aria-hidden="true">0</span><p>Reduce every square to zero to win.</p></div><p class="gzFine">The next number automatically becomes available after each subtraction. Plan ahead: a wrong choice can leave you stuck. Restart to try the same puzzle again.</p><button id="gzIntroStart" class="gzPrimary" type="button">Let's play ›</button></dialog>
-      <dialog id="gzFiendishIntro" class="gzIntro" aria-labelledby="gzFiendishTitle"><h3 id="gzFiendishTitle">Fiendish</h3><div class="gzIntroStep"><span class="gzIntroNumber gzMystery">?</span><p>Some upcoming numbers stay hidden until they get closer. Every number is revealed before you play it.</p></div><p class="gzFine">Revealed numbers stay visible if you restart the same puzzle.</p><button id="gzFiendishStart" class="gzPrimary" type="button">Let’s play ›</button></dialog><div id="gzPlay" hidden><p id="gzDifficulty" class="gzDifficulty"></p><div class="gzStats"><div class="gzStat"><small>Zeroed</small><strong id="gzSecured">0/9</strong></div><div class="gzStat"><small>Time</small><strong id="gzTime">00:00</strong></div><div class="gzStat"><small>Restarts</small><strong id="gzRestarts">0</strong></div></div><div id="gzBoard" class="gzBoard" aria-label="Zero Down board"></div><div id="gzSequence" class="gzSequence" role="group" aria-label="Active and upcoming numbers"><div id="gzTray" class="gzTray"></div><div class="gzNext"><p class="gzNextLabel">Next numbers</p><div id="gzQueue" class="gzQueue" aria-label="Next six numbers"></div></div></div><p id="gzMessage" role="status"></p><div class="gzControls" id="gzPlayControls"><button id="gzRestart" class="gzSecondary" type="button">↻ Restart</button><button id="gzNew" class="gzSecondary" type="button">New puzzle</button></div><div id="gzResult" class="gzCard gzResult" hidden><h3 id="gzResultTitle"></h3><p id="gzResultText" class="gzFine"></p><p id="gzUnlock" class="gzUnlock" hidden role="status"></p><p id="gzRankStatus" class="gzFine" aria-live="polite"></p><button id="gzResultBoard" class="gzSecondary" type="button" hidden>Leaderboard ›</button><div class="gzControls gzResultControls"><button id="gzResultMenu" class="gzSecondary" type="button">‹ Menu</button><button id="gzResultRestart" class="gzSecondary" type="button">↻ Restart</button><button id="gzResultNext" class="gzPrimary" type="button">New puzzle ›</button></div></div></div>
+      <dialog id="gzFiendishIntro" class="gzIntro" aria-labelledby="gzFiendishTitle"><h3 id="gzFiendishTitle">Fiendish</h3><div class="gzIntroStep"><span class="gzIntroNumber gzMystery">?</span><p>Some upcoming numbers stay hidden until they get closer. Every number is revealed before you play it.</p></div><p class="gzFine">Revealed numbers stay visible if you restart the same puzzle.</p><button id="gzFiendishStart" class="gzPrimary" type="button">Let’s play ›</button></dialog><div id="gzPlay" hidden><p id="gzDifficulty" class="gzDifficulty"></p><p id="gzPlayRank" class="gzFine gzPlayRank" role="status" hidden></p><div class="gzStats"><div class="gzStat"><small>Zeroed</small><strong id="gzSecured">0/9</strong></div><div class="gzStat"><small>Time</small><strong id="gzTime">00:00</strong></div><div class="gzStat"><small>Restarts</small><strong id="gzRestarts">0</strong></div></div><div class="gzBoardStage"><div id="gzBoard" class="gzBoard" aria-label="Zero Down board"></div><div id="gzResult" class="gzCard gzResult" role="region" aria-labelledby="gzResultTitle" hidden><h3 id="gzResultTitle"></h3><p id="gzResultText" class="gzFine"></p><p id="gzUnlock" class="gzUnlock" hidden role="status"></p><p id="gzRankStatus" class="gzFine" aria-live="polite"></p><button id="gzResultBoard" class="gzSecondary" type="button" hidden>Leaderboard ›</button><div class="gzControls gzResultControls"><button id="gzResultMenu" class="gzSecondary" type="button">‹ Menu</button><button id="gzResultRestart" class="gzSecondary" type="button">↻ Restart</button><button id="gzResultNext" class="gzPrimary" type="button">New puzzle ›</button></div></div></div><div id="gzSequence" class="gzSequence" role="group" aria-label="Active and upcoming numbers"><div id="gzTray" class="gzTray"></div><div class="gzNext"><p class="gzNextLabel">Next numbers</p><div id="gzQueue" class="gzQueue" aria-label="Next six numbers"></div></div></div><p id="gzMessage" role="status"></p><div class="gzControls" id="gzPlayControls"><button id="gzRestart" class="gzSecondary" type="button">↻ Restart</button><button id="gzNew" class="gzSecondary" type="button">New puzzle</button></div></div>
     </section>
     <section id="wordRescueScreen" hidden>
       <div class="wrHeader">
@@ -975,7 +975,7 @@
       </div>
       
       <div class="adSlot" id="adSlot" aria-hidden="true" hidden></div>
-      <footer>Grid Club · v0.9.90 beta</footer>
+      <footer>Grid Club · v0.9.91 beta</footer>
     </section>
   </main>
   <div class="pauseLayer" id="dotDailyCompleteLayer" hidden role="dialog" aria-modal="true" aria-labelledby="dotDailyCompleteTitle">
@@ -1010,21 +1010,21 @@
   <script src="win-messages.js?v=0.9.45"></script>
   <script src="daily-journey.js?v=0.9.88"></script>
   <script src="club-credits.js?v=0.9.11"></script>
-  <dialog id="gcPrepare" aria-labelledby="gcPrepareTitle" class="gcPrepare"><div class="gcPrepareGhost" aria-hidden="true"><h2 id="gcPrepareGame"></h2><div class="gcPrepareStats"><span></span><span></span><span></span></div><div id="gcPrepareGrid" class="gcPrepareGrid"></div><div class="gcPrepareBar"></div><div class="gcPrepareBar"></div></div><div class="gcPrepareForeground"><div id="gcPrepareSpinner" class="gcPrepareSpinner" aria-hidden="true"></div><div id="gcPrepareTimer" class="gcPrepareTimer" aria-hidden="true" hidden><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="27" r="15"/><path d="M19 5h10M24 5v6M35 12l4 4M24 17v10l6 3"/></svg></div><h3 id="gcPrepareTitle">Preparing game…</h3><p id="gcPrepareDetail" hidden></p><p id="gcPrepareStatus" role="status" aria-live="polite" hidden></p><button id="gcPreparePlay" class="gzPrimary" type="button" hidden disabled>Play now ›</button><button id="gcPrepareRetry" class="gzPrimary" type="button" hidden>Try again ›</button><button id="gcPrepareBack" class="gzSecondary" type="button" hidden>‹ Back</button></div></dialog>
-  <script src="game-prepare.js?v=0.9.90"></script>
-  <script src="game.js?v=0.9.90"></script>
+  <dialog id="gcPrepare" aria-labelledby="gcPrepareTitle" class="gcPrepare"><div class="gcPrepareGhost" aria-hidden="true"><h2 id="gcPrepareGame"></h2><div class="gcPrepareStats"><span></span><span></span><span></span></div><div id="gcPrepareGrid" class="gcPrepareGrid"></div><div class="gcPrepareBar"></div><div class="gcPrepareBar"></div></div><div class="gcPrepareForeground"><div id="gcPrepareSpinner" class="gcPrepareSpinner" aria-hidden="true"><span style="--i:0">G</span><span style="--i:1">R</span><span style="--i:2">I</span><span style="--i:3">D</span><span style="--i:4">D</span><span style="--i:5">I</span></div><div id="gcPrepareTimer" class="gcPrepareTimer" aria-hidden="true" hidden><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="27" r="15"/><path d="M19 5h10M24 5v6M35 12l4 4M24 17v10l6 3"/></svg></div><h3 id="gcPrepareTitle">Preparing game…</h3><p id="gcPrepareDetail" hidden></p><p id="gcPrepareStatus" role="status" aria-live="polite" hidden></p><button id="gcPreparePlay" class="gzPrimary" type="button" hidden disabled>Play now ›</button><button id="gcPrepareRetry" class="gzPrimary" type="button" hidden>Try again ›</button><button id="gcPrepareBack" class="gzSecondary" type="button" hidden>‹ Back</button></div></dialog>
+  <script src="game-prepare.js?v=0.9.91"></script>
+  <script src="game.js?v=0.9.91"></script>
   <script src="pipe-engine.js?v=0.9.33"></script>
   <script src="vault-reward.js?v=0.9.25"></script>
-  <script src="pipe-shift.js?v=0.9.90"></script>
+  <script src="pipe-shift.js?v=0.9.91"></script>
   <script src="word-rescue-lexicon.js?v=0.9.30"></script>
   <script src="word-rescue-engine.js?v=0.9.72"></script>
-  <script src="word-rescue.js?v=0.9.90"></script>
+  <script src="word-rescue.js?v=0.9.91"></script>
   <script src="grid-zero-engine.js?v=0.9.82"></script>
-  <script src="zero-down-levels.js?v=0.9.90"></script>
+  <script src="zero-down-levels.js?v=0.9.91"></script>
   <script src="zero-down-daily-rules.js?v=0.9.88"></script>
-  <script src="zero-down-daily.js?v=0.9.90"></script>
-  <script src="grid-zero.js?v=0.9.90"></script>
-  <script src="edge-navigation.js?v=0.9.90"></script>
+  <script src="zero-down-daily.js?v=0.9.91"></script>
+  <script src="grid-zero.js?v=0.9.91"></script>
+  <script src="edge-navigation.js?v=0.9.91"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
