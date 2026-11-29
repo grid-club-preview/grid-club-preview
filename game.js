@@ -278,22 +278,20 @@
   }
   function label() { return mode==='daily'?'Daily Challenge':mode==='practice'?'Daily practice':mode==='level'?`Level ${game?.level?.stage||levelCore.get(levelId)?.stage}`:labels[size]; }
   function dailyLevelSeed() { return core.hash(`gridclub-dottrails-daily-v04a-${dailyStartDay}-11`); }
-  function freshGame() {
-    const fixed=mode==='level'?levelCore.get(levelId):null;
-    const seed = mode === 'daily'||mode==='practice' ? dailyLevelSeed() : fixed?fixed.seed:randomSeed();
-    const plain=core.generate(size,seed,{daily:mode==='daily'||mode==='practice',freePlay:mode==='free'});
+  function freshGame(kind=mode,n=size,id=levelId,date=dailyStartDay) {
+    const fixed=kind==='level'?levelCore.get(id):null;
+    const seed = kind==='daily'||kind==='practice' ? core.hash(`gridclub-dottrails-daily-v04a-${date}-11`) : fixed?fixed.seed:randomSeed();
+    const plain=core.generate(n,seed,{daily:kind==='daily'||kind==='practice',freePlay:kind==='free'});
     const curatedPath=Number.isInteger(fixed?.blockedPathIndex)?plain.solution[fixed.blockedPathIndex]:null;
-    const blocked=fixed?.blocked?.length?core.withBlocked(plain,fixed.blocked):
-      curatedPath?core.withBlocked(plain,curatedPath):plain;
-    // Curated Hard/Expert levels gain extra coloured pairs by splitting
-    // existing complete solution paths. Previous saved boards remain playable.
+    const blocked=fixed?.blocked?.length?core.withBlocked(plain,fixed.blocked):curatedPath?core.withBlocked(plain,curatedPath):plain;
     const puzzle=fixed?.extraPairs?core.withExtraPairs(blocked,fixed.extraPairs):blocked;
     if(fixed){puzzle.levelId=fixed.id;puzzle.stage=fixed.stage;puzzle.step=fixed.step;puzzle.limitMs=fixed.limitSec===null?null:fixed.limitSec*1000;}
-    const g=core.create(puzzle);
+    const g=core.create(puzzle);core.pause(g,g.startedAt);
     if(fixed){g.extraTimeMs=0;g.extraTimeCount=0;}
-    if(mode==='daily'||mode==='practice')g.dailyDay=dailyStartDay;
+    if(kind==='daily'||kind==='practice')g.dailyDay=date;
     return g;
   }
+  async function prepareDot(kind,n,id,date,seconds=0){return globalThis.GridPrepare.run({owner:'dot',game:'Dot Trails',size:n,timed:seconds?'Complete the grid in '+seconds+'s or less':'',timedTitle:'This level is timed',task:()=>freshGame(kind,n,id,date)});}
   function setGame(newGameObject) {
     game = newGameObject;
     if(mode==='daily')dailyStartDay=game.dailyDay||today();
@@ -590,15 +588,12 @@
       }
     }
   }
-  function startLevel(id){
-    const target=levelCore.get(id);
-    if(!target||!levelCore.unlocked(loadLevelState(),id))return;
+  async function startLevel(id){
+    const target=levelCore.get(id);if(!target||!levelCore.unlocked(loadLevelState(),id)||globalThis.GridPrepare.busy())return;
     if(!$('gameScreen').hidden&&!game?.finishedAt)suspendSilently();
-    mode='level';levelId=target.id;size=target.size;
-    explicitPause=false;backgroundSuspended=false;
-    showPage('game');
-    const saved=savedGame('level',size,levelId);
-    setGame(saved&&!saved.finishedAt?saved:freshGame());
+    const saved=savedGame('level',target.size,target.id);
+    const result=saved&&!saved.finishedAt?{value:saved}:await prepareDot('level',target.size,target.id,today(),target.limitSec);
+    if(!result)return;mode='level';levelId=target.id;size=target.size;explicitPause=false;backgroundSuspended=false;showPage('game');setGame(result.value);
   }
   function remainingLevelMs(){
     if(mode!=='level'||!game||game.level.limitMs===null||game.level.limitMs===undefined)return null;
@@ -654,16 +649,12 @@
     if(game.paused)core.resume(game);
     persist();render();return true;
   }
-  function retryLevel(){
-    if(mode!=='level')return;
-    // An unsuccessful first attempt is no longer eligible for puzzle credits.
-    // Spending +15s on the time-up screen instead continues the same attempt.
-    if(!game?.finishedAt){
-      const p=loadLevelState();
-      if(levelCore.forfeitFirstAttempt(p,levelId))saveLevelState(p);
-    }
-    timedOut=false;$('timeUpLayer').hidden=true;
-    setGame(freshGame());
+  async function retryLevel(){
+    if(mode!=='level'||globalThis.GridPrepare.busy())return;
+    const target=levelCore.get(levelId),result=await prepareDot('level',size,levelId,today(),target?.limitSec);
+    if(!result)return;
+    if(!game?.finishedAt){const p=loadLevelState();if(levelCore.forfeitFirstAttempt(p,levelId))saveLevelState(p);}
+    timedOut=false;$('timeUpLayer').hidden=true;setGame(result.value);
   }
   function showDifficultyScreen() {
     if (!$('gameScreen').hidden) suspendSilently();
@@ -692,26 +683,20 @@
     $('dotDailyCompleteLayer').hidden=true;
     $('dailyStart').focus({preventScroll:true});
   }
-  function start(nextMode, chosenSize, forceNew=false) {
-    // Completion opens choices rather than taking the player to Stats.
-    if(nextMode==='daily' && dailySolved()) {showDailyScreen();return;}
-    if (!$('gameScreen').hidden && !game?.finishedAt) suspendSilently();
-    mode = nextMode;
-    if(mode==='daily'||mode==='practice')dailyStartDay=today();
-    size = (mode === 'daily'||mode==='practice') ? 11 : (core.SIZES.includes(chosenSize) ? chosenSize : loadDifficulty());
-    if (mode === 'free') saveDifficulty();
-    explicitPause = false; backgroundSuspended = false;
-    showPage('game');
-    const saved = mode==='practice'||forceNew?null:savedGame(mode,size);
-    // Practice always starts the same dated puzzle afresh, without touching ranked progress.
-    const selected = saved && !saved.finishedAt ? saved : freshGame();
-    setGame(selected);
+  async function start(nextMode, chosenSize, forceNew=false) {
+    if(globalThis.GridPrepare.busy())return;if(nextMode==='daily'&&dailySolved()){showDailyScreen();return;}
+    if(!$('gameScreen').hidden&&!game?.finishedAt)suspendSilently();
+    const n=nextMode==='daily'||nextMode==='practice'?11:core.SIZES.includes(chosenSize)?chosenSize:loadDifficulty(),date=today();
+    const saved=nextMode==='practice'||forceNew?null:savedGame(nextMode,n);
+    const picker=$('randomScreen');if(picker.open){picker.close();picker.hidden=true;}
+    const result=saved&&!saved.finishedAt?{value:saved}:await prepareDot(nextMode,n,levelId,date);
+    if(!result){showDifficultyScreen();return;}
+    mode=nextMode;size=n;if(mode==='daily'||mode==='practice')dailyStartDay=date;if(mode==='free')saveDifficulty();
+    explicitPause=false;backgroundSuspended=false;showPage('game');setGame(result.value);
   }
-  function newGame(requested=size) {
-    if (mode !== 'free') return;
-    size = core.SIZES.includes(requested) ? requested : size;
-    saveDifficulty();
-    setGame(freshGame());
+  async function newGame(requested=size) {
+    if(mode!=='free'||globalThis.GridPrepare.busy())return;
+    if(game&&!game.finishedAt)suspendSilently();const n=core.SIZES.includes(requested)?requested:size,result=await prepareDot('free',n,levelId,today());if(!result){if(game?.paused&&!game.finishedAt)core.resume(game);return;}size=n;saveDifficulty();setGame(result.value);
   }
   function resize() {
     if ($('gameScreen').hidden || !game) return;
@@ -848,7 +833,7 @@
   async function startRankedAttempt(){
     if(!window.GridRanked?.configured||!navigator.onLine||!game||game.finishedAt||dailyStartDay!==today()){gateRanked(false);return;}
     const localAttemptId=game.attemptId, generation=++rankStartGeneration;
-    gateRanked(true,'Connecting you to today’s challenge…');
+    gateRanked(true,'Preparing game…');if(!game.paused)core.pause(game);
     try{
       const reply=await GridRanked.call('start',{day:dailyStartDay});
       if(generation!==rankStartGeneration||mode!=='daily'||!game||game.attemptId!==localAttemptId||game.finishedAt)return;
@@ -859,7 +844,7 @@
       if(reply.state==='paused'&&rankEligible)await GridRanked.call('resume',{attemptId:rankedAttempt});
     }catch(e){rankEligible=false;saveRankTrace();console.warn('Ranked session unavailable',e);}
     finally{
-      if(generation===rankStartGeneration){gateRanked(false);render();}
+      if(generation===rankStartGeneration){gateRanked(false);if(!document.hidden&&!explicitPause&&!$('gameScreen').hidden&&game?.paused&&!game.finishedAt)core.resume(game);else if(document.hidden)backgroundSuspended=true;persist();render();}
     }
   }
   function rankedClock(action){
