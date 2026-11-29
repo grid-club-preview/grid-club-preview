@@ -1,5 +1,5 @@
-/* Griddi v0.9.94 · Header logo optical alignment */
-const CACHE='gridclub-pwa-v0.9.94';
+/* Griddi v0.9.95 · Refine header logo alignment */
+const CACHE='gridclub-pwa-v0.9.95';
 const APP_FILES=[
   './','./index.html',
   './puzzle.js?v=0.9.66',
