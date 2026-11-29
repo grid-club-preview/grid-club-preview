@@ -2,31 +2,33 @@
 (function(root,doc){'use strict';
 const E=root.BlocksOutEngine,$=id=>doc.getElementById(id),screen=$('blocksOutScreen'),home=$('home');
 if(!E||!screen)return;
-const KEY='griddi-blocks-out-prototype-v4',OLD_KEY='griddi-blocks-out-prototype-v3',modes=Object.keys(E.dimensions);
-let p=null,s=null,moves=0,history=[],elapsed=0,started=null,timer=null,view='menu',drag=null,selected=null,serial=0,preparing=false,previous={},active=false;
+const KEY='griddi-blocks-out-prototype-v5',OLD_KEY='griddi-blocks-out-prototype-v4',modes=Object.keys(E.dimensions);
+let p=null,s=null,moves=0,history=[],elapsed=0,started=null,timer=null,view='menu',drag=null,selected=null,serial=0,preparing=false,previous={},active=false,unlocked=0,unlockMessage='';
+const label=m=>m[0].toUpperCase()+m.slice(1),colors={mint:'#83dfd0',gold:'#edc37d',lilac:'#b69ae7'};
 const fmt=ms=>{const v=Math.floor(ms/1000);return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0');};
 const time=()=>elapsed+(started===null?0:Math.max(0,performance.now()-started));
 function clock(){$('boTime').textContent=fmt(time());}
 function stop(){if(started!==null){elapsed=time();started=null;}if(timer!==null){clearInterval(timer);timer=null;}clock();}
 function run(){if(view!=='play'||!p||E.won(s)||doc.hidden||started!==null)return;started=performance.now();timer=setInterval(clock,250);}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({p:p?{mode:p.mode,variant:p.variant}:null,s,moves,history,elapsed:time(),previous}));}catch(_){}}
-function load(){try{const fresh=localStorage.getItem(KEY),x=JSON.parse(fresh||localStorage.getItem(OLD_KEY)||'null');if(!x)return;previous=x.previous||{};if(!x.p||!modes.includes(x.p.mode))return;const board=E.generate(x.p.mode,x.p.variant);if(!fresh&&x.p.mode==='medium')return;if(!Array.isArray(x.s)||x.s.length!==board.blocks.length||!E.valid(board,x.s))return;p=board;s=x.s;moves=Math.max(0,Number(x.moves)||0);history=Array.isArray(x.history)?x.history:[];elapsed=Math.max(0,Number(x.elapsed)||0);}catch(_){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({p:p?{mode:p.mode,variant:p.variant}:null,s,moves,history,elapsed:time(),previous,unlocked,unlockMessage}));}catch(_){}}
+function load(){try{const fresh=localStorage.getItem(KEY),x=JSON.parse(fresh||localStorage.getItem(OLD_KEY)||'null');if(!x)return;previous=x.previous||{};unlocked=fresh?Math.max(0,Math.min(modes.length-1,Number.isInteger(x.unlocked)?x.unlocked:0)):0;unlockMessage=fresh&&typeof x.unlockMessage==='string'?x.unlockMessage:'';if(!x.p||!modes.includes(x.p.mode))return;const board=E.generate(x.p.mode,x.p.variant);if(!fresh&&x.p.mode!=='beginner')return;if(!fresh&&Array.isArray(x.s)&&E.won(x.s))unlocked=E.unlockedAfter(unlocked,x.p.mode);if(modes.indexOf(x.p.mode)>unlocked)return;if(!Array.isArray(x.s)||x.s.length!==board.blocks.length||!E.valid(board,x.s))return;p=board;s=x.s;moves=Math.max(0,Number(x.moves)||0);history=Array.isArray(x.history)?x.history:[];elapsed=Math.max(0,Number(x.elapsed)||0);}catch(_){}}
 function wallet(){$('boWallet').textContent='◉ '+(root.GridClubCredits?.balance?.()||0);}
-function route(v){view=v;$('boMenu').hidden=v!=='menu';$('boPlay').hidden=v!=='play';$('boContinue').hidden=!p||E.won(s);wallet();}
+function refreshPicker(){for(const b of $('boPicker').querySelectorAll('[data-mode]')){const i=modes.indexOf(b.dataset.mode),locked=i>unlocked;b.disabled=locked;b.setAttribute('aria-disabled',String(locked));b.textContent=label(b.dataset.mode)+(locked?' · 🔒':' ›');}}
+function route(v){view=v;$('boMenu').hidden=v!=='menu';$('boPlay').hidden=v!=='play';$('boContinue').hidden=!p||E.won(s);wallet();refreshPicker();}
 function menu(){clearDrag();stop();save();route('menu');}
 function open(){home.hidden=true;screen.hidden=false;active=true;menu();root.scrollTo(0,0);}
 function back(){if($('boPicker').open){$('boPicker').close();return;}if(preparing){serial++;preparing=false;root.GridPrepare?.cancel('blocks-out');menu();return;}if(view==='play'){menu();return;}active=false;screen.hidden=true;home.hidden=false;root.scrollTo(0,0);}
 function newVariant(mode){const count=E.bank[mode].length*8;let v=Math.floor(Math.random()*count),old=previous[mode];if(v===old)v=(v+1+Math.floor(Math.random()*(count-1)))%count;return v;}
-async function begin(mode){if(preparing)return;if($('boPicker').open)$('boPicker').close();clearDrag();stop();const token=++serial;preparing=true;const v=newVariant(mode);const task=()=>E.generate(mode,v);let result;try{result=root.GridPrepare?await root.GridPrepare.run({owner:'blocks-out',game:'Blocks Out',size:E.dimensions[mode],task}):{value:task()};}finally{if(token===serial)preparing=false;}if(!result||token!==serial)return;p=result.value;previous[mode]=v;s=E.copy(p.blocks);moves=0;history=[];elapsed=0;selected=null;route('play');render();run();save();}
-function restart(){if(!p)return;clearDrag();stop();s=E.copy(p.blocks);history=[];moves=0;elapsed=0;selected=null;render();run();save();}
+async function begin(mode){if(preparing||!modes.includes(mode)||modes.indexOf(mode)>unlocked)return;if($('boPicker').open)$('boPicker').close();clearDrag();stop();const token=++serial;preparing=true;const v=newVariant(mode);const task=()=>E.generate(mode,v);let result;try{result=root.GridPrepare?await root.GridPrepare.run({owner:'blocks-out',game:'Blocks Out',size:E.dimensions[mode],task}):{value:task()};}finally{if(token===serial)preparing=false;}if(!result||token!==serial)return;p=result.value;previous[mode]=v;s=E.copy(p.blocks);moves=0;history=[];elapsed=0;selected=null;unlockMessage='';route('play');render();run();save();}
+function restart(){if(!p)return;clearDrag();stop();s=E.copy(p.blocks);history=[];moves=0;elapsed=0;selected=null;unlockMessage='';render();run();save();}
 function resume(){if(!p||E.won(s))return;route('play');render();showPendingMotor();run();}
 const symbols={lock:'🔒',key:'🔑',ice:'🧊',heat:'🔥',magnet:'🧲',motor:'⚙️',battery:'🔋'},direction={'1,0':'→','-1,0':'←','0,1':'↓','0,-1':'↑'};
-const describe=(b,i)=> (b.special?b.special+' block':b.target?'mint block':'grey obstacle')+' at row '+(b.y+1)+', column '+(b.x+1)+(b.m==='h'?', horizontal only':b.m==='v'?', vertical only':(b.m==='fixed'||b.m==='pivot')?', fixed':'');
+const describe=(b,i)=> (b.special?b.special+' block':b.target?((b.color||'mint')+' block'):'grey obstacle')+' at row '+(b.y+1)+', column '+(b.x+1)+(b.m==='h'?', horizontal only':b.m==='v'?', vertical only':(b.m==='fixed'||b.m==='pivot')?', fixed':'');
 function render(){
  if(!p)return;const board=$('boBoard'),n=p.n,unit=100/n;board.style.setProperty('--bo-n',n);board.replaceChildren();
  for(let i=0;i<n*n;i++){const c=doc.createElement('span');c.className='boCell';c.style.left=(i%n)*unit+'%';c.style.top=Math.floor(i/n)*unit+'%';board.append(c);}
- for(const e of p.exits){const g=doc.createElement('span');g.className='boExit boExit-'+e.side;g.setAttribute('aria-label','Exit');g.style.setProperty('--bo-start',e.start*unit+'%');g.style.setProperty('--bo-width',e.width*unit+'%');g.textContent={left:'‹',right:'›',top:'⌃',bottom:'⌄'}[e.side];board.append(g);}
- s.forEach((b,i)=>{if(!b)return;const block=doc.createElement('button'),w=1+Math.max(...b.c.map(c=>c[0])),h=1+Math.max(...b.c.map(c=>c[1]));block.type='button';block.className='boPiece boShape'+(!b.target||b.special?' boObstacle':'')+(b.m==='fixed'||b.m==='pivot'?' boFixed':'')+(i===selected?' boSelected':'');block.dataset.i=i;block.style.left=b.x*unit+'%';block.style.top=b.y*unit+'%';block.style.width=w*unit+'%';block.style.height=h*unit+'%';block.style.setProperty('--bo-color',b.target&&!b.special?'#83dfd0':'#687b91');block.setAttribute('aria-label',describe(b,i));block.setAttribute('aria-pressed',String(i===selected));
+ for(const e of p.exits){const g=doc.createElement('span');g.className='boExit boExit-'+e.side;g.setAttribute('aria-label',e.color?label(e.color)+' exit':'Exit');if(e.color)g.style.background=colors[e.color]||'#a8b9c8';g.style.setProperty('--bo-start',e.start*unit+'%');g.style.setProperty('--bo-width',e.width*unit+'%');g.textContent={left:'‹',right:'›',top:'⌃',bottom:'⌄'}[e.side];board.append(g);}
+ s.forEach((b,i)=>{if(!b)return;const block=doc.createElement('button'),w=1+Math.max(...b.c.map(c=>c[0])),h=1+Math.max(...b.c.map(c=>c[1]));block.type='button';block.className='boPiece boShape'+(!b.target||b.special?' boObstacle':'')+(b.m==='fixed'||b.m==='pivot'?' boFixed':'')+(i===selected?' boSelected':'');block.dataset.i=i;block.style.left=b.x*unit+'%';block.style.top=b.y*unit+'%';block.style.width=w*unit+'%';block.style.height=h*unit+'%';block.style.setProperty('--bo-color',b.target&&!b.special?(colors[b.color]||colors.mint):'#687b91');block.setAttribute('aria-label',describe(b,i));block.setAttribute('aria-pressed',String(i===selected));
 const has=(x,y)=>b.c.some(c=>c[0]===x&&c[1]===y);
 for(const [x,y] of b.c){const tile=doc.createElement('span');tile.className='boShapeCell';tile.style.left=x/w*100+'%';tile.style.top=y/h*100+'%';tile.style.width=100/w+'%';tile.style.height=100/h+'%';const l=!has(x-1,y),r=!has(x+1,y),t=!has(x,y-1),d=!has(x,y+1);tile.style.borderLeftWidth=l?'2px':'0';tile.style.borderRightWidth=r?'2px':'0';tile.style.borderTopWidth=t?'2px':'0';tile.style.borderBottomWidth=d?'2px':'0';tile.style.borderRadius=[l&&t,r&&t,r&&d,l&&d].map(on=>on?'7px':'0').join(' ');block.append(tile);}
 const mark=doc.createElement('span');mark.className='boSymbol';const [cx,cy]=b.pivot||b.c[Math.floor((b.c.length-1)/2)];mark.style.left=(cx+.5)/w*100+'%';mark.style.top=(cy+.5)/h*100+'%';mark.textContent=b.powered?'⚙':b.special==='magnet'?'🧲':symbols[b.special]||({h:'↔',v:'↕',fixed:'▣',pivot:'↻'}[b.m]||'');block.append(mark);
@@ -35,8 +37,8 @@ if(b.special==='magnet'){const [dx,dy]=b.face,[x,y]=b.port;const edge=doc.create
 if(b.special&&['h','v'].includes(b.m)){const axis=doc.createElement('span');axis.className='boAxis';axis.textContent=b.m==='h'?'↔':'↕';block.append(axis);}
 board.append(block);});
  const {out,total,left}=E.progress(s,history),won=E.won(s);$('boRecover').hidden=true;
- $('boDifficulty').textContent=p.mode[0].toUpperCase()+p.mode.slice(1);$('boOut').textContent=out+'/'+total;$('boMoves').textContent=moves;$('boUndo').disabled=!history.length||won;$('boHint').disabled=won;$('boMessage').textContent=!won?(s.some(b=>b?.special)?'Resolve grey special pieces before they can exit.':'Slide mint blocks through any exit they fit.'):'All blocks out!';$('boResult').hidden=!won;
- if(won){stop();$('boResultText').textContent=moves+' moves · '+fmt(time());}
+ $('boDifficulty').textContent=p.mode[0].toUpperCase()+p.mode.slice(1);$('boOut').textContent=out+'/'+total;$('boMoves').textContent=moves;$('boUndo').disabled=!history.length||won;$('boHint').disabled=won;$('boMessage').textContent=!won?(s.some(b=>b?.special)?'Resolve grey special pieces before they can exit.':(p.exits.some(e=>e.color)?'Slide blocks through exits of the matching colour.':'Slide mint blocks through any exit they fit.')):'All blocks out!';$('boResult').hidden=!won;
+ if(won){stop();const next=E.unlockedAfter(unlocked,p.mode);if(next>unlocked){unlocked=next;unlockMessage=root.GridClubWinMessages?.difficultyUnlock?.[modes[next]]||label(modes[next])+' difficulty unlocked!';} $('boResultText').textContent=moves+' moves · '+fmt(time());$('boUnlock').hidden=!unlockMessage;$('boUnlock').textContent=unlockMessage;$('boResultLevelUp').hidden=!unlockMessage||modes.indexOf(p.mode)>=modes.length-1;refreshPicker();}
  clock();
 }
 function clearDrag(){if(drag){const d=drag;drag=null;if(d.el){d.el.style.transform='';d.el.style.zIndex='';}if(board.hasPointerCapture?.(d.id))board.releasePointerCapture(d.id);}}
@@ -101,9 +103,9 @@ function showHint(move){
  board.append(svg);$('boMessage').textContent='Suggested move';
 }
 $('boHint').onclick=()=>{if(!p||E.won(s))return;clearDrag();clearHint();const result=E.search(p,s,40000);if(!result.path){$('boMessage').textContent=result.exhausted?'No solution from here. Try Undo.':'No hint found. Try Undo.';if(result.exhausted&&lastJoin()>=0)$('boRecover').hidden=false;return;}if(result.path.length)showHint(result.path[0]);};
-$('boEntry').onclick=open;$('boBack').onclick=back;$('boStart').onclick=()=>{$('boPicker').showModal();};$('boPickerClose').onclick=()=>$('boPicker').close();$('boContinue').onclick=resume;
+$('boEntry').onclick=open;$('boBack').onclick=back;$('boStart').onclick=()=>{refreshPicker();$('boPicker').showModal();};$('boPickerClose').onclick=()=>$('boPicker').close();$('boContinue').onclick=resume;
 for(const b of $('boPicker').querySelectorAll('[data-mode]'))b.onclick=()=>begin(b.dataset.mode);
-$('boRestart').onclick=restart;$('boNew').onclick=()=>begin(p.mode);$('boResultNext').onclick=()=>begin(p.mode);$('boResultMenu').onclick=menu;
+$('boRestart').onclick=restart;$('boNew').onclick=()=>begin(p.mode);$('boResultNext').onclick=()=>begin(p.mode);$('boResultLevelUp').onclick=()=>begin(modes[modes.indexOf(p.mode)+1]);$('boResultMenu').onclick=menu;
 doc.addEventListener('visibilitychange',()=>{if(!active||view!=='play')return;if(doc.hidden){clearDrag();stop();save();}else run();});root.addEventListener('pagehide',()=>{if(active){clearDrag();stop();save();}});
 load();root.BlocksOutApp=Object.freeze({back});
 })(globalThis,document);

@@ -54,3 +54,7 @@
 #blocksOutScreen #boRecover{margin:0 0 8px;color:#f2cb7c;border-color:#a68c60}
 @keyframes boClearance{50%{opacity:.4}}
 @media(prefers-reduced-motion:reduce){#blocksOutScreen .boMotorArea{animation:none}}
+
+#blocksOutScreen #boPicker button[data-mode]:disabled{background:#293749;color:#a3afbf;border:1px solid #46566a;opacity:1;cursor:default}
+#blocksOutScreen #boUnlock{color:#f2cb7c;font-weight:750;margin:4px 0 8px;line-height:1.25;font-size:12px}
+#blocksOutScreen .boResultInner:has(#boResultLevelUp:not([hidden])) #boResultNext{background:#294356;color:#eaf2fa}
