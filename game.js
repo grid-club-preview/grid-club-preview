@@ -223,7 +223,7 @@
     const all = readProgress();
     if(mode==='practice')return true; // Daily practice never overwrites ranked progress.
     const snap = core.serialize(game);
-    snap.savedDay = mode==='daily'?(game.dailyDay||dailyStartDay):today();
+    snap.savedDay = mode==='daily'?(game.dailyDay||dailyStartDay):today();snap.savedAt=Date.now();
     if(mode==='level'){snap.extraTimeMs=game.extraTimeMs||0;snap.extraTimeCount=game.extraTimeCount||0;snap.levelId=levelId;}
 
     all[mode==='daily'?`daily:${snap.savedDay}`:progressSlot()] = snap;
@@ -373,7 +373,7 @@
     }
     syncPauseLayer();
   }
-  function lastFreeSize(){const preferred=loadDifficulty(),sizes=[preferred,...core.SIZES.filter(n=>n!==preferred)];return sizes.find(n=>{const g=savedGame('free',n);return g&&!g.finishedAt;})||null;}
+  function lastFreeSize(){const preferred=loadDifficulty(),all=readProgress(),sizes=[preferred,...core.SIZES.filter(n=>n!==preferred)];return sizes.filter(n=>{const g=savedGame('free',n);return g&&!g.finishedAt;}).sort((a,b)=>(all[progressSlot('free',b)]?.savedAt||0)-(all[progressSlot('free',a)]?.savedAt||0))[0]||null;}
   function updateDifficultyMenu() {
     const last=lastFreeSize();$('dotContinueLast').hidden=!last;$('dotContinueLast').textContent='Continue last game ›';
     document.querySelectorAll('[data-size]').forEach(button => {
@@ -1167,7 +1167,7 @@
     // Back from ranked Daily or non-ranked practice returns to the Daily page.
     if (mode === 'daily'||mode==='practice') showDailyScreen();
     else if(mode==='level')showLevelBrowser(game?.level?.stage||selectedStage);
-    else showRandomScreen();
+    else showDifficultyScreen();
   }
   function onBackground() {
     // NEVER call pauseGame here: switching apps must not open a dialog.
@@ -1403,7 +1403,7 @@
   $('resultStatsLink').onclick=()=>mode==='daily'?showDailyScreen():showStatsScreen();
   // Easier/Harder choose adjacent difficulties and preserve any unfinished
   // puzzle already saved at the destination size.
-  $('winToRandom').onclick=showRandomScreen;
+  $('winToRandom').onclick=showDifficultyScreen;
   $('winEasier').onclick=()=>{ if(mode==='free' && size>5) start('free',size-2); };
   $('winHarder').onclick=()=>{ if(mode==='free' && size<11) start('free',size+2); };
   $('returnWinHome').onclick=returnHome;

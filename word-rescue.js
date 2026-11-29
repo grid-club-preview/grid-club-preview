@@ -317,9 +317,9 @@ function menu(){
  boardRequest++;
  rulesOpen=false;firstRules=false;$('wrRules').hidden=true;$('wrDock').inert=false;$('wrInfo').hidden=true;
  stop();screen='menu';$('wrMenu').hidden=false;$('wrPlay').hidden=true;$('wrLeaderboard').hidden=true;$('wrStats').hidden=true;
- const saved=readState();$('wrContinue').hidden=!saved||!!saved.daily||!!saved.campaign;
+ const saved=readState();$('wrContinue').hidden=!saved||!!saved.daily||!!saved.campaign;$('wrCampaignContinue').hidden=!saved?.campaign||!!saved.daily;
  ensureDictionary();
- if(saved&&!saved.campaign&&!saved.daily)$('wrContinueLabel').textContent='Continue last game ›';
+ if(saved&&!saved.campaign&&!saved.daily)$('wrContinueLabel').textContent='Continue last game';
  $('wrWallet').textContent='◉ '+balance();
 
 }
@@ -713,7 +713,7 @@ $('wrTryAgain').onclick=()=>{if(screen!=='play'||!state||!(state.won||state.expi
 $('wrResultModes').onclick=()=>state?.daily?(dailyRun?.completed?viewTriple():dailyMenu()):state?.campaign?campaignMenu():menu();
 $('wrDailyEntry').onclick=dailyMenu;$('wrDailyPlay').onclick=startDaily;$('wrDailyRefresh').onclick=refreshDailyBoard;$('wrDailyNext').onclick=()=>globalThis.GridClubDailyJourney?.visitNext('wordRescue');
 $('wrResultLevels').onclick=()=>campaignMenu();
-$('wrCampaignEntry').onclick=()=>{const s=readState();if(s?.campaign){begin(s.mode,true);return;}campaignMenu();};$('wrCampaignBack').onclick=()=>campaignMenu();
+$('wrCampaignEntry').onclick=()=>campaignMenu();$('wrCampaignContinue').onclick=()=>{const s=readState();if(s?.campaign)begin(s.mode,true);};$('wrCampaignBack').onclick=()=>campaignMenu();
 $('wrBoardEntry').onclick=()=>showScoreboard();
 $('wrBoardRefresh').onclick=renderScoreboard;
 $('wrStatsEntry').onclick=showStats;

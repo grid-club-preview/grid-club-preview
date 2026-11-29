@@ -96,6 +96,6 @@ function showStats(){
 }
 $('gzLevels').onclick=()=>{cancelStart();invalidateRank();stop();save();route('campaign');globalThis.GridZeroCampaign.show();};$('gzLeaderboards').onclick=()=>openBoard();$('gzResultBoard').onclick=()=>openBoard(puzzle.difficulty);$('gzPersonalStats').onclick=showStats;$('gzBoardMode').onchange=()=>{boardMode=$('gzBoardMode').value;loadBoard();};$('gzBoardPeriod').onchange=()=>{period=$('gzBoardPeriod').value;loadBoard();};$('gzBoardRefresh').onclick=loadBoard;
 function openDaily(){home.hidden=true;root.hidden=false;cancelStart();invalidateRank();stop();save();route('daily');globalThis.GridZeroDaily.show();}
-function goHome(){cancelStart();stop();save();route('menu');root.hidden=true;home.hidden=false;}
+function goHome(){if($('gzDifficultyPicker').open)$('gzDifficultyPicker').close();cancelStart();stop();save();route('menu');root.hidden=true;home.hidden=false;}
 $('gzDailyEntry').onclick=openDaily;restore();globalThis.GridZeroApp=Object.freeze({open,back,menu,home:goHome,openDaily});
 })();

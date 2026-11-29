@@ -961,7 +961,7 @@ function victory(){const phrases=globalThis.GridClubWinMessages?.pipeShift||{};c
  $('pipeDailyTomorrowWin').hidden=!todayCompleted||!!nextDaily;
  result.hidden=false;
 }
-function back(){if(section==='game'){if(mode==='daily'||mode==='practice')dailyMenu();else mode==='random'?randomMenu():stageMenu(stage);}
+function back(){if(section==='game'){if(mode==='daily'||mode==='practice')dailyMenu();else mode==='random'?menu():stageMenu(stage);}
  else if(section==='levels')stages();else if(['random','stages','stats','daily'].includes(section))menu();else home();}
 $('pipeShiftEntry').onclick=menu;$('pipeHomeBack').onclick=home;$('pipeRandomEntry').onclick=randomMenu;$('pipeContinueLast').onclick=()=>{const k=lastRandom();if(!k)return;const [,tier,goal]=k.split(':');progress.randomGoal=goal;save();startRandom(tier);};$('pipeBoardEntry').onclick=()=>{dailyMenu();$('pipeDailyEntries').scrollIntoView?.({block:'center'});};$('pipe-random').addEventListener('cancel',e=>{e.preventDefault();menu();});
 $('pipeLevelsEntry').onclick=stages;$('pipeDailyEntry').onclick=dailyMenu;$('pipeStatsEntry').onclick=statsMenu;$('pipeStatsBack').onclick=menu;$('pipeRandomBack').onclick=menu;$('pipeStagesBack').onclick=menu;
@@ -972,7 +972,7 @@ $('pipeGoalAll').onclick=()=>chooseRandomGoal('all');
 $('pipeGoalAny').onclick=()=>chooseRandomGoal('any');
 $('pipeRandomChoices').addEventListener('click',ev=>{const b=ev.target.closest('[data-pipe-tier]');if(b){const tier=b.dataset.pipeTier,goal=progress.randomGoal==='any'?'any':'all',active=progress.active[`random:${tier}:${goal}`];if(active&&!confirm('Replace your unfinished puzzle for this difficulty and objective?'))return;startRandom(tier,true);}});
 $('pipeResultNext').onclick=()=>mode==='random'?startRandom(currentTier,true):startLevel(currentLevel+1);
-$('pipeResultLevels').onclick=()=>mode==='random'?randomMenu():mode==='daily'||mode==='practice'?dailyMenu():stages();
+$('pipeResultLevels').onclick=()=>mode==='random'?menu():mode==='daily'||mode==='practice'?dailyMenu():stages();
 $('pipeTrialStart').onclick=()=>{if(!trialPending||section!=='game')return;trialPending=false;$('pipeTimeIntro').hidden=true;startTicker();saveCurrent();};
 $('pipeRetry').onclick=retry;
 $('pipeRescue').onclick=buyPipeTime;
