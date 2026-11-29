@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#0e1424">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="Grid Club beta: Dot Trails, Pipe Shift and Word Rescue, with offline puzzle games and daily challenges.">
-  <meta name="apple-mobile-web-app-title" content="Grid Club">
+  <meta name="description" content="Griddi: Puzzles in your pocket. Dot Trails, Pipe Shift, Word Rescue and Zero Down, with offline puzzles and daily challenges.">
+  <meta name="apple-mobile-web-app-title" content="Griddi">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/icon-192.png" type="image/png">
-  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-  <title>Grid Club · Puzzle Deck</title>
+  <link rel="icon" href="./icons/griddi-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/griddi-touch.png">
+  <title>Griddi · Puzzle Arcade</title>
   <link rel="stylesheet" href="pipe-shift.css?v=0.9.92">
   <link rel="stylesheet" href="vault-reward.css?v=0.9.25">
   <link rel="stylesheet" href="dot-daily.css?v=0.9.25">
@@ -335,12 +335,13 @@
     [hidden] { display:none !important; }
     @media (min-width:600px) { .shell{padding-top:40px;} }
     .dailyRankConfirmation{color:#a4eee2;text-align:center;font-size:13px;line-height:1.4;margin:8px 0}.dailyJourneyNext,#gzdNext,#gzdResultNext,#wrDailyNext,#wrResultNextDaily{white-space:normal;overflow-wrap:normal;line-height:1.3;font-size:clamp(12px,3.5vw,15px)}
+    .griddiWordmark{font-size:14px;letter-spacing:3px}.griddiMark{display:grid;place-items:center;overflow:hidden;background:#1a2a3c}.griddiMark img{width:84%;height:84%;display:block;object-fit:contain}
   </style>
 </head>
 <body>
   <main class="shell">
     <section id="home">
-      <header><div><div class="eyebrow">GRID CLUB</div><h1>A pocketful of challenges.</h1></div><div class="homeBrand"><div class="mark">✦</div><span class="homeVersion" id="homeVersion">v0.9.92</span></div></header>
+      <header><div><div class="eyebrow griddiWordmark">GRIDDI</div><h1>Puzzles in your pocket</h1></div><div class="homeBrand"><div class="mark griddiMark"><img src="./icons/griddi-mark.svg" alt="Griddi" width="52" height="52"></div><span class="homeVersion" id="homeVersion">v0.9.93</span></div></header>
       <div class="homeSectionHeader" aria-label="Puzzle Deck games">
         <div class="eyebrow">PUZZLE DECK</div>
         <span class="homeSectionCount">4 playable · 3 planned</span>
@@ -427,7 +428,7 @@
       </details>
     </section>
     <section id="gridZeroScreen" hidden>
-      <div class="wrHeader"><button class="back" id="gzBack" type="button" aria-label="Back">‹</button><div class="wrHeading"><div class="eyebrow" id="gzHeaderEyebrow">GRID CLUB · PUZZLE DECK</div><h2 id="gzHeaderTitle">Zero Down</h2></div><span class="clubWalletBadge" id="gzWallet" aria-label="Club Credits balance">◉ 0</span></div>
+      <div class="wrHeader"><button class="back" id="gzBack" type="button" aria-label="Back">‹</button><div class="wrHeading"><div class="eyebrow" id="gzHeaderEyebrow">GRIDDI · PUZZLE ARCADE</div><h2 id="gzHeaderTitle">Zero Down</h2></div><span class="clubWalletBadge" id="gzWallet" aria-label="Club Credits balance">◉ 0</span></div>
       <div id="gzMenu">
         <div class="gzHero">
   <div class="gzHeroScene" aria-hidden="true"><svg viewBox="0 0 320 150" xmlns="http://www.w3.org/2000/svg" role="presentation">
@@ -465,7 +466,7 @@
       <div class="wrHeader">
         <button class="back" id="wrBack" type="button" aria-label="Back to Word Rescue menu or Grid Club">‹</button>
         <div class="wrHeading">
-          <div class="wrHeadingTop"><div class="eyebrow">GRID CLUB · PUZZLE DECK</div></div>
+          <div class="wrHeadingTop"><div class="eyebrow">GRIDDI · PUZZLE ARCADE</div></div>
           <h2>Word Rescue</h2>
         </div>
         <span class="clubWalletBadge" id="wrWallet" aria-label="Club Credits balance">◉ 0</span>
@@ -709,7 +710,7 @@
     </section>
     <section id="pipeShiftScreen" hidden>
       <div id="pipe-menu">
-        <div class="pipeHeader"><button class="back" id="pipeHomeBack" aria-label="Back to Grid Club">‹</button>
+        <div class="pipeHeader"><button class="back" id="pipeHomeBack" aria-label="Back to Griddi">‹</button>
           <div><div class="eyebrow">GRID CLUB</div><h2>Pipe Shift</h2></div>
           <span class="clubWalletBadge" id="pipeMenuWallet" aria-label="Club Credits balance">◉ 0</span>
         </div>
@@ -897,7 +898,7 @@
     </section>
     <section id="difficultyScreen" hidden>
       <div class="chooseHeader">
-        <button class="back" id="chooseBack" aria-label="Back to Grid Club games">‹</button>
+        <button class="back" id="chooseBack" aria-label="Back to Griddi games">‹</button>
         <div><div class="eyebrow">GRID CLUB</div><h2>Dot Trails</h2></div>
         <span class="clubWalletBadge" id="dotMenuWallet" aria-label="Club Credits balance">◉ 0</span>
       </div>
@@ -976,7 +977,7 @@
       </div>
       
       <div class="adSlot" id="adSlot" aria-hidden="true" hidden></div>
-      <footer>Grid Club · v0.9.92 beta</footer>
+      <footer>Griddi · v0.9.93 beta</footer>
     </section>
   </main>
   <div class="pauseLayer" id="dotDailyCompleteLayer" hidden role="dialog" aria-modal="true" aria-labelledby="dotDailyCompleteTitle">
@@ -999,7 +1000,7 @@
       <h2 id="pauseTitle">Taking a breather?</h2>
       <p>Clock stopped · Progress saved</p>
       <button id="resumeButton">▶ Continue</button>
-      <button class="secondary" id="pauseBack">Return to Grid Club</button>
+      <button class="secondary" id="pauseBack">Return to Griddi</button>
     </div>
   </div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
@@ -1024,7 +1025,7 @@
   <script src="zero-down-levels.js?v=0.9.92"></script>
   <script src="zero-down-daily-rules.js?v=0.9.88"></script>
   <script src="zero-down-daily.js?v=0.9.92"></script>
-  <script src="grid-zero.js?v=0.9.92"></script>
+  <script src="grid-zero.js?v=0.9.93"></script>
   <script src="edge-navigation.js?v=0.9.92"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {

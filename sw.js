@@ -1,5 +1,5 @@
-/* Grid Club v0.9.92 · Named Daily Challenge journey and leaderboard confirmations */
-const CACHE='gridclub-pwa-v0.9.92';
+/* Griddi v0.9.93 · New brand identity */
+const CACHE='gridclub-pwa-v0.9.93';
 const APP_FILES=[
   './','./index.html',
   './puzzle.js?v=0.9.66',
@@ -22,7 +22,7 @@ const APP_FILES=[
   './zero-down-levels.js?v=0.9.92',
   './zero-down-daily-rules.js?v=0.9.88',
   './zero-down-daily.js?v=0.9.92',
-  './grid-zero.js?v=0.9.92',
+  './grid-zero.js?v=0.9.93',
   './edge-navigation.js?v=0.9.92',
   './vault-reward.js?v=0.9.25',
   './pipe-engine.js?v=0.9.33',
@@ -31,7 +31,7 @@ const APP_FILES=[
   './ranked.js?v=0.7.0',
   './backend-config.js?v=0.7.0',
   './manifest.webmanifest',
-  './icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'
+  './icons/griddi-192.png','./icons/griddi-512.png','./icons/griddi-touch.png','./icons/griddi-mark.svg','./icons/griddi-icon.svg'
 ];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(c=>c.addAll(APP_FILES)).then(()=>self.skipWaiting()));
