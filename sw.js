@@ -1,5 +1,5 @@
-/* Griddi v0.9.107 · Word Rescue daily result actions */
-const CACHE='gridclub-pwa-v0.9.107';
+/* Griddi v0.9.108 · Word Rescue daily results navigation */
+const CACHE='gridclub-pwa-v0.9.108';
 const APP_FILES=[
   './','./index.html',
   './puzzle.js?v=0.9.66',
@@ -13,10 +13,10 @@ const APP_FILES=[
   './vault-reward.css?v=0.9.25',
   './dot-daily.css?v=0.9.25',
   './home-roadmap.css?v=0.9.26',
-  './word-rescue.css?v=0.9.107',
+  './word-rescue.css?v=0.9.108',
   './word-rescue-lexicon.js?v=0.9.30',
   './word-rescue-engine.js?v=0.9.72',
-  './word-rescue.js?v=0.9.107',
+  './word-rescue.js?v=0.9.108',
   './grid-zero.css?v=0.9.106',
   './grid-zero-engine.js?v=0.9.82',
   './zero-down-levels.js?v=0.9.92',

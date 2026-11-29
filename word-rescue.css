@@ -470,3 +470,9 @@
 #wordRescueScreen .wrResult[data-daily-final=true] #wrResultHome{order:1;grid-column:auto}
 #wordRescueScreen .wrResult[data-daily-final=true] #wrResultModes{order:2;grid-column:auto}
 #wordRescueScreen .wrResult[data-daily-final=true]  .wrResultActions:has(#wrResultHome[hidden]) #wrResultModes{grid-column:1/-1}
+
+/* Daily results page uses the same action styling as the rescue result sheet. */
+#wordRescueScreen #wrDailyHome{width:100%;margin-top:8px;border:0;border-radius:13px;min-height:44px;padding:11px 9px;background:#294054;color:#e4eef7;font-size:13px;font-weight:800;white-space:normal;line-height:1.25}
+#wordRescueScreen #wrDailyNext{background:#7de0ce;color:#092438;min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+#wordRescueScreen #wrDailyHome[hidden],#wordRescueScreen #wrDailyNext[hidden]{display:none!important}
+#wordRescueScreen #wrResultModes:disabled{opacity:.55}
