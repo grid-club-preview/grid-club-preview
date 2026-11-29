@@ -493,13 +493,13 @@ function expertFlowFeedback(p,current){
 function puzzleInstruction(p){
  if(!p)return '';
  if(p.freeObjective==='any'||(p.mode==='daily'&&!p.requireAllFlow))
-   return 'Connect IN to OUT without leaks. Unused pipes can stay dry.';
+   return 'Connect IN to OUT without leaks. Unused pipes may stay dry.';
  if(p.freeObjective==='all'&&!p.solvedBoard?.some(t=>t.transportPiece))
-   return 'Connect every pipe to the water flow. No pipe can remain dry.';
+   return 'Connect every working pipe to the water flow.';
  if(p.requireAllFlow)
-   return 'Connect every working pipe. Move the gold-marked pipe to its outlined square.';
+   return 'Connect every working pipe. Move the gold pipe to its outlined square.';
  return p.solvedBoard?.some(t=>t.transportPiece)?
-   'Move the gold-marked pipe to the outlined square, then complete the flow.':'';
+   'Move the gold pipe to its outlined square. Restore the flow.':'';
 }
 // Paid solution hints use the solved board already generated in the puzzle.
 // The player chooses the area before the wallet is charged; the live board

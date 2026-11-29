@@ -1367,7 +1367,7 @@
   updateDotNumbersButton();
   $('playPromptDismiss').onclick=hidePlayPrompt;
   $('playPromptAction').onclick=()=>{hidePlayPrompt();showRandomScreen();};
-  $('help').onclick=()=>alert('Connect matching colours and fill every playable square. ■ squares are blocked. Lift your finger to continue a path. Tap a dot to clear its line. 123 shows matching numbers. In timed Levels, Retry forfeits that puzzle’s credits.');
+  $('help').onclick=()=>alert('Connect matching dots. Fill every playable square without crossing paths. ■ squares are blocked. Lift your finger and resume a path later, or tap a dot to clear it. 123 shows matching numbers.'+(mode==='level'?' In timed levels, Retry forfeits the puzzle’s first-attempt credits.':''));
   $('undo').onclick=()=>{if(game?.paused)return;clearHint();if(game?.undo.length){core.undo(game);logRank('undo');}update();};
   $('hint').onclick=()=>{
     if(!game||game.paused||game.finishedAt)return;

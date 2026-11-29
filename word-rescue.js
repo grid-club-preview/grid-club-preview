@@ -59,9 +59,10 @@ function save(){if(state&&!state.won&&!state.expired)safeSave(KEY,state);else sa
 function records(){try{const x=JSON.parse(safeGet(STATS_KEY)||'null');return x&&typeof x==='object'?x:{};}catch(_){return {};}}
 function modeName(mode){return mode==='sinking'?'Sinking Letters':mode==='raft'?'Raft Escape':'Rising Tide';}
 const RULES={
- tide:['Raise Gridda up by making words','Hurry — the tide is rising!','Gridda’s boat has broken apart. Stack pieces of wreckage to stay above the water until the approaching rescue boat arrives.'],
- raft:['Build towards Gridda by making words','Hurry — the shark is approaching!','Build out from the island to reach Gridda before the shark catches her. Call a friend once for 10 Club Credits to distract the shark and gain 10 seconds. This makes the result personal practice only.'],
- sinking:['Raise Gridda up by making words','Hurry — the tide is rising and letters are sinking!','Gridda’s boat has broken apart. Stack wreckage until the approaching rescue boat arrives. A letter slot is lost permanently every 10 seconds, down to four letters. The endangered slot fades over six seconds before disappearing. Making words or reshuffling cannot recover lost slots. At least one vowel, two consonants and a valid word remain.']
+ tide:['Build upwards to save Gridda','Hurry, the tide is rising!','Keep Gridda above the water until the rescue boat arrives.'],
+ raft:['Build towards Gridda','Hurry, the shark is approaching!','Reach Gridda before the shark does.'],
+ sinking:['Build upwards to save Gridda','The tide is rising and letters are sinking!','Stay above the water until rescue arrives. Every 10 seconds, a letter slot disappears permanently, down to four. Reshuffling cannot restore lost slots.']
+
 };
 function seen(mode){return rulesSeen.has(mode)||safeGet(RULES_KEY+':'+mode)==='true';}
 function startTimer(){
@@ -98,7 +99,10 @@ function showRules(first=false){
  const [lead,warning,detail]=RULES[state.mode];
  $('wrRulesMode').textContent=modeName(state.mode);
  $('wrRulesLead').textContent=lead;$('wrRulesWarning').textContent=warning;
- $('wrRulesDetail').textContent=state.daily&&state.mode==='raft'?'Build out from the island to reach Gridda before the shark catches her.':detail;$('wrRulesDetails').hidden=first;
+ $('wrRulesDetail').textContent=detail+(state.mode==='raft'&&!state.daily?' Call a friend once for 10 Club Credits to gain 10 seconds.':'');
+ $('wrRulesBuild').textContent=state.mode==='raft'?'Build words of 3+ letters. Each letter adds one plank.':'Build words of 3+ letters. Each letter adds one block.';
+ $('wrRulesShuffle').textContent=state.daily?'One free reshuffle per rescue.':'First reshuffle free; extras cost 5 Club Credits.';
+ $('wrRulesDetails').hidden=false;
  $('wrRulesPlay').textContent=first?'Play':state.won||state.expired?'Close':'Continue';$('wrRules').hidden=false;
  $('wrDock').inert=true;render();$('wrRulesPlay').focus?.();
 }
