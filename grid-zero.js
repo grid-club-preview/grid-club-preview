@@ -13,7 +13,8 @@ const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padSt
 function save(){try{localStorage.setItem(KEY,JSON.stringify({version:6,difficulty,unlocked,furthest,unlockMessage,fiendishSeen,stats,tracked,counted,seed:puzzle?.seed??null,puzzleVersion:puzzle?.version??null,puzzleDifficulty:puzzle?.difficulty??null,traySize:puzzle?.traySize??null,state,elapsed:Math.round(time()),restarts,best}));}catch(_){}}
 function rankedReady(){return !!globalThis.GridRanked?.configured&&globalThis.navigator?.onLine!==false;}
 function stat(d){return stats[d]||(stats[d]={started:0,completed:0,clean:0,totalMs:0,totalRestarts:0,bestMs:null});}
-function invalidateRank(){if(rank&&!rank.finished){rank=null;rankText='Personal practice · interrupted game';}}
+function invalidateRank(){if(rank&&!rank.finished){rank=null;rankText='Personal practice · interrupted game';if(screen==='play'&&state)renderRankNote();}}
+function renderRankNote(){const note=$('gzPlayRank');note.hidden=!!rank||!rankText||E.status(state)!=='playing';note.textContent=rankText;}
 function cancelStart(){globalThis.GridPrepare?.cancel('zero-free');startSerial++;starting=false;$('gzStart').disabled=false;$('gzStart').textContent='Start new game ›';$('gzNew').disabled=false;$('gzResultNext').disabled=false;}
 function clock(){ $('gzTime').textContent=fmt(time()); }
 function stop(){if(started!==null){elapsed=time();started=null;}if(timer!==null){clearInterval(timer);timer=null;}clock();}
@@ -36,11 +37,11 @@ async function begin(mode=difficulty){
  if(puzzle&&state&&E.status(state)==='playing'&&state.moves&&!confirm('Replace your current Zero Down puzzle?'))return;
  invalidateRank();stop();starting=true;const ticket=++startSerial;
  $('gzStart').disabled=true;$('gzStart').textContent='Preparing game…';$('gzNew').disabled=true;$('gzResultNext').disabled=true;
- const prepared=await globalThis.GridPrepare.run({owner:'zero-free',game:'Zero Down',size:3,task:async()=>{let issued=null;if(rankedReady()){try{issued=await Promise.race([globalThis.GridRanked.call('zero_start',{mode}),new Promise((_,reject)=>setTimeout(()=>reject(Error('timeout')),5000))]);}catch(_){}}const eligible=issued?.rules===E.VERSION&&Number.isInteger(issued.seed)&&typeof issued.attemptId==='string'&&!document.hidden;return {puzzle:E.generate(eligible?issued.seed:seed(),mode),issued,eligible};}});
+ const prepared=await globalThis.GridPrepare.run({owner:'zero-free',game:'Zero Down',size:3,task:async()=>{let issued=null,reason='ranking unavailable',timeout;if(rankedReady()){try{issued=await Promise.race([globalThis.GridRanked.call('zero_start',{mode}),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Connection timeout')),10000);})]);}catch(error){console.warn('Zero Down ranked start:',error);reason='ranked connection unavailable';}finally{clearTimeout(timeout);}}else if(navigator.onLine===false)reason='offline';const eligible=issued?.rules===E.VERSION&&Number.isInteger(issued.seed)&&typeof issued.attemptId==='string'&&!document.hidden;if(issued&&!eligible)reason=document.hidden?'interrupted game':'ranking rules unavailable';return {puzzle:E.generate(eligible?issued.seed:seed(),mode),issued,eligible,reason};}});
  if(ticket!==startSerial)return;
  cancelStart();if(!prepared){run();return;}difficulty=mode;
- const {issued,eligible}=prepared.value;puzzle=prepared.value.puzzle;state=E.fresh(puzzle);furthest=state.cursor;unlockMessage='';selected=0;elapsed=0;restarts=0;
- rank=eligible?{id:issued.attemptId,events:[],finished:false}:null;rankText=eligible?'Ranked puzzle':'Personal practice · ranking unavailable';
+ const {issued,eligible,reason}=prepared.value;puzzle=prepared.value.puzzle;state=E.fresh(puzzle);furthest=state.cursor;unlockMessage='';selected=0;elapsed=0;restarts=0;
+ rank=eligible?{id:issued.attemptId,events:[],finished:false}:null;rankText=eligible?'Ranked puzzle':'Personal practice · '+reason;
  tracked=true;counted=false;stat(mode).started++;route('play');render();run();save();
 }
 function complete(){
@@ -48,7 +49,12 @@ function complete(){
  if(tracked&&!counted){const a=stat(d);a.completed++;a.clean+=restarts===0?1:0;a.totalMs+=t;a.totalRestarts+=restarts;a.bestMs=a.bestMs===null?t:Math.min(a.bestMs,t);counted=true;}
  if(!rank||rank.finished)return;
  const attempt=rank;attempt.finished=true;rankText='Submitting result…';
- globalThis.GridRanked.call('zero_submit',{attemptId:attempt.id,events:attempt.events,elapsedMs:t}).then(result=>{if(rank!==attempt)return;rankText=result.verified?'On the leaderboard ✓':'Not on leaderboard';if(screen==='play')render();if(screen==='board')loadBoard();}).catch(()=>{if(rank!==attempt)return;rankText='Not on leaderboard';if(screen==='play')render();});
+ void submitRank(attempt,t);
+}
+async function submitRank(attempt,t){
+ const payload={attemptId:attempt.id,events:attempt.events.slice(),elapsedMs:t};let message='Result not verified';
+ for(let i=0;i<2;i++){try{const result=await globalThis.GridRanked.call('zero_submit',payload);message=result.verified?'On the leaderboard ✓':'Result not verified';break;}catch(error){const detail=String(error?.message||error);console.warn('Zero Down ranked submission:',detail);const rejected=/HTTP 4\d\d|Invalid event|Illegal subtraction|Puzzle not completed|Invalid Zero Down trace|Rules changed|Ranked puzzle timing invalid/.test(detail);if(rejected){message='Not on leaderboard · '+(/timing/i.test(detail)?'timing verification failed':'result could not be verified');break;}message='Saved on this device · leaderboard unavailable';if(i===0)await new Promise(resolve=>setTimeout(resolve,750));}}
+ if(rank!==attempt)return;rankText=message;if(screen==='play')render();if(screen==='board')loadBoard();
 }
 function resume(){if(!puzzle)return;cancelStart();rankText='Personal practice · resumed game';route('play');render();run();save();}
 function restart(){if(!puzzle||starting)return;if(E.status(state)==='playing'&&state.moves&&!confirm('Restart this puzzle? Your stopwatch will keep its elapsed time.'))return;stop();if(rank?.finished){rank=null;rankText='Personal practice · replayed puzzle';}if(rank)rank.events.push({type:'restart',at:Math.round(elapsed)});state=E.fresh(puzzle);unlockMessage='';selected=0;restarts++;render();run();save();}
@@ -63,7 +69,7 @@ function render(){
  $('gzTray').replaceChildren();$('gzTray').style.setProperty('--gz-tray',String(size));state.tray.forEach((n,i)=>{const b=tile(n,i,'gzNumber');b.disabled=n===null||status!=='playing';b.setAttribute('aria-pressed',String(i===selected));b.setAttribute('aria-label',n===null?'Empty tray slot':size===1?'Active number '+n:'Select '+n);b.onclick=()=>{selected=i;render();};$('gzTray').append(b);});
  $('gzQueue').replaceChildren();for(let i=0;i<E.PREVIEW;i++){const el=document.createElement('span');el.className='gzIncoming';const index=state.cursor+i,masked=E.concealed(puzzle,index,state.cursor,furthest);el.textContent=masked?'?':puzzle.numbers[index]??'·';el.classList.toggle('gzMystery',masked);el.setAttribute('aria-label',masked?'Hidden upcoming number':puzzle.numbers[index]===undefined?'No upcoming number':'Upcoming number '+(i+1)+': '+puzzle.numbers[index]);$('gzQueue').append(el);}
  $('gzMessage').textContent='Numbers remaining: '+E.remaining(puzzle,state);
- $('gzMessage').dataset.outcome=status;$('gzMessage').hidden=status!=='playing';$('gzPlayControls').hidden=status!=='playing';$('gzResult').hidden=status==='playing';$('gzResult').dataset.outcome=status;$('gzResultTitle').textContent=won?'Zero Down!':'Grid lock!';$('gzResultText').textContent=won?'Time '+fmt(time())+' and '+restarts+' restart'+(restarts===1?'':'s'):'No moves left · '+locked+'/9 squares complete';$('gzUnlock').hidden=!won||!unlockMessage;$('gzUnlock').textContent=unlockMessage;$('gzRankStatus').hidden=!won;$('gzRankStatus').textContent=rankText==='Submitting result…'||rankText==='On the leaderboard ✓'?rankText:'Not on leaderboard';$('gzResultBoard').hidden=!won;$('gzResultRestart').className=won?'gzSecondary':'gzPrimary';$('gzResultNext').className=won?'gzPrimary':'gzSecondary';
+ $('gzMessage').dataset.outcome=status;$('gzMessage').hidden=status!=='playing';$('gzPlayControls').hidden=status!=='playing';$('gzPlay').dataset.outcome=status;$('gzBoard').inert=status!=='playing';$('gzSequence').inert=status!=='playing';$('gzResult').hidden=status==='playing';renderRankNote();$('gzResult').dataset.outcome=status;$('gzResultTitle').textContent=won?'Zero Down!':'Grid lock!';$('gzResultText').textContent=won?'Time '+fmt(time())+' and '+restarts+' restart'+(restarts===1?'':'s'):'No moves left · '+locked+'/9 squares complete';$('gzUnlock').hidden=!won||!unlockMessage;$('gzUnlock').textContent=unlockMessage;$('gzRankStatus').hidden=!won;$('gzRankStatus').textContent=rankText||'Saved on this device · personal practice';$('gzResultBoard').hidden=!won;$('gzResultRestart').className=won?'gzSecondary':'gzPrimary';$('gzResultNext').className=won?'gzPrimary':'gzSecondary';
 }
 const INTRO_KEY='gridclub-zero-down-intro-v1';let introSeen=false,pendingMode=null;
 try{introSeen=localStorage.getItem(INTRO_KEY)==='1';}catch(_){}
