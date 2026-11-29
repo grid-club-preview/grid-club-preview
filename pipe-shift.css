@@ -215,8 +215,8 @@
 }
 
 /* v0.9.9 · distinct game-mode colours and quieter secondary navigation. */
-#pipeRandomEntry{background:linear-gradient(125deg,#1d4262,#27354f);border-color:#578bb7;}
-#pipeRandomEntry .pipeButtonIcon{background:#255579;border-color:#4b9bd4;color:#b4edff;}
+#pipeRandomEntry{background:#83dfd0;color:#092537;border:0;}
+
 #pipeLevelsEntry{background:linear-gradient(125deg,#403052,#31324d);border-color:#8970b0;}
 #pipeLevelsEntry .pipeButtonIcon{background:#554164;border-color:#af89bf;color:#ffe4a3;}
 #pipeRandomChoices [data-pipe-size="5"]{background:linear-gradient(115deg,#20494b,#263b51);border-color:#488c86;}

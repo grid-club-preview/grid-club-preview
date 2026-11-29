@@ -12,12 +12,12 @@
   <link rel="icon" href="./icons/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <title>Grid Club · Puzzle Deck</title>
-  <link rel="stylesheet" href="pipe-shift.css?v=0.9.73">
+  <link rel="stylesheet" href="pipe-shift.css?v=0.9.90">
   <link rel="stylesheet" href="vault-reward.css?v=0.9.25">
   <link rel="stylesheet" href="dot-daily.css?v=0.9.25">
   <link rel="stylesheet" href="home-roadmap.css?v=0.9.26">
   <link rel="stylesheet" href="word-rescue.css?v=0.9.74">
-  <link rel="stylesheet" href="grid-zero.css?v=0.9.89">
+  <link rel="stylesheet" href="grid-zero.css?v=0.9.90">
   <style>
     :root { color-scheme: dark; --bg:#0e1424; --surface:#1a243a; --tile:#253147; --muted:#9daabe; --mint:#7be3d4; --purple:#a178ff; }
     * { box-sizing: border-box; }
@@ -339,7 +339,7 @@
 <body>
   <main class="shell">
     <section id="home">
-      <header><div><div class="eyebrow">GRID CLUB</div><h1>A pocketful of challenges.</h1></div><div class="homeBrand"><div class="mark">✦</div><span class="homeVersion" id="homeVersion">v0.9.89</span></div></header>
+      <header><div><div class="eyebrow">GRID CLUB</div><h1>A pocketful of challenges.</h1></div><div class="homeBrand"><div class="mark">✦</div><span class="homeVersion" id="homeVersion">v0.9.90</span></div></header>
       <div class="homeSectionHeader" aria-label="Puzzle Deck games">
         <div class="eyebrow">PUZZLE DECK</div>
         <span class="homeSectionCount">4 playable · 3 planned</span>
@@ -355,7 +355,7 @@
             <circle cx="45" cy="46" r="5.4" fill="#BF9BFF"/>
           </svg>
         </span>
-        <strong id="freeStartText">Dot Trails</strong>
+        <span><strong id="freeStartText">Dot Trails</strong><small>Connect matching dots</small></span>
         <span class="tileArrow" aria-hidden="true">›</span>
       </button>
       <button class="tileButton" id="pipeShiftEntry" type="button">
@@ -367,7 +367,7 @@
             <circle cx="49" cy="40" r="5" fill="#c4acff"/>
           </svg>
         </span>
-        <strong>Pipe Shift</strong>
+        <span><strong>Pipe Shift</strong><small>Reconnect the water flow</small></span>
         <span class="tileArrow" aria-hidden="true">›</span>
       </button>
       <button class="tileButton" id="wrEntry" type="button">
@@ -385,7 +385,7 @@
             </g>
           </svg>
         </span>
-        <span><strong>Word Rescue</strong><small>New prototype · Build words to escape</small></span>
+        <span><strong>Word Rescue</strong><small>Build words to save Gridda</small></span>
         <span class="tileArrow" aria-hidden="true">›</span>
       </button>
       <button class="tileButton" id="gzEntry" type="button"><span class="tileIcon" aria-hidden="true" style="background:linear-gradient(145deg,#304862,#275747);border:1px solid #5d897e"><svg viewBox="0 0 56 56" width="52" height="52" aria-hidden="true"><rect x="5" y="5" width="21" height="21" rx="5" fill="#3b5871"/><rect x="30" y="5" width="21" height="21" rx="5" fill="#285b49"/><rect x="5" y="30" width="21" height="21" rx="5" fill="#285b49"/><rect x="30" y="30" width="21" height="21" rx="5" fill="#3b5871"/><g font-size="15" font-weight="800" text-anchor="middle" fill="#b7e9d5"><text x="15.5" y="20">8</text><text x="40.5" y="20">0</text><text x="15.5" y="45">0</text><text x="40.5" y="45">6</text></g></svg></span><span><strong>Zero Down</strong><small>Zero every square</small></span><span class="tileArrow" aria-hidden="true">›</span></button>
@@ -975,7 +975,7 @@
       </div>
       
       <div class="adSlot" id="adSlot" aria-hidden="true" hidden></div>
-      <footer>Grid Club · v0.9.89 beta</footer>
+      <footer>Grid Club · v0.9.90 beta</footer>
     </section>
   </main>
   <div class="pauseLayer" id="dotDailyCompleteLayer" hidden role="dialog" aria-modal="true" aria-labelledby="dotDailyCompleteTitle">
@@ -1010,19 +1010,21 @@
   <script src="win-messages.js?v=0.9.45"></script>
   <script src="daily-journey.js?v=0.9.88"></script>
   <script src="club-credits.js?v=0.9.11"></script>
-  <script src="game.js?v=0.9.89"></script>
+  <dialog id="gcPrepare" aria-labelledby="gcPrepareTitle" class="gcPrepare"><div class="gcPrepareGhost" aria-hidden="true"><h2 id="gcPrepareGame"></h2><div class="gcPrepareStats"><span></span><span></span><span></span></div><div id="gcPrepareGrid" class="gcPrepareGrid"></div><div class="gcPrepareBar"></div><div class="gcPrepareBar"></div></div><div class="gcPrepareForeground"><div id="gcPrepareSpinner" class="gcPrepareSpinner" aria-hidden="true"></div><h3 id="gcPrepareTitle">Preparing game…</h3><p id="gcPrepareDetail" hidden></p><p id="gcPrepareStatus" role="status" aria-live="polite" hidden></p><button id="gcPreparePlay" class="gzPrimary" type="button" hidden disabled>Play now ›</button><button id="gcPrepareRetry" class="gzPrimary" type="button" hidden>Try again ›</button><button id="gcPrepareBack" class="gzSecondary" type="button" hidden>‹ Back</button></div></dialog>
+  <script src="game-prepare.js?v=0.9.90"></script>
+  <script src="game.js?v=0.9.90"></script>
   <script src="pipe-engine.js?v=0.9.33"></script>
   <script src="vault-reward.js?v=0.9.25"></script>
-  <script src="pipe-shift.js?v=0.9.89"></script>
+  <script src="pipe-shift.js?v=0.9.90"></script>
   <script src="word-rescue-lexicon.js?v=0.9.30"></script>
   <script src="word-rescue-engine.js?v=0.9.72"></script>
-  <script src="word-rescue.js?v=0.9.89"></script>
+  <script src="word-rescue.js?v=0.9.90"></script>
   <script src="grid-zero-engine.js?v=0.9.82"></script>
-  <script src="zero-down-levels.js?v=0.9.89"></script>
+  <script src="zero-down-levels.js?v=0.9.90"></script>
   <script src="zero-down-daily-rules.js?v=0.9.88"></script>
-  <script src="zero-down-daily.js?v=0.9.89"></script>
-  <script src="grid-zero.js?v=0.9.89"></script>
-  <script src="edge-navigation.js?v=0.9.74"></script>
+  <script src="zero-down-daily.js?v=0.9.90"></script>
+  <script src="grid-zero.js?v=0.9.90"></script>
+  <script src="edge-navigation.js?v=0.9.90"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
