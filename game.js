@@ -690,13 +690,13 @@
     const saved=nextMode==='practice'||forceNew?null:savedGame(nextMode,n);
     const picker=$('randomScreen');if(picker.open){picker.close();picker.hidden=true;}
     const result=saved&&!saved.finishedAt?{value:saved}:await prepareDot(nextMode,n,levelId,date);
-    if(!result){showDifficultyScreen();return;}
+    if(!result){if($('home').hidden)showDifficultyScreen();return;}
     mode=nextMode;size=n;if(mode==='daily'||mode==='practice')dailyStartDay=date;if(mode==='free')saveDifficulty();
     explicitPause=false;backgroundSuspended=false;showPage('game');setGame(result.value);
   }
   async function newGame(requested=size) {
     if(mode!=='free'||globalThis.GridPrepare.busy())return;
-    if(game&&!game.finishedAt)suspendSilently();const n=core.SIZES.includes(requested)?requested:size,result=await prepareDot('free',n,levelId,today());if(!result){if(game?.paused&&!game.finishedAt)core.resume(game);return;}size=n;saveDifficulty();setGame(result.value);
+    if(game&&!game.finishedAt)suspendSilently();const n=core.SIZES.includes(requested)?requested:size,result=await prepareDot('free',n,levelId,today());if(!result){if(!$('gameScreen').hidden&&game?.paused&&!game.finishedAt)core.resume(game);return;}size=n;saveDifficulty();setGame(result.value);
   }
   function resize() {
     if ($('gameScreen').hidden || !game) return;

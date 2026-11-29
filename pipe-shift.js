@@ -315,7 +315,7 @@ function dailyMenu(){
  saveCurrent();hub.hidden=true;root.hidden=false;route('daily');
  const day=utcToday(),record=progress.daily?.[day];
  $('pipeDailyDay').textContent=day;
- $('pipeDailyDifficulty').textContent='Today’s puzzle';
+ const objective=day>=e.DAILY_V3_START?['any','all','all','any'][Math.floor((Date.parse(day+'T00:00:00Z')-Date.parse(e.DAILY_V3_START+'T00:00:00Z'))/86400000)%4]:day>=e.DAILY_V2_START?'all':'any';$('pipeDailyDifficulty').textContent=objective==='all'?'Use all pipes':'Use any pipes';
  $('pipeDailyPlay').textContent=record?.completed?'Practice today’s puzzle':progress.active[`daily:${day}`]?'Continue today’s puzzle':'Play today’s puzzle';
  $('pipeDailyNote').textContent=record?.completed?`Your first result: ${record.moves} moves${record.verified?' · verified':record.sync==='review'?' · under review':' · saved locally'}`:'';
  $('pipeDailyNote').hidden=!record?.completed;
@@ -735,10 +735,10 @@ function begin(p,kind,id,skipSave=false,confirmed=false){
  else startTicker();
  saveCurrent();
 }
-async function preparePipe(task,kind,id,seconds=0,skipSave=false,gridSize=0){
+async function preparePipe(task,kind,id,seconds=0,skipSave=false,gridSize=0,beforeBegin=null){
  if(globalThis.GridPrepare.busy())return;saveCurrent();timerStop();const picker=$('pipe-random');if(picker.open){picker.close();picker.hidden=true;}const stageSize=gridSize||(kind==='levels'?e.stageOf(id)?.size:kind==='daily'||kind==='practice'?7:currentSize);
  const result=await globalThis.GridPrepare.run({owner:'pipe',game:'Pipe Shift',size:stageSize||5,timed:seconds?'Restore the flow in '+Math.ceil(seconds/1000)+'s or less'+(e.moveLimitFor(id)?' · '+e.moveLimitFor(id)+' moves maximum':''):'',timedTitle:'This level is timed',task});
- if(!result){if(!root.hidden)menu();return;}begin(result.value,kind,id,skipSave,!!seconds);
+ if(!result){if(!root.hidden)menu();return;}if(beforeBegin)beforeBegin();begin(result.value,kind,id,skipSave,!!seconds);
 }
 function startLevel(n){
  if(!Number.isInteger(n)||n<1||n>MAX||!canStartLevel(n))return;
@@ -911,8 +911,7 @@ function timeout(reason='time'){
 }
 async function retry(){
  if(globalThis.GridPrepare.busy())return;const kind=mode,id=currentLevel,seed=puzzle.seed,limit=kind==='levels'?e.timerFor(id):0;
- if(kind==='levels'&&!progress.completed[id]){progress.firstAttemptFailed ||= {};progress.firstAttemptFailed[id]=true;save();}
- return preparePipe(()=>kind==='levels'?e.get(id):e.random(currentSize,seed),kind,id,limit,true);
+ return preparePipe(()=>kind==='levels'?e.get(id):e.random(currentSize,seed),kind,id,limit,true,0,()=>{if(kind==='levels'&&!progress.completed[id]){progress.firstAttemptFailed ||= {};progress.firstAttemptFailed[id]=true;save();}});
 }
 function victory(){const phrases=globalThis.GridClubWinMessages?.pipeShift||{};const names=phrases.general?.length?phrases.general:['Flow restored!','Nicely connected.','Let it flow!','Pipes in perfect order.'];
  const celebration=$('pipeStageCelebration'),result=$('pipeResult');
