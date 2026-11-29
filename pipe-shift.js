@@ -65,7 +65,7 @@ function read(){
      if(!next.challengeTuneV24){
        // Level 2 Stage 2 has a different, staggered board in v0.9.24:
        // discard only that old PB/unfinished board, not completed levels,
-       // credits, Free Play records or Daily Challenge results.
+       // credits, Just Play records or Daily Challenge results.
        delete next.best[7];delete next.active['level:7'];
        next.challengeTuneV24=true;
      }
@@ -78,7 +78,7 @@ function read(){
      next.randomGoal=next.randomGoal==='any'?'any':'all';
      next.randomBestByGoal={all:{...(next.randomBestByGoal?.all||{})},
        any:{...(next.randomBestByGoal?.any||{})}};
-     // Previous versions used numeric grid sizes as Free Play categories.
+     // Previous versions used numeric grid sizes as Just Play categories.
      // The new Advanced and Expert tiers are BOTH 7x7, so preserve the
      // old Expert records under Expert rather than merging unrelated bests.
      for(const goal of ['all','any']){
@@ -186,6 +186,7 @@ function saveCurrent(){if(!puzzle||!board||won)return;
    moveCapVersion:mode==='levels'?moveCapVersion:null,moveCapExempt:mode==='levels'&&legacyMoveCapExempt,
    timerBudgetMs:mode==='levels'?puzzle?.timerMs:null,failureReason,
    randomLayoutVersion:mode==='random'?(puzzle.randomLayoutVersion||1):null,
+   savedAt:Date.now(),
    hintsUsed,
    freeObjective:mode==='random'?puzzle.freeObjective:null,
    freeTier:mode==='random'?currentTier:null,
@@ -197,12 +198,13 @@ function route(name){
  $('pipeHintMenu').hidden=true;$('pipeHintStatus').hidden=true;
  $('pipeObjectiveHelp').hidden=true;$('pipeObjectiveInfo').setAttribute('aria-expanded','false');
  $('pipeBoard').classList.remove('pipeHintChoosing');section=name;
- for(const n of ['menu','random','stages','levels','game','stats','daily'])$('pipe-'+n).hidden=n!==name;
+ const picker=$('pipe-random');if(name!=='random'&&picker.open)picker.close();for(const n of ['menu','random','stages','levels','game','stats','daily'])$('pipe-'+n).hidden=n!==name&&!(n==='menu'&&name==='random');if(name==='random'&&!picker.open)picker.showModal();
  $('pipeResult').hidden=true;$('pipeTimeout').hidden=true;$('pipeTimeIntro').hidden=true;selected=null;cancelDrag();
 }
 function home(){cancelDrag();saveCurrent();route('menu');root.hidden=true;hub.hidden=false;}
+function lastRandom(){return Object.entries(progress.active).filter(([k,v])=>/^random:(beginner|apprentice|advanced|expert):(all|any)$/.test(k)&&v&&Number.isInteger(v.seed)).sort((a,b)=>(b[1].savedAt||0)-(a[1].savedAt||0))[0]?.[0]||null;}
 function menu(){saveCurrent();hub.hidden=true;root.hidden=false;route('menu');
- $('pipeMenuWallet').textContent=`◉ ${creditBalance()}`;
+ $('pipeMenuWallet').textContent=`◉ ${creditBalance()}`;$('pipeContinueLast').hidden=!lastRandom();
  const completed=Array.from({length:MAX},(_,i)=>i+1).filter(n=>!!progress.completed[n]).length;
  const remaining=MAX-completed;
  // Display the furthest unlocked, unfinished Level. This respects migrated
@@ -260,7 +262,7 @@ function randomMenu(){saveCurrent();hub.hidden=true;root.hidden=false;route('ran
    const text=btn.querySelector('.pipeChoiceCopy')||btn.querySelector('span:not(.pipeButtonIcon):not(.pipeChevron)');
    let subtitle=text?.querySelector('small');
    if(text&&!subtitle){subtitle=document.createElement('small');text.append(subtitle);}
-   const active=progress.active[`random:${tier}:${goal}`],best=goalBest(tier,goal);
+   const best=goalBest(tier,goal);
    // Preserve the short difficulty description while showing the goal's
    // saved best and whether there is an unfinished board.
    const description={
@@ -268,8 +270,7 @@ function randomMenu(){saveCurrent();hub.hidden=true;root.hidden=false;route('ran
      advanced:'Multi-row networks',expert:'Full-grid challenge'
    }[tier];
    subtitle.textContent=description+
-     (Number.isInteger(best)?` · Best ${best} moves`:'')+
-     (active?' · Continue available':'');
+     (Number.isInteger(best)?` · Best ${best} moves`:'');
  }
 }
 function chooseRandomGoal(goal){
@@ -710,7 +711,7 @@ function begin(p,kind,id,skipSave=false){
  $('pipeGameName').textContent=kind==='levels'?`Level ${p.stage}`:
    kind==='daily'||kind==='practice'?'Daily Challenge':currentTier.charAt(0).toUpperCase()+currentTier.slice(1);
  $('pipeDifficultyTag').textContent=kind==='levels'? `Stage ${id-e.stageOf(id).first+1}`:
-   kind==='daily'||kind==='practice'?(dailyPractice?'Practice':p.day):'Free Play';
+   kind==='daily'||kind==='practice'?(dailyPractice?'Practice':p.day):'Just Play';
  const showObjective=kind==='random'||kind==='levels'||kind==='daily'||kind==='practice';
  $('pipeObjectiveTag').hidden=!showObjective;
  $('pipeObjectiveHelp').hidden=true;
@@ -932,7 +933,7 @@ function victory(){const phrases=globalThis.GridClubWinMessages?.pipeShift||{};c
  globalThis.GridClubVault?.show('pipeVaultReward',{earned,balance:creditBalance(),
    detail:creditReward?.stage?`Includes +${creditReward.stage} level bonus`:''});
  $('pipeResultTitle').textContent=names[(moves+(currentLevel||0))%names.length];
- if(mode==='random'){$('pipeResultMessage').textContent=`${moves} moves`;$('pipeResultNext').hidden=false;$('pipeResultNext').textContent='Next puzzle →';$('pipeResultLevels').textContent='Back to Free Play';}
+ if(mode==='random'){$('pipeResultMessage').textContent=`${moves} moves`;$('pipeResultNext').hidden=false;$('pipeResultNext').textContent='Next puzzle →';$('pipeResultLevels').textContent='Back to Just Play';}
  else if(mode==='daily'||mode==='practice'){$('pipeResultMessage').textContent=`${moves} moves · ${dailyDay}${dailyPractice?' · practice':''}`;$('pipeResultNext').hidden=true;$('pipeResultLevels').textContent='Daily leaderboard';}
  else{
    const s=e.stageOf(currentLevel),last=currentLevel===MAX;
@@ -962,14 +963,14 @@ function victory(){const phrases=globalThis.GridClubWinMessages?.pipeShift||{};c
 }
 function back(){if(section==='game'){if(mode==='daily'||mode==='practice')dailyMenu();else mode==='random'?randomMenu():stageMenu(stage);}
  else if(section==='levels')stages();else if(['random','stages','stats','daily'].includes(section))menu();else home();}
-$('pipeShiftEntry').onclick=menu;$('pipeHomeBack').onclick=home;$('pipeRandomEntry').onclick=randomMenu;
+$('pipeShiftEntry').onclick=menu;$('pipeHomeBack').onclick=home;$('pipeRandomEntry').onclick=randomMenu;$('pipeContinueLast').onclick=()=>{const k=lastRandom();if(!k)return;const [,tier,goal]=k.split(':');progress.randomGoal=goal;save();startRandom(tier);};$('pipeBoardEntry').onclick=()=>{dailyMenu();$('pipeDailyEntries').scrollIntoView?.({block:'center'});};$('pipe-random').addEventListener('cancel',e=>{e.preventDefault();menu();});
 $('pipeLevelsEntry').onclick=stages;$('pipeDailyEntry').onclick=dailyMenu;$('pipeStatsEntry').onclick=statsMenu;$('pipeStatsBack').onclick=menu;$('pipeRandomBack').onclick=menu;$('pipeStagesBack').onclick=menu;
 $('pipeLevelsBack').onclick=stages;$('pipeGameBack').onclick=back;$('pipeDailyBack').onclick=menu;
 $('pipeDailyPlay').onclick=()=>startDaily();$('pipeDailyRefresh').onclick=()=>void refreshDailyLeaderboard();
 $('pipeDailyNextWin').onclick=()=>globalThis.GridClubDailyJourney?.visitNext('pipeShift');
 $('pipeGoalAll').onclick=()=>chooseRandomGoal('all');
 $('pipeGoalAny').onclick=()=>chooseRandomGoal('any');
-$('pipeRandomChoices').addEventListener('click',ev=>{const b=ev.target.closest('[data-pipe-tier]');if(b)startRandom(b.dataset.pipeTier);});
+$('pipeRandomChoices').addEventListener('click',ev=>{const b=ev.target.closest('[data-pipe-tier]');if(b){const tier=b.dataset.pipeTier,goal=progress.randomGoal==='any'?'any':'all',active=progress.active[`random:${tier}:${goal}`];if(active&&!confirm('Replace your unfinished puzzle for this difficulty and objective?'))return;startRandom(tier,true);}});
 $('pipeResultNext').onclick=()=>mode==='random'?startRandom(currentTier,true):startLevel(currentLevel+1);
 $('pipeResultLevels').onclick=()=>mode==='random'?randomMenu():mode==='daily'||mode==='practice'?dailyMenu():stages();
 $('pipeTrialStart').onclick=()=>{if(!trialPending||section!=='game')return;trialPending=false;$('pipeTimeIntro').hidden=true;startTicker();saveCurrent();};

@@ -259,7 +259,7 @@
   }
   function updateHome() {
     const solved=dailySolved();
-    $('dailyStartText').textContent = '11×11 · '+(solved?'View today’s result':
+    $('dailyStartText').textContent = (solved?'View today’s result':
       savedGame('daily',11) ? 'Continue today’s puzzle' : 'Play today’s puzzle');
     $('dotMenuWallet').textContent=`◉ ${walletBalance()}`;
     $('freeStartText').textContent = 'Dot Trails';
@@ -358,8 +358,8 @@
   }
   function showPage(page) {
     $('home').hidden = page !== 'home';
-    $('difficultyScreen').hidden = page !== 'choose';
-    $('randomScreen').hidden = page !== 'random';
+    $('difficultyScreen').hidden = page !== 'choose' && page !== 'random';
+    const picker=$('randomScreen');if(page!=='random'&&picker.open)picker.close();picker.hidden=page!=='random';if(page==='random'&&!picker.open)picker.showModal();
     $('gameScreen').hidden = page !== 'game';
     $('statsScreen').hidden = page !== 'stats';
     $('dotDailyScreen').hidden = page !== 'daily';
@@ -373,13 +373,15 @@
     }
     syncPauseLayer();
   }
+  function lastFreeSize(){const preferred=loadDifficulty(),sizes=[preferred,...core.SIZES.filter(n=>n!==preferred)];return sizes.find(n=>{const g=savedGame('free',n);return g&&!g.finishedAt;})||null;}
   function updateDifficultyMenu() {
+    const last=lastFreeSize();$('dotContinueLast').hidden=!last;$('dotContinueLast').textContent='Continue last game ›';
     document.querySelectorAll('[data-size]').forEach(button => {
       const n = Number(button.dataset.size);
       const saved = savedGame('free',n);
       const unfinished = !!(saved && !saved.finishedAt &&
         (Object.keys(saved.paths).length > 0 || core.elapsed(saved) > 3000));
-      button.querySelector('.levelAction').textContent = unfinished ? 'Continue →' : 'Start →';
+      button.querySelector('.levelAction').textContent = 'Start ›';
     });
   }
   function showRandomScreen(){
@@ -690,7 +692,7 @@
     $('dotDailyCompleteLayer').hidden=true;
     $('dailyStart').focus({preventScroll:true});
   }
-  function start(nextMode, chosenSize) {
+  function start(nextMode, chosenSize, forceNew=false) {
     // Completion opens choices rather than taking the player to Stats.
     if(nextMode==='daily' && dailySolved()) {showDailyScreen();return;}
     if (!$('gameScreen').hidden && !game?.finishedAt) suspendSilently();
@@ -700,7 +702,7 @@
     if (mode === 'free') saveDifficulty();
     explicitPause = false; backgroundSuspended = false;
     showPage('game');
-    const saved = mode==='practice'?null:savedGame(mode,size);
+    const saved = mode==='practice'||forceNew?null:savedGame(mode,size);
     // Practice always starts the same dated puzzle afresh, without touching ranked progress.
     const selected = saved && !saved.finishedAt ? saved : freshGame();
     setGame(selected);
@@ -1080,7 +1082,7 @@
     promptSeen[key+':'+kind]=true;
     writeJSON(PROMPTS_KEY,promptSeen);
     el.dataset.kind=kind;el.hidden=false;
-    $('playPromptMessage').textContent=kind==='5'?'Fancy a change? Try Free Play instead.':'You can use a hint, you know.';
+    $('playPromptMessage').textContent=kind==='5'?'Fancy a change? Try Just Play instead.':'You can use a hint, you know.';
     $('playPromptAction').hidden=kind!=='5';
   }
   function hidePlayPrompt(){ $('playPrompt').hidden=true;$('playPrompt').dataset.kind=''; }
@@ -1321,7 +1323,7 @@
   $('dotDailyCompleteClose').onclick=dismissDailyCompleteDialog;
   $('dotDailyNextWin').onclick=()=>globalThis.GridClubDailyJourney?.visitNext('dotTrails');
   $('levelsStart').onclick=()=>showLevelBrowser();
-  $('randomStart').onclick=showRandomScreen;
+  $('randomStart').onclick=showRandomScreen;$('dotContinueLast').onclick=()=>{const n=lastFreeSize();if(n)start('free',n);};$('dotBoardEntry').onclick=()=>{showDailyScreen();$('dotDailyEntries').scrollIntoView?.({block:'center'});};$('randomScreen').addEventListener('cancel',e=>{e.preventDefault();showDifficultyScreen();});
   $('randomBack').onclick=showDifficultyScreen;
   $('levelsBack').onclick=()=>selectedStage===null?showDifficultyScreen():showLevelBrowser();
   $('stageBack').onclick=()=>showLevelBrowser();
@@ -1405,7 +1407,7 @@
   $('winEasier').onclick=()=>{ if(mode==='free' && size>5) start('free',size-2); };
   $('winHarder').onclick=()=>{ if(mode==='free' && size<11) start('free',size+2); };
   $('returnWinHome').onclick=returnHome;
-  document.querySelectorAll('[data-size]').forEach(button=>button.onclick=()=>start('free',Number(button.dataset.size)));
+  document.querySelectorAll('[data-size]').forEach(button=>button.onclick=()=>{const n=Number(button.dataset.size),saved=savedGame('free',n);if(saved&&!saved.finishedAt&&(Object.keys(saved.paths).length||core.elapsed(saved)>3000)&&!confirm('Replace your unfinished '+labels[n]+' puzzle?'))return;start('free',n,true);});
   $('share').onclick=async()=>{
     const text=`🧩 Grid Club · Dot Trails\n${mode==='daily'?`Daily challenge ${today()}`:mode==='level'?`Level ${game.level.stage} puzzle ${game.level.step}`:`${label()} (${size}×${size})`} solved in ${game.moves} moves and ${fmtSeconds(core.elapsed(game))}${game.hints?' · Assisted':''}.`;
     try {if(navigator.share)await navigator.share({text});else if(navigator.clipboard){await navigator.clipboard.writeText(text);alert('Result copied!');}else prompt('Copy your result:',text);}catch(_){}

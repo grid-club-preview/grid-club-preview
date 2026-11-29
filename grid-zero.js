@@ -1,4 +1,4 @@
-/* Zero Down: ranked Free Play and local personal statistics. */
+/* Zero Down: ranked Just Play and local personal statistics. */
 (function(){
 'use strict';
 const E=globalThis.GridZeroEngine,$=id=>document.getElementById(id),root=$('gridZeroScreen'),home=$('home');
@@ -14,11 +14,11 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify({version:6,difficult
 function rankedReady(){return !!globalThis.GridRanked?.configured&&globalThis.navigator?.onLine!==false;}
 function stat(d){return stats[d]||(stats[d]={started:0,completed:0,clean:0,totalMs:0,totalRestarts:0,bestMs:null});}
 function invalidateRank(){if(rank&&!rank.finished){rank=null;rankText='Personal practice · interrupted game';}}
-function cancelStart(){startSerial++;starting=false;$('gzStart').disabled=false;$('gzStart').textContent='Play now ›';$('gzNew').disabled=false;$('gzResultNext').disabled=false;}
+function cancelStart(){startSerial++;starting=false;$('gzStart').disabled=false;$('gzStart').textContent='Start new game ›';$('gzNew').disabled=false;$('gzResultNext').disabled=false;}
 function clock(){ $('gzTime').textContent=fmt(time()); }
 function stop(){if(started!==null){elapsed=time();started=null;}if(timer!==null){clearInterval(timer);timer=null;}clock();}
 function run(){if(started!==null||screen!=='play'||root.hidden||document.hidden||E.status(state)==='won')return;started=now();timer=setInterval(()=>{clock();},250);}
-function route(which){if(screen==='daily'&&which!=='daily')globalThis.GridZeroDaily?.hide();if(screen==='campaign'&&which!=='campaign')globalThis.GridZeroCampaign?.hide();if(which!=='campaign'&&which!=='daily'){$('gzHeaderEyebrow').textContent='GRID CLUB · PUZZLE DECK';$('gzHeaderTitle').textContent='Zero Down';}screen=which;$('gzDaily').hidden=which!=='daily';$('gzCampaign').hidden=which!=='campaign';$('gzMenu').hidden=which!=='menu';$('gzPlay').hidden=which!=='play';$('gzLeaderboard').hidden=which!=='board';$('gzStatsPanel').hidden=which!=='stats';}
+function route(which){if(which!=='menu'&&$('gzDifficultyPicker').open)$('gzDifficultyPicker').close();if(screen==='daily'&&which!=='daily')globalThis.GridZeroDaily?.hide();if(screen==='campaign'&&which!=='campaign')globalThis.GridZeroCampaign?.hide();if(which!=='campaign'&&which!=='daily'){$('gzHeaderEyebrow').textContent='GRID CLUB · PUZZLE DECK';$('gzHeaderTitle').textContent='Zero Down';}screen=which;$('gzDaily').hidden=which!=='daily';$('gzCampaign').hidden=which!=='campaign';$('gzMenu').hidden=which!=='menu';$('gzPlay').hidden=which!=='play';$('gzLeaderboard').hidden=which!=='board';$('gzStatsPanel').hidden=which!=='stats';}
 function restore(){const x=read();if(!x||![1,2,3,4,5,6].includes(x.version))return;
  if(x.version===1){best=Object.fromEntries(Object.entries(x.best||{}).map(([k,v])=>['legacy:'+k,v]));difficulty='beginner';}
  else{best=x.best&&typeof x.best==='object'?x.best:{};if(x.version>=2&&x.version<=5)best=Object.fromEntries(Object.entries(best).map(([k,v])=>[['beginner','apprentice','advanced','medium','hard','expert','fiendish'].includes(k)?'v'+x.version+':'+k:k,v]));const mode=currentMode(x.difficulty);difficulty=modes.includes(mode)?mode:'beginner';}
@@ -29,7 +29,7 @@ function restore(){const x=read();if(!x||![1,2,3,4,5,6].includes(x.version))retu
  if(!Number.isInteger(x.seed)||x.version===1||x.puzzleVersion===1)return;
  let p;try{const v=x.puzzleVersion||x.version,oldMode=x.puzzleDifficulty||x.difficulty||'beginner';p=v===2?E.version2(x.seed,oldMode):v===3?E.version3(x.seed,oldMode):v===4?E.version4(x.seed,currentMode(oldMode)):v===5?E.version5(x.seed,currentMode(oldMode)):E.generate(x.seed,currentMode(oldMode));}catch(_){return;}
  if(!E.valid(p,x.state))return;puzzle=p;state=x.state;elapsed=Math.max(0,Number(x.elapsed)||0);restarts=Math.max(0,Math.floor(Number(x.restarts)||0));selected=Math.max(0,state.tray.findIndex(v=>v!==null));furthest=Math.max(state.cursor,Math.min(p.numbers.length,Number(x.furthest)||0));unlockMessage=typeof x.unlockMessage==='string'?x.unlockMessage:'';}
-function menu(){$('gzWallet').textContent='◉ '+(globalThis.GridClubCredits?.balance?.()||0);cancelStart();boardSerial++;invalidateRank();stop();save();route('menu');for(const [i,n] of modes.entries()){const b=$('gzChoice'+label(n));b.disabled=i>unlocked;b.setAttribute('aria-pressed',String(n===difficulty));b.textContent=n===difficulty?label(n):label(n);if(i>unlocked){const note=document.createElement('small');note.textContent='Complete '+label(modes[i-1])+' to unlock';b.append(note);}}$('gzContinue').hidden=!puzzle||E.status(state)==='won';$('gzContinue').textContent='Continue last puzzle ›';}
+function menu(){$('gzWallet').textContent='◉ '+(globalThis.GridClubCredits?.balance?.()||0);cancelStart();boardSerial++;invalidateRank();stop();save();route('menu');for(const [i,n] of modes.entries()){const b=$('gzChoice'+label(n));b.disabled=i>unlocked;b.setAttribute('aria-pressed',String(n===difficulty));b.textContent=n===difficulty?label(n):label(n);if(i>unlocked){const note=document.createElement('small');note.textContent='Complete '+label(modes[i-1])+' to unlock';b.append(note);}}$('gzContinue').hidden=!puzzle||E.status(state)==='won';$('gzContinue').textContent='Continue last game ›';}
 function open(){home.hidden=true;root.hidden=false;menu();}
 async function begin(mode=difficulty){
  mode=currentMode(mode);if(starting||!modes.includes(mode)||modes.indexOf(mode)>unlocked)return;
@@ -54,8 +54,8 @@ function complete(){
 }
 function resume(){if(!puzzle)return;cancelStart();rankText='Personal practice · resumed game';route('play');render();run();save();}
 function restart(){if(!puzzle||starting)return;if(E.status(state)==='playing'&&state.moves&&!confirm('Restart this puzzle? Your stopwatch will keep its elapsed time.'))return;stop();if(rank?.finished){rank=null;rankText='Personal practice · replayed puzzle';}if(rank)rank.events.push({type:'restart',at:Math.round(elapsed)});state=E.fresh(puzzle);unlockMessage='';selected=0;restarts++;render();run();save();}
-function choose(n){if(starting||!modes.includes(n)||modes.indexOf(n)>unlocked||n===difficulty)return;difficulty=n;menu();}
-function back(){if(screen==='daily'){if(globalThis.GridZeroDaily?.back())return;menu();return;}if(screen==='campaign'){if(globalThis.GridZeroCampaign?.back())return;menu();return;}if($('gzFiendishIntro').open){$('gzFiendishIntro').close();return;}if($('gzIntro').open){$('gzIntro').close();return;}if(screen!=='menu'){menu();return;}cancelStart();stop();save();root.hidden=true;home.hidden=false;}
+function choose(n){if(starting||!modes.includes(n)||modes.indexOf(n)>unlocked)return;difficulty=n;$('gzDifficultyPicker').close();requestStart();}
+function back(){if($('gzDifficultyPicker').open){$('gzDifficultyPicker').close();return;}if(screen==='daily'){if(globalThis.GridZeroDaily?.back())return;menu();return;}if(screen==='campaign'){if(globalThis.GridZeroCampaign?.back())return;menu();return;}if($('gzFiendishIntro').open){$('gzFiendishIntro').close();return;}if($('gzIntro').open){$('gzIntro').close();return;}if(screen!=='menu'){menu();return;}cancelStart();stop();save();root.hidden=true;home.hidden=false;}
 function tile(value,index,kind){const el=document.createElement('button');el.type='button';el.className=kind;el.textContent=value===null?'·':String(value);el.dataset.index=String(index);return el;}
 function render(){
  if(!puzzle||!state)return;const status=E.status(state),won=status==='won',stuck=status==='stuck',locked=state.cells.filter(n=>n===0).length;
@@ -73,7 +73,7 @@ function requestStart(){if(starting)return;if(difficulty==='fiendish'&&!fiendish
 $('gzFiendishStart').onclick=()=>{fiendishSeen=true;$('gzFiendishIntro').close();begin('fiendish');};
 $('gzIntro').addEventListener('close',()=>{pendingMode=null;});
 $('gzIntroStart').onclick=()=>{const mode=pendingMode||difficulty;introSeen=true;try{localStorage.setItem(INTRO_KEY,'1');}catch(_){}$('gzIntro').close();begin(mode);};
-$('gzEntry').onclick=open;$('gzBack').onclick=back;$('gzStart').onclick=requestStart;$('gzContinue').onclick=resume;$('gzRestart').onclick=restart;$('gzNew').onclick=()=>begin(puzzle?.difficulty||difficulty);$('gzResultNext').onclick=()=>begin(puzzle?.difficulty||difficulty);$('gzResultRestart').onclick=restart;$('gzResultMenu').onclick=menu;for(const n of modes)$('gzChoice'+label(n)).onclick=()=>choose(n);
+$('gzEntry').onclick=open;$('gzBack').onclick=back;$('gzStart').onclick=()=>{if(!starting)$('gzDifficultyPicker').showModal();};$('gzDifficultyClose').onclick=()=>$('gzDifficultyPicker').close();$('gzContinue').onclick=resume;$('gzRestart').onclick=restart;$('gzNew').onclick=()=>begin(puzzle?.difficulty||difficulty);$('gzResultNext').onclick=()=>begin(puzzle?.difficulty||difficulty);$('gzResultRestart').onclick=restart;$('gzResultMenu').onclick=menu;for(const n of modes)$('gzChoice'+label(n)).onclick=()=>choose(n);
 document.addEventListener('visibilitychange',()=>{if(root.hidden||screen!=='play')return;if(document.hidden){invalidateRank();stop();save();}else run();});window.addEventListener('pagehide',()=>{if(!root.hidden&&screen==='play'){invalidateRank();stop();save();}});
 let boardMode='beginner',period='all';
 function openBoard(mode=difficulty){cancelStart();invalidateRank();stop();save();boardMode=modes.includes(currentMode(mode))?currentMode(mode):'beginner';$('gzBoardMode').value=boardMode;route('board');loadBoard();}
