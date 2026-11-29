@@ -2,7 +2,7 @@
 (function(root,doc){'use strict';
 const $=id=>doc.getElementById(id),dialog=$('gcPrepare'),title=$('gcPrepareTitle'),detail=$('gcPrepareDetail'),status=$('gcPrepareStatus'),play=$('gcPreparePlay'),retry=$('gcPrepareRetry'),back=$('gcPrepareBack'),spinner=$('gcPrepareSpinner'),clock=$('gcPrepareTimer');
 let current=null;
-function paint(){return new Promise(resolve=>{let done=false;const finish=()=>{if(!done){done=true;resolve();}};if(typeof root.requestAnimationFrame==='function')root.requestAnimationFrame(()=>root.requestAnimationFrame(finish));setTimeout(finish,100);});}
+function paint(){return new Promise(resolve=>{let done=false;const finish=()=>{if(!done){done=true;resolve();}};if(!doc.hidden&&typeof root.requestAnimationFrame==='function')root.requestAnimationFrame(()=>root.requestAnimationFrame(finish));else setTimeout(finish,0);setTimeout(finish,250);});}
 function finish(job,result){if(current!==job)return;current=null;if(dialog.open)dialog.close();job.resolve(result);}
 function waiting(job,timed=false){title.textContent=timed?(job.options.timedTitle||'This game is timed'):'Preparing game…';detail.textContent=timed?job.options.timed:'';detail.hidden=!timed;status.textContent=timed?'Preparing game…':'';status.hidden=!timed;play.hidden=!timed;play.disabled=true;retry.hidden=true;back.hidden=true;spinner.hidden=timed;clock.hidden=!timed;dialog.dataset.state='loading';}
 function failed(job,error){if(current!==job)return;job.running=false;job.launching=false;dialog.dataset.state='error';title.textContent='Unable to prepare game';detail.hidden=true;status.hidden=false;status.textContent='Please try again.';spinner.hidden=true;clock.hidden=true;play.hidden=true;retry.hidden=false;back.hidden=false;console.warn('Game preparation failed:',error);}
