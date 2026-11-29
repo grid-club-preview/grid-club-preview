@@ -2,6 +2,17 @@
 (function(root){
  'use strict';
  const order=['dotTrails','pipeShift','wordRescue','zeroDown'];
+ const names={dotTrails:'Dot Trails',pipeShift:'Pipe Shift',wordRescue:'Word Rescue',zeroDown:'Zero Down'};
+ function label(next){return next&&names[next]?'Next Daily Challenge • '+names[next]+' ›':'';}
+ function update(from,complete,nextId,doneId,menuId){
+   const next=complete?nextGame(from):null;
+   const button=document.getElementById(nextId),finished=document.getElementById(doneId),menu=document.getElementById(menuId);
+   if(button){button.hidden=!next;if(next)button.textContent=label(next);}
+   if(finished){finished.hidden=!complete||!!next;finished.textContent='All Daily Challenges complete ✔️';}
+   if(menu)menu.hidden=!complete;
+   return next;
+ }
+ function home(from){const apps={dotTrails:root.GridDotTrailsApp,pipeShift:root.PipeShiftApp,wordRescue:root.WordRescueApp,zeroDown:root.GridZeroApp};apps[from]?.home?.();}
  const date=()=>new Date().toISOString().slice(0,10);
  function read(key){try{return JSON.parse(localStorage.getItem(key)||'null')||{};}catch(_){return {};}}
  function status(){
@@ -39,5 +50,5 @@
    }
    return true;
  }
- root.GridClubDailyJourney=Object.freeze({status,nextGame,remaining,remainingLabel,summary,visitNext});
+ root.GridClubDailyJourney=Object.freeze({status,nextGame,remaining,remainingLabel,summary,visitNext,label,update,home});
 })(globalThis);
