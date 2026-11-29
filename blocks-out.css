@@ -47,3 +47,10 @@
 #blocksOutScreen .boShape.boHintPiece .boShapeCell{border-color:#f2cb7c;box-shadow:inset 0 0 0 2px #f2cb7c}
 @keyframes boHintPulse{50%{filter:drop-shadow(0 0 9px #f2cb7c)}}
 @media(prefers-reduced-motion:reduce){#blocksOutScreen .boShape.boHintPiece{animation:none}}
+
+#blocksOutScreen .boMotorTurn{position:absolute;transform:translate(20%,-105%);font-size:clamp(15px,4vw,22px);color:#f2cb7c;z-index:3;pointer-events:none}
+#blocksOutScreen .boMotorArea{position:absolute;border:3px dashed #f2cb7c;border-radius:5px;background:#f2cb7c12;pointer-events:none;z-index:7;animation:boClearance 1s ease-in-out 2}
+#blocksOutScreen .boMotorBlocked{border-color:#f0a08f;background:#f0a08f20}
+#blocksOutScreen #boRecover{margin:0 0 8px;color:#f2cb7c;border-color:#a68c60}
+@keyframes boClearance{50%{opacity:.4}}
+@media(prefers-reduced-motion:reduce){#blocksOutScreen .boMotorArea{animation:none}}
