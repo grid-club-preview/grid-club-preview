@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="home-roadmap.css?v=0.9.26">
   <link rel="stylesheet" href="word-rescue.css?v=0.9.74">
   <link rel="stylesheet" href="grid-zero.css?v=0.9.92">
-  <link rel="stylesheet" href="blocks-out.css?v=0.9.100">
+  <link rel="stylesheet" href="blocks-out.css?v=0.9.102">
   <style>
     :root { color-scheme: dark; --bg:#0e1424; --surface:#1a243a; --tile:#253147; --muted:#9daabe; --mint:#7be3d4; --purple:#a178ff; }
     * { box-sizing: border-box; }
@@ -426,12 +426,12 @@
         <p id="backendCheckMessage" role="status" aria-live="polite">Checking configuration…</p>
         <button id="testBackend" type="button">Test connection</button>
       </details>
-      <footer class="homeVersion" id="homeVersion">Griddi · v0.9.101 beta</footer>
+      <footer class="homeVersion" id="homeVersion">Griddi · v0.9.102 beta</footer>
     </section>
     <section id="blocksOutScreen" hidden>
 <div class="wrHeader"><button class="back" id="boBack" type="button" aria-label="Back">‹</button><div class="wrHeading"><div class="eyebrow">GRIDDI · PUZZLE DECK</div><h2>Blocks Out</h2></div><span class="clubWalletBadge" id="boWallet" aria-label="Club Credits balance">◉ 0</span></div>
 <div id="boMenu"><p class="boPrototype">Prototype in development</p><div class="gzCard"><h3>Just Play</h3><p class="boMenuCopy">Clear the board. Find a way out.</p><button id="boContinue" class="gzSecondary" type="button" hidden>Continue last game ›</button><button id="boStart" class="gzPrimary" type="button">Start new game ›</button></div>
-<details class="gzCard gzRules" open><summary>How to play</summary><div class="gzRulesCopy"><p>Slide mint blocks through any exit they fit. Arrows restrict movement. Grey blocks cannot exit until activated, or are permanent obstacles.</p><p>Bring a key next to a lock, or heat next to ice. Join magnets along their matching arrow edges. Resolve special pieces and remove all mint blocks to win.</p><p>Change direction without lifting your finger. Each straight slide counts as one move. Undo adds one move.</p></div></details><p class="gzFine">Just Play only. No Club Credits or global rankings yet.</p></div>
+<details class="gzCard gzRules" open><summary>How to play</summary><div class="gzRulesCopy"><p>Slide mint blocks through any exit they fit. Arrows restrict movement. Grey blocks cannot exit until activated, or are permanent obstacles.</p><p>Bring a key next to a lock, or heat next to ice. Join magnets at their matching arrow tips. Resolve special pieces and remove all mint blocks to win.</p><p>Change direction without lifting your finger. Each straight slide counts as one move. Undo adds one move.</p></div></details><p class="gzFine">Just Play only. No Club Credits or global rankings yet.</p></div>
 <dialog id="boPicker" class="gcDifficultyDialog" aria-labelledby="boPickerTitle"><div class="gcDialogHeader"><h3 id="boPickerTitle">Choose difficulty</h3><button id="boPickerClose" type="button" aria-label="Close">×</button></div><button class="gzPrimary" data-mode="beginner" type="button">Beginner ›</button><button class="gzPrimary" data-mode="easy" type="button">Easy ›</button><button class="gzPrimary" data-mode="medium" type="button">Medium ›</button></dialog>
 <div id="boPlay" hidden><p id="boDifficulty" class="boDifficulty"></p><div class="gzStats"><div class="gzStat"><small>Blocks out</small><strong id="boOut">0/3</strong></div><div class="gzStat"><small>Moves</small><strong id="boMoves">0</strong></div><div class="gzStat"><small>Time</small><strong id="boTime">00:00</strong></div></div>
 <div class="boBoardWrap"><div id="boBoard" class="boBoard" aria-label="Blocks Out puzzle"></div><div id="boResult" class="boResult" hidden><div class="boResultInner"><h3>All blocks out!</h3><p id="boResultText"></p><button id="boResultNext" class="gzPrimary" type="button">New puzzle ›</button><button id="boResultMenu" class="gzSecondary" type="button">‹ Menu</button></div></div></div><p id="boMessage" class="boMessage" role="status" aria-live="polite"></p>
@@ -984,7 +984,7 @@
       </div>
       
       <div class="adSlot" id="adSlot" aria-hidden="true" hidden></div>
-      <footer>Griddi · v0.9.101 beta</footer>
+      <footer>Griddi · v0.9.102 beta</footer>
     </section>
   </main>
   <div class="pauseLayer" id="dotDailyCompleteLayer" hidden role="dialog" aria-modal="true" aria-labelledby="dotDailyCompleteTitle">
@@ -1033,9 +1033,9 @@
   <script src="zero-down-daily-rules.js?v=0.9.88"></script>
   <script src="zero-down-daily.js?v=0.9.92"></script>
   <script src="grid-zero.js?v=0.9.97"></script>
-  <script src="blocks-out-engine.js?v=0.9.101"></script>
-  <script src="blocks-out.js?v=0.9.101"></script>
-  <script src="edge-navigation.js?v=0.9.101"></script>
+  <script src="blocks-out-engine.js?v=0.9.102"></script>
+  <script src="blocks-out.js?v=0.9.102"></script>
+  <script src="edge-navigation.js?v=0.9.102"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
       addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));

@@ -40,3 +40,10 @@
 #blocksOutScreen .boActivated{animation:boPulse .45s ease-out}
 @keyframes boPulse{50%{box-shadow:0 0 14px #83dfd0}}
 @media(prefers-reduced-motion:reduce){#blocksOutScreen .boActivated{animation:none}}
+
+/* Graphical hints: correct piece only, destination and directional arrow. */
+#blocksOutScreen .boHintOverlay{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:8}
+#blocksOutScreen .boShape.boHintPiece{z-index:4;filter:drop-shadow(0 0 4px #f2cb7c);animation:boHintPulse 1s ease-in-out 2}
+#blocksOutScreen .boShape.boHintPiece .boShapeCell{border-color:#f2cb7c;box-shadow:inset 0 0 0 2px #f2cb7c}
+@keyframes boHintPulse{50%{filter:drop-shadow(0 0 9px #f2cb7c)}}
+@media(prefers-reduced-motion:reduce){#blocksOutScreen .boShape.boHintPiece{animation:none}}

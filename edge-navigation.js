@@ -4,7 +4,10 @@
 const $=id=>doc.getElementById(id);
 const visible=id=>{const el=$(id);return !!el&&!el.hidden;};
 const current=()=>{
- if(doc.getElementById('gcPrepare')?.open)return null;
+ if(doc.querySelector('dialog[open]'))return null;
+ // Gameplay is deliberately excluded: the explicit Back button remains available.
+ const playing=[['blocksOutScreen','boPlay'],['gridZeroScreen','gzPlay'],['gridZeroScreen','gzCampaign','gzcPlay'],['gridZeroScreen','gzDaily','gzdPlay'],['wordRescueScreen','wrPlay'],['pipeShiftScreen','pipe-game'],['gameScreen']];
+ if(playing.some(ids=>ids.every(visible)))return null;
  if(visible('home'))return null;
  if(visible('blocksOutScreen'))return [visible('boPlay')?'blocks-out-play':'blocks-out-menu',root.BlocksOutApp?.back];
  if(visible('gridZeroScreen'))return [visible('gzPlay')?'grid-zero-play':'grid-zero-menu',root.GridZeroApp?.back];
@@ -25,22 +28,22 @@ const current=()=>{
 let touch=null,pointer=null;
 function start(target,x,y,id){
  const route=current();
- if(!route||typeof route[1]!=='function'||x>90||x<0)return null;
+ if(!route||typeof route[1]!=='function'||x>20||x<0)return null;
  if(target?.closest?.('input,select,textarea,.controls,.pipeControls,#pipeExtraTime,#wrDock,#wrResult,#wrRules,#gzBoard,#gzTray,#boBoard,.boBoardWrap'))return null;
- if(target?.closest?.('#board,.boardWrap,#pipeBoard,.pipeBoardHolder')&&x>28)return null;
+ if(target?.closest?.('#board,.boardWrap,#pipeBoard,.pipeBoardHolder,button,[role=button],a,dialog'))return null;
  return {id,x,y,route:route[0]};
 }
 function move(g,x,y,ev){
  if(!g)return null;
  const dx=x-g.x,dy=y-g.y;
- if((Math.abs(dy)>45&&Math.abs(dy)>Math.abs(dx))||dx< -30)return null;
+ if((Math.abs(dy)>30&&Math.abs(dy)>Math.abs(dx)*.45)||dx< -30)return null;
  if(dx>22&&dx>Math.abs(dy)*1.5&&ev.cancelable)ev.preventDefault();
  return g;
 }
 function finish(g,x,y,ev){
  if(!g)return;
  const dx=x-g.x,dy=y-g.y,route=current();
- if(!route||route[0]!==g.route||dx<75||Math.abs(dy)>=65||dx<=Math.abs(dy)*1.5)return;
+ if(!route||route[0]!==g.route||dx<95||Math.abs(dy)>=40||dx<=Math.abs(dy)*2.2)return;
  // A single physical swipe may produce both Touch and Pointer events.
  // Clear both recognisers before navigation, so we never go back twice.
  touch=pointer=null;
