@@ -122,7 +122,7 @@ function save(){
 function activeKey(){return mode==='random'?`random:${currentTier}:${puzzle?.freeObjective||'any'}`:mode==='daily'?`daily:${dailyDay}`:mode==='practice'?`practice:${dailyDay}`:`level:${currentLevel}`;}
 function clockSync(){if(lastTick===null||won||expired)return;const now=performance.now();if(document.hidden){lastTick=null;return;}elapsed+=Math.max(0,now-lastTick);lastTick=now;}
 function timerStop(){if(timer!==null){clearInterval(timer);timer=null;}lastTick=null;}
-function startTicker(){if(trialPending||hintPreviewActive||dailyStartPending)return;timerStop();lastTick=performance.now();timer=setInterval(()=>{
+function startTicker(){if(trialPending||hintPreviewActive||dailyStartPending||document.hidden)return;timerStop();lastTick=performance.now();timer=setInterval(()=>{
    if(section!=='game'||won||expired||document.hidden)return;
    clockSync();updateClock();if(timeBudget()&&elapsed>=timeBudget())timeout();
  },100);}
@@ -349,7 +349,7 @@ async function syncDailyStart(){
  render();
  dailyLoading=(async()=>{
    try{
-     const r=await GridRanked.call('pipe_start',{day});
+     const prepared=await globalThis.GridPrepare.run({owner:'pipe',game:'Pipe Shift',size:currentSize,task:()=>{let timeout;return Promise.race([GridRanked.call('pipe_start',{day}),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Connection timeout')),10000);})]).catch(()=>null).finally(()=>clearTimeout(timeout));}});const r=prepared?.value;if(!r)throw Error('Ranked connection unavailable');
      if(day!==utcToday()||mode!=='daily'||attemptId!==localAttemptId)return null;
      if(r.state==='completed'){
        dailyConnection='Today’s ranked puzzle is already completed. Additional plays are practice only.';
@@ -1069,7 +1069,7 @@ window.addEventListener('pagehide',()=>{
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
    closeHintPreview(false);saveCurrent();timerStop();cancelDrag();
- }else if(section==='game'&&!won&&!expired&&!trialPending)startTicker();
+ }else if(section==='game'&&!won&&!expired&&!trialPending&&!globalThis.GridPrepare.busy())startTicker();
 });
 progress=read();save();if(progress.daily?.[utcToday()]?.sync==='pending')void submitDaily();
 globalThis.PipeShiftApp={home,menu,dailyMenu,randomMenu,stages,levels:stages,start:startLevel,startLevel,startRandom,startDaily,back,readProgress:()=>JSON.parse(JSON.stringify(progress))};

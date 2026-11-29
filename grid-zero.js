@@ -17,7 +17,7 @@ function invalidateRank(){if(rank&&!rank.finished){rank=null;rankText='Personal 
 function cancelStart(){globalThis.GridPrepare?.cancel('zero-free');startSerial++;starting=false;$('gzStart').disabled=false;$('gzStart').textContent='Start new game ›';$('gzNew').disabled=false;$('gzResultNext').disabled=false;}
 function clock(){ $('gzTime').textContent=fmt(time()); }
 function stop(){if(started!==null){elapsed=time();started=null;}if(timer!==null){clearInterval(timer);timer=null;}clock();}
-function run(){if(starting||started!==null||screen!=='play'||root.hidden||document.hidden||E.status(state)==='won')return;started=now();timer=setInterval(()=>{clock();},250);}
+function run(){if(starting||!state||started!==null||screen!=='play'||root.hidden||document.hidden||E.status(state)==='won')return;started=now();timer=setInterval(()=>{clock();},250);}
 function route(which){if(which!=='menu'&&$('gzDifficultyPicker').open)$('gzDifficultyPicker').close();if(screen==='daily'&&which!=='daily')globalThis.GridZeroDaily?.hide();if(screen==='campaign'&&which!=='campaign')globalThis.GridZeroCampaign?.hide();if(which!=='campaign'&&which!=='daily'){$('gzHeaderEyebrow').textContent='GRID CLUB · PUZZLE DECK';$('gzHeaderTitle').textContent='Zero Down';}screen=which;$('gzDaily').hidden=which!=='daily';$('gzCampaign').hidden=which!=='campaign';$('gzMenu').hidden=which!=='menu';$('gzPlay').hidden=which!=='play';$('gzLeaderboard').hidden=which!=='board';$('gzStatsPanel').hidden=which!=='stats';}
 function restore(){const x=read();if(!x||![1,2,3,4,5,6].includes(x.version))return;
  if(x.version===1){best=Object.fromEntries(Object.entries(x.best||{}).map(([k,v])=>['legacy:'+k,v]));difficulty='beginner';}

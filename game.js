@@ -835,7 +835,7 @@
     const localAttemptId=game.attemptId, generation=++rankStartGeneration;
     gateRanked(true,'Preparing game…');if(!game.paused)core.pause(game);
     try{
-      const reply=await GridRanked.call('start',{day:dailyStartDay});
+      const prepared=await globalThis.GridPrepare.run({owner:'dot',game:'Dot Trails',size:11,task:()=>{let timeout;return Promise.race([GridRanked.call('start',{day:dailyStartDay}),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Connection timeout')),10000);})]).catch(()=>null).finally(()=>clearTimeout(timeout));}});const reply=prepared?.value;if(!reply)throw Error('Ranked connection unavailable');
       if(generation!==rankStartGeneration||mode!=='daily'||!game||game.attemptId!==localAttemptId||game.finishedAt)return;
       const hadServerAttempt=rankedAttempt===reply.attemptId && rankEligible;
       rankedAttempt=reply.attemptId;
@@ -1144,6 +1144,7 @@
     if(mode==='daily' && !game.finishedAt)rankedClock('pause');
   }
   function returnHome() {
+    globalThis.GridPrepare?.cancel('dot');
     if (!$('gameScreen').hidden) suspendSilently();
     showPage('home');
     updateHome();
@@ -1168,7 +1169,7 @@
   }
   function onForeground() {
     if ($('gameScreen').hidden || !game) { syncPauseLayer(); return; }
-    if (backgroundSuspended && !explicitPause && !game.finishedAt && !timedOut) {
+    if (backgroundSuspended && !explicitPause && !game.finishedAt && !timedOut&&!rankedGateActive&&!globalThis.GridPrepare.busy()) {
       backgroundSuspended = false;
       if (game.paused) core.resume(game);
       persist(); render(); requestAnimationFrame(resize);

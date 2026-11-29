@@ -64,7 +64,7 @@ const RULES={
 };
 function seen(mode){return rulesSeen.has(mode)||safeGet(RULES_KEY+':'+mode)==='true';}
 function startTimer(){
- if(!state||state.won||state.expired||rulesOpen||document.hidden||timer!==null||rankStarting)return;
+ if(!state||state.won||state.expired||rulesOpen||document.hidden||timer!==null||rankStarting||globalThis.GridPrepare.busy())return;
  if(state.daily){startDailyTimer();return;}
  if(state.rankEligible===undefined&&state.elapsedMs===0&&state.words.length===0&&rankedReady()){
    const original=state;rankStarting=true;state.rankEligible=false;
