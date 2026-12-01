@@ -1,8 +1,8 @@
-/* Griddi v0.9.114 · Starting Grid Arcade prototype */
-const CACHE='gridclub-pwa-v0.9.114';
+/* Griddi v0.9.115 · Starting Grid race controls */
+const CACHE='gridclub-pwa-v0.9.115';
 const APP_FILES=[
   './','./index.html',
-  './starting-grid.html','./starting-grid.css?v=0.9.114','./starting-grid-engine.js?v=0.9.114','./starting-grid.js?v=0.9.114',
+  './starting-grid.html','./starting-grid.css?v=0.9.115','./starting-grid-engine.js?v=0.9.114','./starting-grid.js?v=0.9.115',
   './puzzle.js?v=0.9.66',
   './levels.js?v=0.9.84',
   './win-messages.js?v=0.9.105',

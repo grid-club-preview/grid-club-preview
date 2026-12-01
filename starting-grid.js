@@ -5,10 +5,26 @@
   let E=Catalog, trackId='beginner', carId='club', buying=false;
   const legacyKey='griddi-starting-grid-best-'+Catalog.RULES;
   const key=(t,c)=>t==='beginner'&&c==='club'?legacyKey:legacyKey+':'+t+':'+c;
-  const $=id=>doc.getElementById(id), canvas=$('track'), ctx=canvas.getContext('2d');
+  const $=id=>doc.getElementById(id), canvas=$('track'), surface=$('trackSurface'), ctx=canvas.getContext('2d');
   if(!ctx){$('status').textContent='Your browser cannot draw this game.';return;}
   let best=null,s=null,mode='menu',raf=0,previous=0,acc=0,countdown=0,starting=false;
   const held=new Map();
+  const active=()=>mode==='race'||mode==='countdown';
+  function setRaceUI(on){
+    if(on&&doc.activeElement&&typeof doc.activeElement.blur==='function')doc.activeElement.blur();
+    if(on)root.getSelection?.()?.removeAllRanges();
+    doc.body.classList.toggle('sg-racing',on);
+    $('raceHeader').hidden=on;
+    $('menu').hidden=on;$('menu').inert=on;
+    $('controls').hidden=!on;
+  }
+  // Prevent WebKit long-press selection/callouts, scrolling, accidental navigation
+  // and activation of anything except the two steering controls while racing.
+  for(const type of ['contextmenu','selectstart','dragstart','touchmove']){
+    doc.addEventListener(type,ev=>{if(active()&&ev.cancelable)ev.preventDefault();},{capture:true,passive:false});
+  }
+  doc.addEventListener('click',ev=>{if(active()&&!ev.target.closest?.('#left,#right')){ev.preventDefault();ev.stopImmediatePropagation();}},true);
+  doc.addEventListener('gesturestart',ev=>{if(active()&&ev.cancelable)ev.preventDefault();},{capture:true,passive:false});
   function readBest(t=trackId,c=carId){try{const b=JSON.parse(localStorage.getItem(key(t,c))||'null');return Catalog.createFor(t,c).validBest(b)?b:null;}catch(_){return null;}}
   function unlocked(t){const i=Catalog.circuits.findIndex(x=>x.id===t);if(i<0)return false;for(let j=0;j<i;j++){const p=Catalog.circuits[j];if(!Catalog.cars.some(c=>{const b=readBest(p.id,c.id);return b&&b.score<=p.qualify;}))return false;}return true;}
   function option(select,value,label,disabled=false){const o=doc.createElement('option');o.value=value;o.textContent=label;o.disabled=disabled;select.append(o);}
@@ -53,7 +69,8 @@
     $('earn').hidden=q.free||q.balance>=q.cost;
     $('best').textContent=best?fmt(best.score):'Not set';
   }
-  function clearInput(){held.clear();for(const b of [$('left'),$('right')])b.classList.remove('held');}
+  function showInput(){for(const [id,d] of [['left',-1],['right',1]])$(''+id).classList.toggle('held',[...held.values()].includes(d));}
+  function clearInput(){held.clear();showInput();}
   function steer(){let sum=0;for(const v of held.values())sum+=v;return Math.sign(sum);}
   function hud(){
     $('time').textContent=fmt(s?E.elapsedMs(s):0);
@@ -82,7 +99,7 @@
   }
   function end(reason){
     cancelAnimationFrame(raf);raf=0;clearInput();mode='result';
-    $('controls').hidden=true;$('menu').hidden=false;
+    setRaceUI(false);
     if(reason==='finished'){
       const record=E.record(s),newBest=!best||record.score<best.score;
       if(newBest){
@@ -121,23 +138,35 @@
       const enter=()=>doc.hidden?{ok:false,reason:'hidden'}:C.enter('starting-grid',id);
       const receipt=navigator.locks?await navigator.locks.request('griddi-prototype-arcade-entry',enter):enter();
       if(!receipt.ok){$('status').textContent=receipt.reason==='insufficient'?'Not enough Club Credits.':'Could not start race. No entry confirmed.';return;}
-      best=readBest();s=E.create();clearInput();$('menu').hidden=true;$('controls').hidden=false;$('result').textContent='';
-      $('wallet').textContent='◉ '+receipt.balance;mode='countdown';countdown=3000;previous=0;acc=0;hud();draw();$('status').textContent='3';
+      best=readBest();s=E.create();clearInput();$('result').textContent='';
+      $('wallet').textContent='◉ '+receipt.balance;mode='countdown';setRaceUI(true);countdown=3000;previous=0;acc=0;hud();draw();$('status').textContent='3';
       if(doc.hidden){end('interrupted');return;}
       raf=requestAnimationFrame(tick);
-    }catch(_){$('status').textContent='Unable to start race. Check your balance before retrying.';}
+    }catch(_){if(active())end('interrupted');$('status').textContent='Unable to start race. Check your balance before retrying.';}
     finally{starting=false;quote();}
   }
-  for(const [id,direction] of [['left',-1],['right',1]]){
-    const b=$(id);
-    b.addEventListener('pointerdown',ev=>{if(ev.button!==0&&ev.pointerType==='mouse')return;ev.preventDefault();b.setPointerCapture(ev.pointerId);held.set('p'+ev.pointerId,direction);b.classList.add('held');});
-    for(const name of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(name,ev=>{held.delete('p'+ev.pointerId);b.classList.toggle('held',[...held.values()].includes(direction));});
+  function bindSteering(el,directionAt){
+    function release(ev){held.delete('p'+ev.pointerId);showInput();}
+    el.addEventListener('pointerdown',ev=>{
+      if(!active()||(ev.pointerType==='mouse'&&ev.button!==0))return;
+      ev.preventDefault();try{el.setPointerCapture(ev.pointerId);}catch(_){}
+      held.set('p'+ev.pointerId,directionAt(ev));showInput();
+    });
+    el.addEventListener('pointermove',ev=>{
+      if(!active()||!held.has('p'+ev.pointerId))return;
+      if(ev.pointerType==='mouse'&&ev.buttons===0){release(ev);return;}
+      ev.preventDefault();held.set('p'+ev.pointerId,directionAt(ev));showInput();
+    });
+    for(const name of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(name,release);
   }
-  // The two halves of the track are also steering surfaces.
-  canvas.addEventListener('pointerdown',ev=>{if(mode!=='race'&&mode!=='countdown')return;ev.preventDefault();canvas.setPointerCapture(ev.pointerId);const r=canvas.getBoundingClientRect();held.set('p'+ev.pointerId,ev.clientX-r.left<r.width/2?-1:1);});
-  for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,ev=>held.delete('p'+ev.pointerId));
-  root.addEventListener('keydown',ev=>{if((mode==='race'||mode==='countdown')&&['ArrowLeft','ArrowRight','a','d','A','D'].includes(ev.key)){ev.preventDefault();held.set('k'+ev.code,['ArrowLeft','a','A'].includes(ev.key)?-1:1);}});
-  root.addEventListener('keyup',ev=>held.delete('k'+ev.code));
+  bindSteering($('left'),()=>-1);bindSteering($('right'),()=>1);
+  // Either half of the entire board steers. Drag across its centre to switch
+  // direction without lifting; releasing/cancelling returns to straight.
+  bindSteering(surface,ev=>{const r=surface.getBoundingClientRect();return ev.clientX-r.left<r.width/2?-1:1;});
+  root.addEventListener('pointerup',ev=>{held.delete('p'+ev.pointerId);showInput();});
+  root.addEventListener('pointercancel',ev=>{held.delete('p'+ev.pointerId);showInput();});
+  root.addEventListener('keydown',ev=>{if(active()&&['ArrowLeft','ArrowRight','a','d','A','D'].includes(ev.key)){ev.preventDefault();held.set('k'+ev.code,['ArrowLeft','a','A'].includes(ev.key)?-1:1);showInput();}else if(active()&&['Tab',' ','Enter','Escape','ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(ev.key))ev.preventDefault();});
+  root.addEventListener('keyup',ev=>{held.delete('k'+ev.code);showInput();});
   root.addEventListener('blur',clearInput);
   function interrupt(){if(mode==='race'||mode==='countdown')end('interrupted');else clearInput();}
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)interrupt();else quote();});
@@ -146,7 +175,7 @@
   root.addEventListener('storage',()=>{if(mode!=='race'&&mode!=='countdown'){best=readBest()||best;quote();}});
   for(const c of Catalog.cars)option($('carFilter'),c.id,c.name);
   $('carFilter').addEventListener('change',renderBoard);$('circuit').addEventListener('change',selectRace);$('vehicle').addEventListener('change',selectRace);$('buyCar').addEventListener('click',buy);
-  $('start').addEventListener('click',start);$('quit').addEventListener('click',()=>end('abandoned'));
+  $('start').addEventListener('click',start);
   best=readBest();quote();hud();draw();
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })(globalThis,document);
