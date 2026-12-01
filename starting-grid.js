@@ -2,9 +2,10 @@
 (function app(root,doc){
   'use strict';
   const Catalog=root.StartingGridEngine,C=root.GridClubCredits.prototypeArcade;
-  let E=Catalog, trackId='beginner', carId='club', buying=false;
+  let E=Catalog.createRaceFor('beginner','club'), trackId='beginner', carId='club', buying=false;
   const legacyKey='griddi-starting-grid-best-'+Catalog.RULES;
   const key=(t,c)=>t==='beginner'&&c==='club'?legacyKey:legacyKey+':'+t+':'+c;
+  const raceKey=(t,c)=>key(t,c)+':race:'+Catalog.raceLaps[t];
   const $=id=>doc.getElementById(id), canvas=$('track'), surface=$('trackSurface'), ctx=canvas.getContext('2d');
   if(!ctx){$('status').textContent='Your browser cannot draw this game.';return;}
   let best=null,s=null,mode='menu',raf=0,previous=0,acc=0,countdown=0,starting=false;
@@ -26,14 +27,20 @@
   doc.addEventListener('click',ev=>{if(active()&&!ev.target.closest?.('#left,#right')){ev.preventDefault();ev.stopImmediatePropagation();}},true);
   doc.addEventListener('gesturestart',ev=>{if(active()&&ev.cancelable)ev.preventDefault();},{capture:true,passive:false});
   function readBest(t=trackId,c=carId){try{const b=JSON.parse(localStorage.getItem(key(t,c))||'null');return Catalog.createFor(t,c).validBest(b)?b:null;}catch(_){return null;}}
+  function readRace(t=trackId,c=carId){
+    const e=Catalog.createRaceFor(t,c);
+    try{const b=JSON.parse(localStorage.getItem(raceKey(t,c))||'null');if(e.validRace(b))return b;}catch(_){}
+    if(e.laps===1){const b=readBest(t,c);if(b)return {rules:e.RULES,circuitId:t,carId:c,laps:1,raw:b.raw,bumps:b.bumps,score:b.score,splits:[{raw:b.raw,bumps:b.bumps,score:b.score}]};}
+    return null;
+  }
   function unlocked(t){const i=Catalog.circuits.findIndex(x=>x.id===t);if(i<0)return false;for(let j=0;j<i;j++){const p=Catalog.circuits[j];if(!Catalog.cars.some(c=>{const b=readBest(p.id,c.id);return b&&b.score<=p.qualify;}))return false;}return true;}
   function option(select,value,label,disabled=false){const o=doc.createElement('option');o.value=value;o.textContent=label;o.disabled=disabled;select.append(o);}
   function refreshCatalog(){
     const tracks=$('circuit'),cars=$('vehicle');tracks.replaceChildren();cars.replaceChildren();
-    for(const t of Catalog.circuits)option(tracks,t.id,t.name+(unlocked(t.id)?'':' · Locked'),!unlocked(t.id));
+    for(const t of Catalog.circuits)option(tracks,t.id,t.name+' · '+Catalog.raceLaps[t.id]+' lap'+(Catalog.raceLaps[t.id]===1?'':'s')+(unlocked(t.id)?'':' · Locked'),!unlocked(t.id));
     for(const c of Catalog.cars)option(cars,c.id,c.name+(C.ownsCar(c.id)?'':' · ◉ '+c.price));
     tracks.value=trackId;cars.value=carId;
-    $('circuitInfo').textContent=E.circuit.description+(E.circuit.qualify?' · Next circuit: '+fmt(E.circuit.qualify)+' or faster':' · Final circuit');
+    $('circuitInfo').textContent=E.laps+' lap'+(E.laps===1?'':'s')+' · '+E.circuit.description+(E.circuit.qualify?' · Qualifying lap: '+fmt(E.circuit.qualify)+' or faster':' · Final circuit');
     $('carInfo').textContent=E.vehicle.description+' · Speed '+E.vehicle.speed+' · Steering '+E.vehicle.turn.toFixed(2);
     const owned=C.ownsCar(carId);
     $('buyCar').hidden=owned;$('buyCar').disabled=buying||starting||C.quote('starting-grid').balance<E.vehicle.price;
@@ -44,7 +51,8 @@
   function renderBoard(){
     const table=$('boardRows');table.replaceChildren();
     const filter=$('carFilter').value;
-    const rows=Catalog.cars.filter(c=>filter==='all'||filter===c.id).map(c=>({c,b:readBest(trackId,c.id)})).filter(x=>x.b).sort((a,b)=>a.b.score-b.b.score||a.b.bumps-b.b.bumps);
+    const race=$('recordType').value==='race';
+    const rows=Catalog.cars.filter(c=>filter==='all'||filter===c.id).map(c=>({c,b:race?readRace(trackId,c.id):readBest(trackId,c.id)})).filter(x=>x.b).sort((a,b)=>a.b.score-b.b.score||a.b.bumps-b.b.bumps);
     for(const [i,{c,b}] of rows.entries()){const tr=doc.createElement('tr');for(const v of [i+1,c.name,fmt(b.score),'+'+fmt(b.bumps*E.PENALTY)]){const td=doc.createElement('td');td.textContent=v;tr.append(td);}table.append(tr);}
     $('noRecords').hidden=rows.length>0;
   }
@@ -52,7 +60,7 @@
     if(starting||buying||mode==='race'||mode==='countdown')return;
     const t=$('circuit').value,c=$('vehicle').value;
     if(!unlocked(t)||!Catalog.cars.some(v=>v.id===c))return;
-    trackId=t;carId=c;E=Catalog.createFor(t,c);best=readBest();s=null;mode='menu';$('result').textContent='';$('status').textContent='Beat your best lap.';quote();hud();draw();
+    trackId=t;carId=c;E=Catalog.createRaceFor(t,c);best=readBest();s=null;mode='menu';$('result').textContent='';$('splits').replaceChildren();$('status').textContent='Beat your best lap.';quote();hud();draw();
   }
   async function buy(){
     if(buying||starting||C.ownsCar(carId))return;
@@ -68,6 +76,7 @@
     $('circuit').disabled=starting||buying;$('vehicle').disabled=starting||buying;refreshCatalog();
     $('earn').hidden=q.free||q.balance>=q.cost;
     $('best').textContent=best?fmt(best.score):'Not set';
+    const race=readRace();$('bestRace').textContent=race?fmt(race.score):'Not set';
   }
   function showInput(){for(const [id,d] of [['left',-1],['right',1]])$(''+id).classList.toggle('held',[...held.values()].includes(d));}
   function clearInput(){held.clear();showInput();}
@@ -75,7 +84,8 @@
   function hud(){
     $('time').textContent=fmt(s?E.elapsedMs(s):0);
     $('penalty').textContent='+'+fmt(s?s.bumps*E.PENALTY:0);
-    $('lap').textContent=Math.floor(100*Math.max(0,Math.min(1,s?s.progress/E.N:0)))+'%';
+    $('lap').textContent=(s?Math.min(E.laps,s.lapRecords.length+1):1)+'/'+E.laps;
+    $('lapTime').textContent=fmt(s?(s.status==='finished'?s.lapRecords[s.lapRecords.length-1].raw:Math.round((s.ticks-s.lapStart)*1000/E.HZ)):0);
   }
   function path(){ctx.beginPath();E.track.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();}
   function car(p,color,alpha){
@@ -94,20 +104,25 @@
     path();ctx.strokeStyle='#7c8b96';ctx.lineWidth=1.4;ctx.setLineDash([7,13]);ctx.stroke();ctx.setLineDash([]);
     const p=E.track[0],a=E.create().a;
     ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a);for(let i=0;i<8;i++)for(let j=0;j<2;j++){ctx.fillStyle=(i+j)%2?'#151f2b':'#ecf4ee';ctx.fillRect(-5+j*5,-E.HALF+i*E.HALF/4,5,E.HALF/4);}ctx.restore();
-    if(s&&best&&mode==='race')car(E.ghost(best,s.ticks),'#b0c4f9',.46);
+    if(s&&best&&mode==='race')car(E.ghost(best,s.ticks-s.lapStart),'#b0c4f9',.46);
     car(s||{x:p.x,y:p.y,a},E.vehicle.color,1);
   }
   function end(reason){
     cancelAnimationFrame(raf);raf=0;clearInput();mode='result';
     setRaceUI(false);
     if(reason==='finished'){
-      const record=E.record(s),newBest=!best||record.score<best.score;
+      const record=E.record(s),race=E.raceRecord(s),oldRace=readRace(),newRace=!oldRace||race.score<oldRace.score,newBest=!best||record.score<best.score;
+      let raceSaved=false;
+      if(newRace){try{localStorage.setItem(raceKey(trackId,carId),JSON.stringify(race));raceSaved=E.validRace(readRace());}catch(_){}}
       if(newBest){
         best=record;let persisted=false;
         try{localStorage.setItem(key(trackId,carId),JSON.stringify(record));persisted=E.validBest(readBest());}catch(_){}
-        $('status').textContent='New personal best! '+fmt(record.score)+(persisted?'':' · not saved to device');
-      }else $('status').textContent='Lap complete! '+fmt(record.score);
-      $('result').textContent='Lap '+fmt(record.raw)+' + '+fmt(record.bumps*E.PENALTY)+' penalty · '+record.bumps+' bumps';
+        $('status').textContent='New fastest lap! '+fmt(record.score)+(persisted?'':' · not saved');
+      }else $('status').textContent='Race complete! '+fmt(race.score);
+      if(newRace)$('status').textContent='New race best! '+fmt(race.score)+(raceSaved?'':' · not saved')+(newBest?' · Fastest lap too!':'');
+      $('result').textContent='Race '+fmt(race.raw)+' + '+fmt(race.bumps*E.PENALTY)+' penalties = '+fmt(race.score)+' · Fastest lap '+fmt(record.score);
+      $('splits').replaceChildren();
+      for(const [i,l] of race.splits.entries()){const li=doc.createElement('li');li.textContent='Lap '+(i+1)+': '+fmt(l.score)+' (+'+fmt(l.bumps*E.PENALTY)+' penalty)';$('splits').append(li);}
     }else{
       $('status').textContent=reason==='timeout'?'Time limit reached.':'Race abandoned.';
       $('result').textContent='No result recorded. Entry is not refunded.';
@@ -138,7 +153,7 @@
       const enter=()=>doc.hidden?{ok:false,reason:'hidden'}:C.enter('starting-grid',id);
       const receipt=navigator.locks?await navigator.locks.request('griddi-prototype-arcade-entry',enter):enter();
       if(!receipt.ok){$('status').textContent=receipt.reason==='insufficient'?'Not enough Club Credits.':'Could not start race. No entry confirmed.';return;}
-      best=readBest();s=E.create();clearInput();$('result').textContent='';
+      best=readBest();s=E.create();clearInput();$('result').textContent='';$('splits').replaceChildren();
       $('wallet').textContent='◉ '+receipt.balance;mode='countdown';setRaceUI(true);countdown=3000;previous=0;acc=0;hud();draw();$('status').textContent='3';
       if(doc.hidden){end('interrupted');return;}
       raf=requestAnimationFrame(tick);
@@ -174,7 +189,7 @@
   root.addEventListener('pageshow',()=>{best=readBest()||best;quote();});
   root.addEventListener('storage',()=>{if(mode!=='race'&&mode!=='countdown'){best=readBest()||best;quote();}});
   for(const c of Catalog.cars)option($('carFilter'),c.id,c.name);
-  $('carFilter').addEventListener('change',renderBoard);$('circuit').addEventListener('change',selectRace);$('vehicle').addEventListener('change',selectRace);$('buyCar').addEventListener('click',buy);
+  $('recordType').addEventListener('change',renderBoard);$('carFilter').addEventListener('change',renderBoard);$('circuit').addEventListener('change',selectRace);$('vehicle').addEventListener('change',selectRace);$('buyCar').addEventListener('click',buy);
   $('start').addEventListener('click',start);
   best=readBest();quote();hud();draw();
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});

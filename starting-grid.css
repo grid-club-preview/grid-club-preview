@@ -16,3 +16,5 @@ body.sg-racing{overflow:hidden;overscroll-behavior:none;touch-action:none;-webki
 .sg-racing .steer button{height:64px;min-height:54px;font-size:17px}
 .sg-racing .status{font-size:14px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-height:450px){.sg-racing .sg{gap:3px}.sg-racing .stats div{padding:3px}.sg-racing .steer button{height:48px;min-height:44px}.sg-racing .status{font-size:12px;line-height:16px;min-height:16px}}
+
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.stats div{font-size:11px;padding:6px 2px}.stats strong{font-size:16px;white-space:nowrap}#splits{padding-left:20px;font-size:13px;color:#b8cbdc}#splits:empty{display:none}@media(max-width:350px){.stats strong{font-size:13px}.stats div{font-size:10px}}

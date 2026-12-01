@@ -1,8 +1,8 @@
 /* Starting Grid: deterministic, DOM-independent rules. */
 (function(root){const cars=Object.freeze([{"id":"club","name":"Club","speed":65,"turn":1.65,"color":"#75e6c4","price":0,"description":"Forgiving starter car"},{"id":"sport","name":"Sport","speed":78,"turn":1.85,"color":"#7ba9e9","price":40,"description":"Balanced speed and agility"},{"id":"gt","name":"GT","speed":92,"turn":2.05,"color":"#edaa66","price":70,"description":"Fast, more demanding"},{"id":"formula","name":"Formula","speed":110,"turn":2.4,"color":"#c1a0e9","price":100,"description":"Fastest, precise steering"}].map(Object.freeze)),circuits=Object.freeze([{"id":"beginner","name":"Beginner Circuit","half":32,"description":"Gentle corners","qualify":20000},{"id":"coastal","name":"Coastal Circuit","half":30,"description":"Sweeping curves","qualify":22000},{"id":"alpine","name":"Alpine Circuit","half":27,"description":"Tighter technical bends","qualify":25000},{"id":"grand-prix","name":"Grand Prix Circuit","half":28,"description":"Changing radius and technical bends","qualify":null}].map(Object.freeze));
-function makeEngine(circuit,vehicle){
+function makeEngine(circuit,vehicle,laps){
   'use strict';
-  const RULES='starting-grid-1', W=360,H=500, N=240, HALF=circuit.half, RADIUS=11, HZ=60, SPEED=vehicle.speed, TURN=vehicle.turn, PENALTY=300, LIMIT=90*HZ;
+  const RULES='starting-grid-1', W=360,H=500, N=240, HALF=circuit.half, RADIUS=11, HZ=60, SPEED=vehicle.speed, TURN=vehicle.turn, PENALTY=300, LIMIT=90*HZ, RACE_LIMIT=LIMIT*laps;
   const legacy=circuit.id==='beginner'&&vehicle.id==='club';
   const TAU=2*Math.PI, clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const track=Object.freeze(Array.from({length:N},(_,i)=>{
@@ -25,7 +25,7 @@ function makeEngine(circuit,vehicle){
   }
   function create(){
     const p=track[0],a=legacy?0:Math.atan2(track[1].y-p.y,track[1].x-p.x);
-    return {x:p.x,y:p.y,a,ticks:0,progress:0,last:0,bumps:0,cooldown:0,status:'racing',samples:[[0,p.x,p.y,a]]};
+    return {x:p.x,y:p.y,a,ticks:0,progress:0,last:0,bumps:0,cooldown:0,status:'racing',lapStart:0,lapBumps:0,lapRecords:[],samples:[[0,p.x,p.y,a]]};
   }
   function step(s,steer){
     if(s.status!=='racing')return s;
@@ -47,9 +47,15 @@ function makeEngine(circuit,vehicle){
     // subtracts progress and crossing the start line early cannot finish a lap.
     if(Math.abs(delta)<=4)s.progress+=delta;
     s.last=p.p;
-    if(s.progress>=N)s.status='finished';
-    else if(s.ticks>=LIMIT)s.status='timeout';
-    if(s.ticks%3===0||s.status!=='racing')s.samples.push([s.ticks,s.x,s.y,s.a]);
+    const crossed=s.progress>=(s.lapRecords.length+1)*N;
+    const lapTick=s.ticks-s.lapStart;
+    if(lapTick%3===0||crossed||lapTick>=LIMIT)s.samples.push([lapTick,s.x,s.y,s.a]);
+    if(crossed){
+      const raw=Math.round(lapTick*1000/HZ),bumps=s.bumps-s.lapBumps;
+      s.lapRecords.push({rules:RULES,circuitId:circuit.id,carId:vehicle.id,raw,bumps,score:raw+bumps*PENALTY,samples:s.samples});
+      if(s.lapRecords.length===laps)s.status='finished';
+      else {s.lapStart=s.ticks;s.lapBumps=s.bumps;s.samples=[[0,s.x,s.y,s.a]];}
+    }else if(lapTick>=LIMIT||s.ticks>=RACE_LIMIT)s.status='timeout';
     return s;
   }
   const elapsedMs=s=>Math.round(s.ticks*1000/HZ);
@@ -69,9 +75,19 @@ function makeEngine(circuit,vehicle){
   }
   function record(s){
     if(s.status!=='finished')return null;
-    return {rules:RULES,circuitId:circuit.id,carId:vehicle.id,raw:elapsedMs(s),bumps:s.bumps,score:scoreMs(s),samples:s.samples.map(f=>f.slice())};
+    return s.lapRecords.reduce((best,lap)=>!best||lap.score<best.score?lap:best,null);
   }
-  return Object.freeze({RULES,W,H,N,HALF,HZ,PENALTY,LIMIT,circuit,vehicle,track,nearest,create,step,elapsedMs,scoreMs,validBest,ghost,record});
+  function raceRecord(s){
+    if(s.status!=='finished'||s.lapRecords.length!==laps)return null;
+    return {rules:RULES,circuitId:circuit.id,carId:vehicle.id,laps,raw:elapsedMs(s),bumps:s.bumps,score:scoreMs(s),splits:s.lapRecords.map(l=>({raw:l.raw,bumps:l.bumps,score:l.score}))};
+  }
+  function validRace(b){
+    if(!b||b.rules!==RULES||b.circuitId!==circuit.id||b.carId!==vehicle.id||b.laps!==laps||!Number.isInteger(b.raw)||b.raw<1000*laps||b.raw>90000*laps||!Number.isInteger(b.bumps)||b.bumps<0||b.score!==b.raw+b.bumps*PENALTY||!Array.isArray(b.splits)||b.splits.length!==laps)return false;
+    if(!b.splits.every(l=>l&&Number.isInteger(l.raw)&&l.raw>=1000&&l.raw<=90000&&Number.isInteger(l.bumps)&&l.bumps>=0&&l.bumps<=LIMIT&&l.score===l.raw+l.bumps*PENALTY))return false;
+    return b.splits.reduce((a,l)=>a+l.bumps,0)===b.bumps&&Math.abs(b.splits.reduce((a,l)=>a+l.raw,0)-b.raw)<=laps;
+  }
+  return Object.freeze({RULES,W,H,N,HALF,HZ,PENALTY,LIMIT,RACE_LIMIT,laps,circuit,vehicle,track,nearest,create,step,elapsedMs,scoreMs,validBest,ghost,record,raceRecord,validRace});
 }
-const createFor=(c,v)=>{const circuit=circuits.find(x=>x.id===c),vehicle=cars.find(x=>x.id===v);if(!circuit||!vehicle)throw Error('Unknown race configuration');return makeEngine(circuit,vehicle);};
-const api=Object.freeze({...createFor('beginner','club'),cars,circuits,createFor});if(typeof module==='object'&&module.exports)module.exports=api;else root.StartingGridEngine=api;})(globalThis);
+const raceLaps=Object.freeze({beginner:1,coastal:2,alpine:3,'grand-prix':4});
+const createFor=(c,v,lapCount=1)=>{const circuit=circuits.find(x=>x.id===c),vehicle=cars.find(x=>x.id===v);if(!circuit||!vehicle)throw Error('Unknown race configuration');if(!Number.isInteger(lapCount)||lapCount<1||lapCount>4)throw Error('Invalid lap count');return makeEngine(circuit,vehicle,lapCount);};
+const api=Object.freeze({...createFor('beginner','club'),cars,circuits,createFor,raceLaps,createRaceFor:(c,v)=>createFor(c,v,raceLaps[c])});if(typeof module==='object'&&module.exports)module.exports=api;else root.StartingGridEngine=api;})(globalThis);
