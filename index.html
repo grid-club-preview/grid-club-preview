@@ -408,13 +408,13 @@
       <div class="arcadeSection" aria-label="Arcade games">
         <div class="homeSectionHeader">
           <div class="eyebrow">ARCADE</div>
-          <span class="homeSectionCount">2 planned</span>
+          <span class="homeSectionCount">1 playable · 1 planned</span>
         </div>
         <div class="roadmapGrid">
-          <article class="roadmapCard" data-game="racing">
+          <a class="roadmapCard" data-game="racing" href="./starting-grid.html" style="text-decoration:none;border-style:solid">
             <div class="roadmapCardHeader"><span class="roadmapSymbol" aria-hidden="true">🏁</span><strong>Starting Grid</strong></div>
-            <small>Planned</small>
-          </article>
+            <small>Race your personal best ›</small>
+          </a>
           <article class="roadmapCard" data-game="towers">
             <div class="roadmapCardHeader"><span class="roadmapSymbol" aria-hidden="true">▥</span><strong>Towers</strong></div>
             <small>Working title · Planned</small>
@@ -426,7 +426,7 @@
         <p id="backendCheckMessage" role="status" aria-live="polite">Checking configuration…</p>
         <button id="testBackend" type="button">Test connection</button>
       </details>
-      <footer class="homeVersion" id="homeVersion">Griddi · v0.9.112 beta</footer>
+      <footer class="homeVersion" id="homeVersion">Griddi · v0.9.113 beta</footer>
     </section>
     <section id="blocksOutScreen" hidden>
 <div class="wrHeader"><button class="back" id="boBack" type="button" aria-label="Back">‹</button><div class="wrHeading"><div class="eyebrow">GRIDDI · PUZZLE DECK</div><h2>Blocks Out</h2></div><span class="clubWalletBadge" id="boWallet" aria-label="Club Credits balance">◉ 0</span></div>
@@ -984,7 +984,7 @@
       </div>
       
       <div class="adSlot" id="adSlot" aria-hidden="true" hidden></div>
-      <footer>Griddi · v0.9.112 beta</footer>
+      <footer>Griddi · v0.9.113 beta</footer>
     </section>
   </main>
   <div class="pauseLayer" id="dotDailyCompleteLayer" hidden role="dialog" aria-modal="true" aria-labelledby="dotDailyCompleteTitle">
@@ -1018,7 +1018,7 @@
   <script src="levels.js?v=0.9.84"></script>
   <script src="win-messages.js?v=0.9.105"></script>
   <script src="daily-journey.js?v=0.9.92"></script>
-  <script src="club-credits.js?v=0.9.11"></script>
+  <script src="club-credits.js?v=0.9.113"></script>
   <dialog id="gcPrepare" aria-labelledby="gcPrepareTitle" class="gcPrepare"><div class="gcPrepareGhost" aria-hidden="true"><h2 id="gcPrepareGame"></h2><div class="gcPrepareStats"><span></span><span></span><span></span></div><div id="gcPrepareGrid" class="gcPrepareGrid"></div><div class="gcPrepareBar"></div><div class="gcPrepareBar"></div></div><div class="gcPrepareForeground"><div id="gcPrepareSpinner" class="gcPrepareSpinner" aria-hidden="true"><span style="--i:0">G</span><span style="--i:1">R</span><span style="--i:2">I</span><span style="--i:3">D</span><span style="--i:4">D</span><span style="--i:5">I</span></div><div id="gcPrepareTimer" class="gcPrepareTimer" aria-hidden="true" hidden><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="27" r="15"/><path d="M19 5h10M24 5v6M35 12l4 4M24 17v10l6 3"/></svg></div><h3 id="gcPrepareTitle">Preparing game…</h3><p id="gcPrepareDetail" hidden></p><p id="gcPrepareStatus" role="status" aria-live="polite" hidden></p><button id="gcPreparePlay" class="gzPrimary" type="button" hidden disabled>Play now ›</button><button id="gcPrepareRetry" class="gzPrimary" type="button" hidden>Try again ›</button><button id="gcPrepareBack" class="gzSecondary" type="button" hidden>‹ Back</button></div></dialog>
   <script src="game-prepare.js?v=0.9.92"></script>
   <script src="game.js?v=0.9.106"></script>

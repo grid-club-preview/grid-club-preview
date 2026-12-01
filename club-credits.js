@@ -40,5 +40,30 @@
    if(!levels.spend(record,amount,kind,attemptId))return false;
    return save(record);
  }
- root.GridClubCredits=Object.freeze({balance,award,spend});
+ const prototypeArcade=(function arcadeMethods(load,save){
+  'use strict';
+  // Explicitly local prototype policy, never an authorisation for paid currency.
+  const costs=Object.freeze({'starting-grid':20});
+  const supported=game=>Object.prototype.hasOwnProperty.call(costs,game);
+  function quote(game){
+    if(!supported(game))return null;
+    const r=load(),free=!r.ledger.some(e=>e.type==='arcade-entry'&&e.gameId===game);
+    return {balance:r.credits,cost:free?0:costs[game],free};
+  }
+  function enter(game,attemptId){
+    if(!supported(game)||typeof attemptId!=='string'||!/^[a-zA-Z0-9-]{8,100}$/.test(attemptId))return {ok:false,reason:'invalid'};
+    const r=load(),id='arcade-entry:'+game+':'+attemptId;
+    const existing=r.ledger.find(e=>e.id===id);
+    if(existing)return {ok:true,already:true,cost:-existing.amount,balance:r.credits};
+    const free=!r.ledger.some(e=>e.type==='arcade-entry'&&e.gameId===game);
+    const cost=free?0:costs[game];
+    if(r.credits<cost)return {ok:false,reason:'insufficient',balance:r.credits,cost};
+    r.ledger.push({id,amount:cost===0?0:-cost,type:'arcade-entry',gameId:game,attemptId,at:new Date().toISOString()});
+    r.credits-=cost;
+    if(!save(r))return {ok:false,reason:'storage',balance:load().credits};
+    return {ok:true,cost,balance:r.credits};
+  }
+  return Object.freeze({quote,enter});
+})(load,save);
+ root.GridClubCredits=Object.freeze({balance,award,spend,prototypeArcade});
 })(globalThis);
