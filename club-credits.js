@@ -63,7 +63,19 @@
     if(!save(r))return {ok:false,reason:'storage',balance:load().credits};
     return {ok:true,cost,balance:r.credits};
   }
-  return Object.freeze({quote,enter});
+  const carPrices=Object.freeze({sport:40,gt:70,formula:100});
+  function ownsCar(car){return car==='club'||(Object.prototype.hasOwnProperty.call(carPrices,car)&&load().ledger.some(e=>e.id==='arcade-unlock:starting-grid:'+car));}
+  function unlockCar(car){
+    if(!Object.prototype.hasOwnProperty.call(carPrices,car))return {ok:false,reason:'invalid'};
+    const r=load(),id='arcade-unlock:starting-grid:'+car,cost=carPrices[car];
+    if(r.ledger.some(e=>e.id===id))return {ok:true,already:true,balance:r.credits};
+    if(r.credits<cost)return {ok:false,reason:'insufficient',balance:r.credits};
+    r.ledger.push({id,amount:-cost,type:'arcade-unlock',gameId:'starting-grid',carId:car,at:new Date().toISOString()});
+    r.credits-=cost;
+    if(!save(r))return {ok:false,reason:'storage',balance:load().credits};
+    return {ok:true,balance:r.credits};
+  }
+  return Object.freeze({quote,enter,ownsCar,unlockCar});
 })(load,save);
  root.GridClubCredits=Object.freeze({balance,award,spend,prototypeArcade});
 })(globalThis);

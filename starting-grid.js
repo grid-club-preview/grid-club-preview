@@ -1,18 +1,55 @@
 /* Starting Grid: rendering, input and prototype entry adapter. */
 (function app(root,doc){
   'use strict';
-  const E=root.StartingGridEngine, C=root.GridClubCredits.prototypeArcade, KEY='griddi-starting-grid-best-'+E.RULES;
+  const Catalog=root.StartingGridEngine,C=root.GridClubCredits.prototypeArcade;
+  let E=Catalog, trackId='beginner', carId='club', buying=false;
+  const legacyKey='griddi-starting-grid-best-'+Catalog.RULES;
+  const key=(t,c)=>t==='beginner'&&c==='club'?legacyKey:legacyKey+':'+t+':'+c;
   const $=id=>doc.getElementById(id), canvas=$('track'), ctx=canvas.getContext('2d');
   if(!ctx){$('status').textContent='Your browser cannot draw this game.';return;}
   let best=null,s=null,mode='menu',raf=0,previous=0,acc=0,countdown=0,starting=false;
   const held=new Map();
-  function readBest(){try{const b=JSON.parse(localStorage.getItem(KEY)||'null');return E.validBest(b)?b:null;}catch(_){return null;}}
+  function readBest(t=trackId,c=carId){try{const b=JSON.parse(localStorage.getItem(key(t,c))||'null');return Catalog.createFor(t,c).validBest(b)?b:null;}catch(_){return null;}}
+  function unlocked(t){const i=Catalog.circuits.findIndex(x=>x.id===t);if(i<0)return false;for(let j=0;j<i;j++){const p=Catalog.circuits[j];if(!Catalog.cars.some(c=>{const b=readBest(p.id,c.id);return b&&b.score<=p.qualify;}))return false;}return true;}
+  function option(select,value,label,disabled=false){const o=doc.createElement('option');o.value=value;o.textContent=label;o.disabled=disabled;select.append(o);}
+  function refreshCatalog(){
+    const tracks=$('circuit'),cars=$('vehicle');tracks.replaceChildren();cars.replaceChildren();
+    for(const t of Catalog.circuits)option(tracks,t.id,t.name+(unlocked(t.id)?'':' · Locked'),!unlocked(t.id));
+    for(const c of Catalog.cars)option(cars,c.id,c.name+(C.ownsCar(c.id)?'':' · ◉ '+c.price));
+    tracks.value=trackId;cars.value=carId;
+    $('circuitInfo').textContent=E.circuit.description+(E.circuit.qualify?' · Next circuit: '+fmt(E.circuit.qualify)+' or faster':' · Final circuit');
+    $('carInfo').textContent=E.vehicle.description+' · Speed '+E.vehicle.speed+' · Steering '+E.vehicle.turn.toFixed(2);
+    const owned=C.ownsCar(carId);
+    $('buyCar').hidden=owned;$('buyCar').disabled=buying||starting||C.quote('starting-grid').balance<E.vehicle.price;
+    $('buyCar').textContent='Unlock '+E.vehicle.name+' permanently · ◉ '+E.vehicle.price;
+    $('selection').textContent=E.circuit.name+' · '+E.vehicle.name;
+    renderBoard();
+  }
+  function renderBoard(){
+    const table=$('boardRows');table.replaceChildren();
+    const filter=$('carFilter').value;
+    const rows=Catalog.cars.filter(c=>filter==='all'||filter===c.id).map(c=>({c,b:readBest(trackId,c.id)})).filter(x=>x.b).sort((a,b)=>a.b.score-b.b.score||a.b.bumps-b.b.bumps);
+    for(const [i,{c,b}] of rows.entries()){const tr=doc.createElement('tr');for(const v of [i+1,c.name,fmt(b.score),'+'+fmt(b.bumps*E.PENALTY)]){const td=doc.createElement('td');td.textContent=v;tr.append(td);}table.append(tr);}
+    $('noRecords').hidden=rows.length>0;
+  }
+  function selectRace(){
+    if(starting||buying||mode==='race'||mode==='countdown')return;
+    const t=$('circuit').value,c=$('vehicle').value;
+    if(!unlocked(t)||!Catalog.cars.some(v=>v.id===c))return;
+    trackId=t;carId=c;E=Catalog.createFor(t,c);best=readBest();s=null;mode='menu';$('result').textContent='';$('status').textContent='Beat your best lap.';quote();hud();draw();
+  }
+  async function buy(){
+    if(buying||starting||C.ownsCar(carId))return;
+    const c=carId;buying=true;quote();
+    try{const fn=()=>C.unlockCar(c),r=navigator.locks?await navigator.locks.request('griddi-prototype-arcade-entry',fn):fn();$('status').textContent=r.ok?'Car unlocked!':r.reason==='insufficient'?'Not enough Club Credits.':'Unlock could not be saved.';}catch(_){$('status').textContent='Unable to unlock car.';}finally{buying=false;quote();}
+  }
   function fmt(ms){return (ms/1000).toFixed(2)+' s';}
   function quote(){
     const q=C.quote('starting-grid');$('wallet').textContent='◉ '+q.balance;
     $('price').textContent=q.free?'Your first race is free.':'Entry: '+q.cost+' Club Credits';
     $('start').textContent=q.free?'Race for free':'Race · ◉ '+q.cost;
-    $('start').disabled=starting||(!q.free&&q.balance<q.cost);
+    $('start').disabled=starting||buying||!C.ownsCar(carId)||!unlocked(trackId)||(!q.free&&q.balance<q.cost);
+    $('circuit').disabled=starting||buying;$('vehicle').disabled=starting||buying;refreshCatalog();
     $('earn').hidden=q.free||q.balance>=q.cost;
     $('best').textContent=best?fmt(best.score):'Not set';
   }
@@ -38,10 +75,10 @@
     path();ctx.lineJoin='round';ctx.strokeStyle='#d3e4db';ctx.lineWidth=E.HALF*2+5;ctx.stroke();
     path();ctx.strokeStyle='#364454';ctx.lineWidth=E.HALF*2;ctx.stroke();
     path();ctx.strokeStyle='#7c8b96';ctx.lineWidth=1.4;ctx.setLineDash([7,13]);ctx.stroke();ctx.setLineDash([]);
-    const p=E.track[0];
-    for(let i=0;i<8;i++)for(let j=0;j<2;j++){ctx.fillStyle=(i+j)%2?'#151f2b':'#ecf4ee';ctx.fillRect(p.x-5+j*5,p.y-E.HALF+i*8,5,8);}
+    const p=E.track[0],a=E.create().a;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a);for(let i=0;i<8;i++)for(let j=0;j<2;j++){ctx.fillStyle=(i+j)%2?'#151f2b':'#ecf4ee';ctx.fillRect(-5+j*5,-E.HALF+i*E.HALF/4,5,E.HALF/4);}ctx.restore();
     if(s&&best&&mode==='race')car(E.ghost(best,s.ticks),'#b0c4f9',.46);
-    car(s||{x:p.x,y:p.y,a:0},'#75e6c4',1);
+    car(s||{x:p.x,y:p.y,a},E.vehicle.color,1);
   }
   function end(reason){
     cancelAnimationFrame(raf);raf=0;clearInput();mode='result';
@@ -50,7 +87,7 @@
       const record=E.record(s),newBest=!best||record.score<best.score;
       if(newBest){
         best=record;let persisted=false;
-        try{localStorage.setItem(KEY,JSON.stringify(record));persisted=E.validBest(readBest());}catch(_){}
+        try{localStorage.setItem(key(trackId,carId),JSON.stringify(record));persisted=E.validBest(readBest());}catch(_){}
         $('status').textContent='New personal best! '+fmt(record.score)+(persisted?'':' · not saved to device');
       }else $('status').textContent='Lap complete! '+fmt(record.score);
       $('result').textContent='Lap '+fmt(record.raw)+' + '+fmt(record.bumps*E.PENALTY)+' penalty · '+record.bumps+' bumps';
@@ -76,7 +113,7 @@
     raf=requestAnimationFrame(tick);
   }
   async function start(){
-    if(starting||mode==='race'||mode==='countdown')return;
+    if(starting||buying||!C.ownsCar(carId)||!unlocked(trackId)||mode==='race'||mode==='countdown')return;
     starting=true;quote();
     try{
       const id=root.crypto.randomUUID?root.crypto.randomUUID():Array.from(root.crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
@@ -84,7 +121,7 @@
       const enter=()=>doc.hidden?{ok:false,reason:'hidden'}:C.enter('starting-grid',id);
       const receipt=navigator.locks?await navigator.locks.request('griddi-prototype-arcade-entry',enter):enter();
       if(!receipt.ok){$('status').textContent=receipt.reason==='insufficient'?'Not enough Club Credits.':'Could not start race. No entry confirmed.';return;}
-      best=readBest()||best;s=E.create();clearInput();$('menu').hidden=true;$('controls').hidden=false;$('result').textContent='';
+      best=readBest();s=E.create();clearInput();$('menu').hidden=true;$('controls').hidden=false;$('result').textContent='';
       $('wallet').textContent='◉ '+receipt.balance;mode='countdown';countdown=3000;previous=0;acc=0;hud();draw();$('status').textContent='3';
       if(doc.hidden){end('interrupted');return;}
       raf=requestAnimationFrame(tick);
@@ -107,6 +144,8 @@
   root.addEventListener('pagehide',interrupt);
   root.addEventListener('pageshow',()=>{best=readBest()||best;quote();});
   root.addEventListener('storage',()=>{if(mode!=='race'&&mode!=='countdown'){best=readBest()||best;quote();}});
+  for(const c of Catalog.cars)option($('carFilter'),c.id,c.name);
+  $('carFilter').addEventListener('change',renderBoard);$('circuit').addEventListener('change',selectRace);$('vehicle').addEventListener('change',selectRace);$('buyCar').addEventListener('click',buy);
   $('start').addEventListener('click',start);$('quit').addEventListener('click',()=>end('abandoned'));
   best=readBest();quote();hud();draw();
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
