@@ -8,10 +8,11 @@ const core=root.GridAccountBetaCore;
 const preview=config?.mode==='preview';
 const migration=root.GridPreviewMigration;
 let offline=false;
+function greeting(who){return who.firstName?'Hey, '+who.firstName+'!':'My Griddi account';}
 const SEEN='griddi-beta-registered-before:'+config?.supabaseUrl;
-function message(text){const p=$('accountBetaStatus');if(p)p.textContent=text;const gate=$('accountBetaGateStatus');if(gate)gate.textContent=text;}
+function message(text){const p=$('accountBetaStatus');if(p){p.textContent=text;p.hidden=!text;}const gate=$('accountBetaGateStatus');if(gate)gate.textContent=text;}
 function show(id,on){const p=$(id);if(p)p.hidden=!on;}
-function fail(e){message(e?.message||'Account unavailable');show('accountBetaRetry',true);}
+function fail(e){if(root.GridLaunchSplash){root.GridLaunchSplash.fail();console.warn('Griddi launch failed',e?.name||'Error');}else{message(e?.message||'Account unavailable');show('accountBetaRetry',true);}}
 function client(){
  core.validate(config,location.origin,location.pathname);
  if(!root.supabase?.createClient)throw Error('Authentication library unavailable');
@@ -76,34 +77,36 @@ async function game(){
  if(!offline)beta.watch(who.playerId,lock);else root.GridAccountBetaClient=null;
  // Check identity again on foreground to catch changes in suspended mobile tabs.
  const ready=offline?offlineShield(who):installResumeShield(who);
- for(const src of root.GRIDDI_BETA_GAME_SCRIPTS){if(root.GridAccountBetaLocked)return;await loadScript(src);}
+ for(const src of root.GRIDDI_BETA_GAME_SCRIPTS){if(root.GridAccountBetaLocked||root.GridLaunchSplash.failed())return;await loadScript(src);}
  if(root.GridAccountBetaLocked)return;
  if(!offline){try{const check=await beta.who();if(check.playerId!==who.playerId){lock();return;}}catch(e){if(!(preview&&navigator.onLine===false&&migration.offlineIdentity(local)?.playerId===who.playerId))throw e;}}
+ if($('accountBetaHome')&&who.kind==='account'){$('accountBetaWelcome').textContent=greeting(who);$('accountBetaProfile').textContent='My Griddi';show('accountBetaHome',true);}
  if($('accountBetaHome')&&who.kind==='guest'){
    let seen=false;try{seen=local.getItem(SEEN)==='1';}catch(_){}
    $('accountBetaWelcome').textContent=offline?'Playing offline':seen?'Welcome back · Playing as guest':'Playing as guest';
    show('accountBetaHome',true);
  }
- show('accountBetaGate',false);document.body.classList.remove('beta-gated');ready();
+ if(!(await root.GridLaunchSplash.complete())||root.GridAccountBetaLocked)return;document.body.classList.remove('beta-gated');ready();
 }
 async function account(){
  const callback=new URL(location.href);
- const returning=callback.searchParams.has('code')||callback.searchParams.has('error')||!!callback.hash;
+ let callbackError=null;
+ const returning=callback.searchParams.has('code')||callback.searchParams.has('error')||callback.searchParams.has('error_code')||!!callback.hash;
  if(returning){
    if(!beta||navigator.onLine===false)throw Error('Reconnect to finish sign-in.');
    history.replaceState(null,'',callback.pathname);
-   try{await beta.finish(callback.href);message('Signed in successfully.');}catch(e){beta.cancel();message(e.message||'Sign-in cancelled');}
+   try{await beta.finish(callback.href);}catch(e){beta.cancel();callbackError=e;}
  }
  const who=await resolveIdentity();
  setIdentity(who);
  if(!offline)beta.watch(who.playerId,()=>{if(!busy)lock();});else root.GridAccountBetaClient=null;
  const ready=offline?offlineShield(who):installResumeShield(who);
- $('accountBetaIdentity').textContent=who.kind==='guest'?'Playing as guest':'My Griddi account';
+ $('accountBetaIdentity').textContent=who.kind==='guest'?'Playing as guest':greeting(who);
  $('accountBetaPlayer').textContent=who.playerId?'Player '+who.playerId.slice(0,8).toUpperCase():'Offline guest';
- $('accountBetaInfo').textContent=who.kind==='guest'?'Create an account to keep this guest\'s progress, or sign in to an existing account.':'Signed in. Your local progress is kept separate from other players.';
+
  show('accountBetaGuest',who.kind==='guest');show('accountBetaRegister',who.kind==='guest');show('accountBetaRegistered',who.kind==='account');
  try{await loadScript('levels.js?v='+config.version);await loadScript('club-credits.js?v='+config.version);$('accountBetaCredits').textContent='◉ '+root.GridClubCredits.balance();}catch(_){$('accountBetaCredits').textContent='◉ —';}
- show('accountBetaPanel',true);show('accountBetaGate',false);document.body.classList.remove('beta-gated');ready();
+ show('accountBetaPanel',true);if(!(await root.GridLaunchSplash.complete())||root.GridAccountBetaLocked)return;document.body.classList.remove('beta-gated');ready();
  if(offline){message('Playing offline. Reconnect and reload to manage your account.');for(const b of document.querySelectorAll('#accountBetaPanel button'))b.disabled=true;return;}
  $('accountBetaConvert').onclick=run(async()=>{await oauthReady();beta.cancel();location.assign(await beta.startGoogle('convert'));});
  $('accountBetaExisting').onclick=run(async()=>{
@@ -111,6 +114,27 @@ async function account(){
    await oauthReady();beta.cancel();location.assign(await beta.startGoogle('existing'));
  });
  $('accountBetaSignOut').onclick=run(async()=>{await beta.signOutToGuest();location.replace('my-griddi.html');});
+ if(callbackError?.code==='existing_account'&&who.kind==='guest'){
+  const d=$('accountBetaDuplicate');
+  if(d?.showModal){$('accountBetaDuplicateSignIn').onclick=()=>{d.close();$('accountBetaExisting').click();};$('accountBetaDuplicateCancel').onclick=()=>d.close();d.showModal();}
+  else message(callbackError.message);
+ }else if(callbackError)message(callbackError.message||'Google sign-in could not be completed.');
+ void loadUsername(who);
+}
+async function loadUsername(who){
+ if(offline||!who.playerId||!root.GridAccountBetaClient)return;
+ const rpc=async(name,args={})=>{
+  const before=await beta.who();if(before.playerId!==who.playerId)throw Error('Account changed');
+  const {data,error}=await root.GridAccountBetaClient.rpc(name,{p_expected_player:who.playerId,...args});
+  if(error)throw error;
+  const after=await beta.who();if(after.playerId!==who.playerId||root.GridAccountBetaLocked)throw Error('Account changed');
+  return data;
+ };
+ const render=data=>{if(!data?.username)return;$('accountBetaAlias').textContent=data.username;$('accountBetaName').value=data.username;show('accountBetaUsername',true);show('accountBetaNameControls',who.kind==='account');};
+ try{render(await rpc('gc_public_profile'));}
+ catch(e){if(e?.code!=='PGRST202'&&e?.code!=='42883')console.warn('Public profile unavailable');return;}
+ $('accountBetaSaveName').onclick=run(async()=>{render(await rpc('gc_public_set_username',{p_name:$('accountBetaName').value.trim()}));message('Username updated.');});
+ $('accountBetaRandomName').onclick=run(async()=>{render(await rpc('gc_public_set_username',{p_name:null}));message('Username updated.');});
 }
 async function oauthReady(){
  if(!preview||!navigator.serviceWorker)return;

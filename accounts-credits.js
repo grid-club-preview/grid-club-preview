@@ -19,7 +19,8 @@
       if(!s)return {kind:'signed-out',playerId:null};
       const {user}=unwrap(await client().auth.getUser(s.access_token));
       if(!user||user.id!==s.user.id)throw Error('Session changed');
-      return {kind:user.is_anonymous===false?'account':'guest',playerId:user.id};
+      const name=user.is_anonymous===false?String(user.user_metadata?.given_name||user.user_metadata?.full_name||user.user_metadata?.name||'').trim().split(/\s+/)[0].slice(0,32):'';
+      return {kind:user.is_anonymous===false?'account':'guest',playerId:user.id,firstName:name};
     }
     async function start(provider,mode){
       if(!providers.has(provider)||!['link','sign-in'].includes(mode))throw Error('Invalid sign-in request');
@@ -47,9 +48,9 @@
       storage.removeItem(PENDING);
       const intent=JSON.parse(raw);
       if(Date.now()-intent.createdAt>10*60*1000||Date.now()<intent.createdAt)throw Error('Sign-in expired');
-      if(u.searchParams.has('error')||u.hash){
+      if(u.searchParams.has('error')||u.searchParams.has('error_code')||u.hash){
         const err=u.searchParams.get('error_code')||new URLSearchParams(u.hash.slice(1)).get('error_code')||'';
-        if(['identity_already_exists','email_exists','user_already_exists'].includes(err)){
+        if(['identity_already_exists','identity_already_linked','email_exists','user_already_exists'].includes(err)){
           const e=Error('This Google account already belongs to Griddi. Choose Sign in with Google instead. No guest credits were transferred.');e.code='existing_account';throw e;
         }
         throw Error('Google sign-in was cancelled or could not be completed. Please try again.');
