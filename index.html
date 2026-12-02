@@ -13,10 +13,10 @@
   <link rel="apple-touch-icon" href="./icons/griddi-touch.png">
   <title>Griddi · Puzzle Deck</title>
   <link rel="stylesheet" href="pipe-shift.css?v=0.9.92">
-  <link rel="stylesheet" href="vault-reward.css?v=0.10.7">
+  <link rel="stylesheet" href="vault-reward.css?v=0.10.8">
   <link rel="stylesheet" href="dot-daily.css?v=0.9.25">
   <link rel="stylesheet" href="home-roadmap.css?v=0.9.26">
-  <link rel="stylesheet" href="word-rescue.css?v=0.10.7">
+  <link rel="stylesheet" href="word-rescue.css?v=0.10.8">
   <link rel="stylesheet" href="grid-zero.css?v=0.9.106">
   <link rel="stylesheet" href="blocks-out.css?v=0.9.109">
   <style>
@@ -339,7 +339,7 @@
     .griddiWordmark{font-size:14px;letter-spacing:3px}.griddiMark{display:grid;place-items:center;overflow:hidden;background:#1a2a3c}.griddiMark img{width:84%;height:84%;display:block;object-fit:contain;transform:none}
     #wordRescueScreen .wrRulesCard{padding:18px 16px}#wordRescueScreen .wrRulesCard h3{margin:8px 0 10px}#wordRescueScreen #wrRulesLead{margin:8px 0;font-size:18px}#wordRescueScreen #wrRulesWarning{margin:6px 0 12px}#wordRescueScreen .wrRulesDetails{line-height:1.4}#wordRescueScreen .wrRulesDetails ul{margin:8px 0;padding-left:18px}#wordRescueScreen .wrRulesScore{width:100%;border-collapse:collapse;text-align:center;font-size:12px;margin:10px 0 6px}#wordRescueScreen .wrRulesScore th,#wordRescueScreen .wrRulesScore td{padding:5px 2px;border-bottom:1px solid #345064}#wordRescueScreen .wrRulesScore td{color:var(--mint);font-weight:750}#wordRescueScreen .wrRulesScore th[scope=row]{text-align:left;font-weight:600}
   </style>
-<link rel="stylesheet" href="account-beta.css?v=0.10.7"><meta name="referrer" content="no-referrer"><style id="griddiLaunchStyle">
+<link rel="stylesheet" href="account-beta.css?v=0.10.8"><meta name="referrer" content="no-referrer"><style id="griddiLaunchStyle">
 #accountBetaGate{position:fixed;inset:0;z-index:99999;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#0b1428;color:#f7fbff;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));gap:0;text-align:center;font:16px/1.4 system-ui,sans-serif}
 #accountBetaGate[hidden],#accountBetaGate [hidden]{display:none!important}
 body.beta-gated>:not(#accountBetaGate):not(script){visibility:hidden}
@@ -354,6 +354,12 @@ body.beta-gated>:not(#accountBetaGate):not(script){visibility:hidden}
 #accountBetaGate #griddiLaunchRetry{background:#9be5d0;color:#142c39;border:1px solid #64948f;border-radius:12px;padding:11px 26px;min-height:44px;font:700 16px system-ui,sans-serif;width:auto;cursor:pointer;margin:0}
 #accountBetaGate #griddiLaunchRetry:focus-visible{outline:3px solid #d8c3ff;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.griddiLaunchPiece,#accountBetaGate .griddiLaunchWord{animation:none!important}}
+
+#accountBetaGate[data-compact="true"] .griddiLaunchWord{display:none}
+#accountBetaGate[data-compact="true"] .griddiLaunchPiece{animation-duration:.48s}
+#accountBetaGate[data-compact="true"] .griddiLaunchPiece:nth-of-type(2){animation-delay:.06s}
+#accountBetaGate[data-compact="true"] .griddiLaunchPiece:nth-of-type(3){animation-delay:.12s}
+#accountBetaGate[data-compact="true"] .griddiLaunchPiece:nth-of-type(4){animation-delay:.18s}
 </style></head>
 <body class="beta-gated"><div id="accountBetaGate" aria-label="Griddi loading"><svg viewBox="0 0 512 512" role="img" aria-label="Griddi four-piece puzzle G" xmlns="http://www.w3.org/2000/svg"><defs>
 <linearGradient id="launchBG" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#203451"/><stop offset="1" stop-color="#10182e"/></linearGradient>
@@ -370,7 +376,12 @@ body.beta-gated>:not(#accountBetaGate):not(script){visibility:hidden}
 </g></svg><svg class="griddiLaunchWord" viewBox="0 -5 621 170" role="img" aria-label="Griddi" xmlns="http://www.w3.org/2000/svg"><path fill="#f7f8fc" fill-rule="evenodd" d="M76,7 61,9 46,14 33,21 21,32 12,44 5,59 2,74 2,93 5,107 12,123 26,140 41,150 51,154 73,159 84,159 87,157 107,154 122,147 143,129 144,78 141,74 81,74 79,76 80,99 113,100 116,103 116,115 100,127 90,130 69,130 51,122 42,113 34,96 33,77 39,58 50,46 57,41 71,36 87,36 102,41 119,53 138,35 129,24 112,14 97,9Z M234,44 227,44 217,47 211,51 201,63 198,61 198,47 169,47 170,155 198,154 199,96 203,86 211,78 222,74 235,73 236,47Z M260,2 253,11 253,21 255,25 263,31 276,31 281,29 286,22 286,10 283,5 276,0 263,0Z M257,46 255,47 255,154 283,155 284,47Z M422,5 394,6 394,57 392,59 382,50 374,46 366,44 350,44 331,51 317,64 308,84 306,106 308,118 313,131 320,141 330,150 343,156 362,158 381,152 392,142 394,144 395,155 423,154Z M355,71 375,71 382,75 392,87 394,93 394,109 387,122 377,130 370,132 360,132 354,130 342,120 337,111 336,97 340,84 349,74Z M559,5 533,5 531,7 531,57 529,59 523,53 511,46 503,44 487,44 468,52 452,69 445,88 445,113 453,134 459,142 471,152 484,157 507,157 519,152 530,142 532,144 533,155 560,154 561,8Z M493,71 506,70 517,73 526,81 531,90 532,107 530,114 526,121 515,130 508,132 497,132 491,130 480,121 474,108 474,94 480,81Z M596,0 589,5 586,11 586,21 595,31 609,31 613,29 620,20 620,12 609,0Z M590,46 588,48 588,153 590,155 616,155 617,47Z"/></svg><div class="griddiLaunchFeedback"><p id="accountBetaGateStatus" role="status" aria-live="polite"></p><button id="griddiLaunchRetry" type="button" hidden>Try again</button></div></div><script id="griddiLaunchBoot">(function(root){
 'use strict';
 const gate=document.getElementById('accountBetaGate'),status=document.getElementById('accountBetaGateStatus'),retry=document.getElementById('griddiLaunchRetry');
-const now=()=>performance.now(),start=now(),minimum=1600,deadline=10000;
+// Session storage follows same-tab navigation and OAuth redirects, not permanent device history.
+const launchKey='griddi-launch-completed-v1';
+let compact=false;
+try{compact=sessionStorage.getItem(launchKey)==='1';}catch(_){}
+if(compact)gate.setAttribute('data-compact','true');
+const now=()=>performance.now(),start=now(),minimum=compact?800:1600,deadline=10000;
 let state='starting',loadingTimer,timeoutTimer,finishTimer,settle=null;
 function clear(){clearTimeout(loadingTimer);clearTimeout(timeoutTimer);clearTimeout(finishTimer);}
 function fail(){if(state==='finished'||state==='failed')return;state='failed';clear();status.textContent='Something went wrong.';retry.hidden=false;if(settle){const done=settle;settle=null;done(false);}}
@@ -380,7 +391,7 @@ retry.addEventListener('click',()=>{retry.disabled=true;location.reload();});
 function complete(){
  if(state==='failed'||now()-start>=deadline){fail();return Promise.resolve(false);}
  if(state==='finished')return Promise.resolve(true);
- return new Promise(resolve=>{settle=resolve;finishTimer=setTimeout(()=>{if(state==='failed')return;if(now()-start>=deadline){fail();return;}state='finished';clear();settle=null;gate.hidden=true;resolve(true);},Math.max(0,minimum-(now()-start)));});
+ return new Promise(resolve=>{settle=resolve;finishTimer=setTimeout(()=>{if(state==='failed')return;if(now()-start>=deadline){fail();return;}state='finished';clear();settle=null;try{sessionStorage.setItem(launchKey,'1');}catch(_){}gate.hidden=true;resolve(true);},Math.max(0,minimum-(now()-start)));});
 }
 root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'});
 })(globalThis);</script>
@@ -469,7 +480,7 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
         <p id="backendCheckMessage" role="status" aria-live="polite">Checking configuration…</p>
         <button id="testBackend" type="button">Test connection</button>
       </details>
-      <nav class="abFooter"><a href="my-griddi.html">My Griddi</a></nav><footer class="homeVersion" id="homeVersion">Griddi · v0.10.7 beta</footer>
+      <nav class="abFooter"><a href="my-griddi.html">My Griddi</a></nav><footer class="homeVersion" id="homeVersion">Griddi · v0.10.8 beta</footer>
     </section>
     <section id="blocksOutScreen" hidden>
 <div class="wrHeader"><button class="back" id="boBack" type="button" aria-label="Back">‹</button><div class="wrHeading"><div class="eyebrow">GRIDDI · PUZZLE DECK</div><h2>Blocks Out</h2></div><span class="clubWalletBadge" id="boWallet" aria-label="Club Credits balance">◉ 0</span></div>
@@ -1028,7 +1039,7 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
       </div>
       
       <div class="adSlot" id="adSlot" aria-hidden="true" hidden></div>
-      <footer>Griddi · v0.10.7 beta</footer>
+      <footer>Griddi · v0.10.8 beta</footer>
     </section>
   </main>
   <div class="pauseLayer" id="dotDailyCompleteLayer" hidden role="dialog" aria-modal="true" aria-labelledby="dotDailyCompleteTitle">
@@ -1082,5 +1093,5 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
   
   
   
-<script>window.GRIDDI_BETA_GAME_SCRIPTS=["ranked.js?v=0.10.7","stats-utils.js?v=0.10.7","puzzle.js?v=0.10.7","levels.js?v=0.10.7","win-messages.js?v=0.10.7","daily-journey.js?v=0.10.7","club-credits.js?v=0.10.7","game-prepare.js?v=0.10.7","game.js?v=0.10.7","pipe-engine.js?v=0.10.7","vault-reward.js?v=0.10.7","pipe-shift.js?v=0.10.7","word-rescue-lexicon.js?v=0.10.7","word-rescue-engine.js?v=0.10.7","word-rescue.js?v=0.10.7","grid-zero-engine.js?v=0.10.7","zero-campaign-rules.js?v=0.10.7","zero-down-levels.js?v=0.10.7","zero-down-daily-rules.js?v=0.10.7","zero-down-daily.js?v=0.10.7","grid-zero.js?v=0.10.7","blocks-out-engine.js?v=0.10.7","blocks-out.js?v=0.10.7","edge-navigation.js?v=0.10.7"]</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script><script src="backend-config.js?v=0.10.7" defer></script><script src="account-beta-config.js?v=0.10.7" defer></script><script src="player-storage.js?v=0.10.7" defer></script><script src="preview-migration.js?v=0.10.7" defer></script><script src="accounts-credits.js?v=0.10.7" defer></script><script src="account-beta-core.js?v=0.10.7" defer></script><script src="account-beta-runtime.js?v=0.10.7" defer></script></body>
+<script>window.GRIDDI_BETA_GAME_SCRIPTS=["ranked.js?v=0.10.8","stats-utils.js?v=0.10.8","puzzle.js?v=0.10.8","levels.js?v=0.10.8","win-messages.js?v=0.10.8","daily-journey.js?v=0.10.8","club-credits.js?v=0.10.8","game-prepare.js?v=0.10.8","game.js?v=0.10.8","pipe-engine.js?v=0.10.8","vault-reward.js?v=0.10.8","pipe-shift.js?v=0.10.8","word-rescue-lexicon.js?v=0.10.8","word-rescue-engine.js?v=0.10.8","word-rescue.js?v=0.10.8","grid-zero-engine.js?v=0.10.8","zero-campaign-rules.js?v=0.10.8","zero-down-levels.js?v=0.10.8","zero-down-daily-rules.js?v=0.10.8","zero-down-daily.js?v=0.10.8","grid-zero.js?v=0.10.8","blocks-out-engine.js?v=0.10.8","blocks-out.js?v=0.10.8","edge-navigation.js?v=0.10.8"]</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script><script src="backend-config.js?v=0.10.8" defer></script><script src="account-beta-config.js?v=0.10.8" defer></script><script src="player-storage.js?v=0.10.8" defer></script><script src="preview-migration.js?v=0.10.8" defer></script><script src="accounts-credits.js?v=0.10.8" defer></script><script src="account-beta-core.js?v=0.10.8" defer></script><script src="account-beta-runtime.js?v=0.10.8" defer></script></body>
 </html>
