@@ -69,3 +69,5 @@ body.sg-racing{overflow:hidden;overscroll-behavior:none;touch-action:none;-webki
 #creditsDialog{width:min(320px,calc(100% - 36px));padding:22px;border:1px solid #526b80;border-radius:16px;background:#203244;color:#e5edf5;text-align:center;box-shadow:0 12px 40px #07101a90}
 #creditsDialog::backdrop{background:#09131cbb}
 #creditsDialog h2{margin:0 0 18px;font-size:20px}
+
+.testCreditNote{font-size:11px;color:#a9bdce;text-align:center;margin-top:-4px}
