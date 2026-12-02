@@ -1,5 +1,5 @@
-/* Griddi v0.9.116 · Starting Grid multi-lap races */
-const CACHE='gridclub-pwa-v0.9.116';
+/* Griddi v0.9.117 · Blocks Out interlocking Fiendish */
+const CACHE='gridclub-pwa-v0.9.117';
 const APP_FILES=[
   './','./index.html',
   './starting-grid.html','./starting-grid.css?v=0.9.116','./starting-grid-engine.js?v=0.9.116','./starting-grid.js?v=0.9.116',
@@ -25,7 +25,7 @@ const APP_FILES=[
   './zero-down-daily.js?v=0.9.92',
   './grid-zero.js?v=0.9.97',
   './edge-navigation.js?v=0.9.102',
-  './blocks-out-engine.js?v=0.9.112',
+  './blocks-out-engine.js?v=0.9.117',
   './blocks-out.js?v=0.9.111',
   './blocks-out.css?v=0.9.109',
   './vault-reward.js?v=0.9.25',
