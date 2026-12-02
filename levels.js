@@ -3640,7 +3640,7 @@ const ITEMS=[
 ];
 const COMPLETION={5:2,7:3,9:4,11:5};
 const STAGE_BONUS=5; // legacy API compatibility
-const REWARD_CURVES=Object.freeze(Object.fromEntries(Object.entries({"dot":[5,10,10,10,15,15,20,20,20,25,30,35,40,50,60],"pipe":[5,10,20,30,45,60],"word":[5,10,10,10,15,15,20,20,25,30,35,40,45,50,60],"zero":[5,10,10,15,20,20,30,35,40,50,60],"blocks":[5,20,35,45,55,60]}).map(([k,v])=>[k,Object.freeze(v)])));
+const REWARD_CURVES=Object.freeze(Object.fromEntries(Object.entries({"dot":[5,10,10,10,15,15,20,20,20,25,30,35,40,50,60],"pipe":[5,10,20,30,45,60],"word":[5,10,10,10,15,15,20,20,25,30,35,40,45,50,60],"zero":[5,10,10,15,20,20,30,35,40,50,60]}).map(([k,v])=>[k,Object.freeze(v)])));
 const levelReward=(game,n)=>Number.isInteger(n)?REWARD_CURVES[game]?.[n-1]||0:0;
 const COST=5;
 const BY_ID=new Map(ITEMS.map(x=>[x.id,x]));

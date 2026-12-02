@@ -37,7 +37,7 @@
  }
  function awardLevel(game,n){
    const amount=levels.levelReward(game,n);
-   const ids={pipe:'club:pipe:v8:stage:'+n,word:'club:word-campaign-v1:'+n+':complete',zero:'club:zero-campaign-v1:'+n,blocks:'club:blocks-out:level:'+n};
+   const ids={pipe:'club:pipe:v8:stage:'+n,word:'club:word-campaign-v1:'+n+':complete',zero:'club:zero-campaign-v1:'+n};
    if(!amount||!Object.prototype.hasOwnProperty.call(ids,game))return {awarded:0,saveFailed:true,balance:balance()};
    return award(ids[game],amount,game+'-level-up');
  }

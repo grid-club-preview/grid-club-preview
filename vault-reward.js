@@ -10,11 +10,20 @@ function show(target,settings={}){
  const wallet=typeof settings.wallet==='string'?document.getElementById(settings.wallet):settings.wallet;
  const balance=()=>Number(settings.getBalance?.()??settings.balance)||0;
  const from=Math.max(0,balance()-earned),reduced=!!root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
- const title=create('div','vaultEarned','◉ +'+earned+' Club Credits'),button=create('button','vaultCollect','Fill vault');button.type='button';button.setAttribute('aria-label','Collect '+earned+' Club Credits');
- host.append(title,button);if(wallet)wallet.textContent='◉ '+from;
+ const primary=typeof settings.primary==='string'?document.getElementById(settings.primary):settings.primary;
+ const title=create('div','vaultEarned','◉ +'+earned+' Club Credits'),button=primary||create('button','vaultCollect','Fill vault');
+ const original=primary?{label:settings.nextLabel||button.textContent,click:button.onclick,disabled:!!button.disabled,aria:button.getAttribute?.('aria-label')}:null;
+ button.type='button';button.textContent='Fill vault';button.setAttribute('aria-label','Collect '+earned+' Club Credits');
+ if(primary){host.append(title);button.disabled=false;}else host.append(title,button);
+ if(wallet)wallet.textContent='◉ '+from;
  let raf=0,done=false,active=false,layer=null,coins=[];
  const plan=batches(earned);
- function finish(){if(done)return;done=true;host._vaultDispose=null;if(raf)root.cancelAnimationFrame(raf);for(const c of coins)c.remove();if(layer){try{layer.hidePopover?.();}catch(_){}layer.remove();}if(wallet)wallet.textContent='◉ '+balance();host.hidden=true;document.removeEventListener('visibilitychange',visibility);settings.onCollected?.();}
+ function finish(dispose=false){if(done)return;done=true;host._vaultDispose=null;if(raf)root.cancelAnimationFrame(raf);for(const c of coins)c.remove();if(layer){try{layer.hidePopover?.();}catch(_){}layer.remove();}if(wallet)wallet.textContent='◉ '+balance();
+ if(primary){button.onclick=original.click;button.textContent=original.label;button.disabled=original.disabled;if(original.aria==null)button.removeAttribute?.('aria-label');else button.setAttribute('aria-label',original.aria);title.textContent='Credits collected ✓';}
+ host.hidden=!primary||dispose;document.removeEventListener('visibilitychange',visibility);
+ // Leaving a level reward untouched must not mark its persisted collection complete.
+ if(!primary||active)settings.onCollected?.();
+ }
  function visibility(){if(document.hidden&&active)finish();}
  function surface(){const modal=host.closest?.('dialog[open]');if(!modal)return document.body;
  // A normal body child sits behind a native modal. A manual popover is above it.
@@ -24,7 +33,7 @@ function show(target,settings={}){
  button.onclick=()=>{if(done||active||settings.canCollect?.()===false)return;active=true;button.disabled=true;button.textContent='Filling vault…';settings.onStart?.();if(reduced){finish();return;}const start=performance.now();let launched=0,arrived=0,shown=0;
  function frame(now){if(done)return;const t=Math.max(0,now-start);while(launched<plan.length&&t>=plan[launched].launch){spawn();launched++;}while(arrived<plan.length&&t>=plan[arrived].launch+FLIGHT_MS){shown+=plan[arrived].amount;arrived++;}if(wallet)wallet.textContent='◉ '+(from+shown);if(t<DURATION_MS)raf=root.requestAnimationFrame(frame);else finish();}
  raf=root.requestAnimationFrame(frame);};
- document.addEventListener('visibilitychange',visibility);host._vaultDispose=finish;
+ document.addEventListener('visibilitychange',visibility);host._vaultDispose=()=>finish(true);
 }
 root.GridClubVault=Object.freeze({show,DURATION_MS,batches});
 })(globalThis);

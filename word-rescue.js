@@ -502,9 +502,8 @@ function finished(){
  $('wrResultOutcome').textContent=won?'You saved Gridda!':'You didn’t save Gridda!';
  $('wrResultText').textContent=(raft?'You built ':'You stacked ')+count+material+' using '+state.words.length+(state.words.length===1?' word':' words')+' in '+Math.round(state.elapsedMs/1000)+' seconds.';
  const note=c?campaignFinish(state).trim():'';
- globalThis.GridClubVault?.show('wrCampaignVault',{earned:state.campaignReward||0,balance:balance(),wallet:'wrWallet',getBalance:balance,canCollect:()=>performance.now()>=resultReadyAt});
  $('wrResultCampaignNote').textContent=note;$('wrResultCampaignNote').hidden=!note;
- $('wrTryAgain').textContent=c?(won?(c.stage<3?'Continue ›':c.level<15?'Level up ›':'Finish ✓'):'↻ Retry'):'↻ Play again';
+ $('wrTryAgain').textContent=c?(won?(c.stage<3?'Continue ›':c.level<15?'Level Up ›':'Finish ✓'):'↻ Retry'):'↻ Play again';
  $('wrResultModes').textContent=c?'‹ Challenge menu':'‹ Menu';
  $('wrResult').dataset.outcome=won?'won':'lost';
  $('wrResult').dataset.context=c||state.daily?'campaign':'free';
@@ -515,7 +514,7 @@ function finished(){
  // still in flight when the rescue ends, including a rapid Build double-tap.
  resultReadyAt=performance.now()+RESULT_TAP_GUARD_MS;
  const finishedRun=state;
- $('wrResult').hidden=false;$('wrDock').hidden=true;if(state.daily)showDailyVault();
+ $('wrResult').hidden=false;$('wrDock').hidden=true;if(state.daily)showDailyVault();else globalThis.GridClubVault?.show('wrCampaignVault',{earned:state.campaignReward||0,balance:balance(),wallet:'wrWallet',getBalance:balance,primary:c&&state.campaignReward?'wrTryAgain':null,canCollect:()=>performance.now()>=resultReadyAt});
  $('wrTryAgain').disabled=true;
  if(typeof globalThis.setTimeout==='function')globalThis.setTimeout(()=>{
    if(state===finishedRun&&screen==='play'&&(state.won||state.expired)&&!dailyBusy)$('wrTryAgain').disabled=false;

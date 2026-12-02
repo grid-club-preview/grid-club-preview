@@ -1003,7 +1003,7 @@
     const vaultError=mode==='level'?!!levelReward?.saveFailed:!!result.dailyCreditSaveFailed;
     globalThis.GridClubVault?.show('dotVaultReward',{
       earned:vaultError?0:vaultEarned,balance:walletBalance(),wallet:'gameWallet',getBalance:walletBalance,
-      detail:mode==='level'&&levelReward?.stageBonus?`Includes +${levelReward.stageBonus} level bonus`:''
+      primary:mode==='level'&&newLevelUp?'next':null,nextLabel:finalLevelUp?'View all levels →':'Level Up ›'
     });
     if(vaultEarned>0&&!vaultError){
       $('levelReward').hidden=true;

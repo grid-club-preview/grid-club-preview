@@ -919,8 +919,7 @@ function victory(){const phrases=globalThis.GridClubWinMessages?.pipeShift||{};c
  const earned=(creditReward?.puzzle||0)+(creditReward?.stage||0)+(creditReward?.daily||0);
  $('pipeCreditReward').hidden=!creditReward?.saveFailed;
  $('pipeCreditReward').textContent=creditReward?.saveFailed?'Some credit rewards could not be saved.':'';
- globalThis.GridClubVault?.show('pipeVaultReward',{earned,balance:creditBalance(),wallet:'pipePlayWallet',getBalance:creditBalance,
-   detail:''});
+
  $('pipeResultTitle').textContent=names[(moves+(currentLevel||0))%names.length];
  if(mode==='random'){$('pipeResultMessage').textContent=`${moves} moves`;$('pipeResultNext').hidden=false;$('pipeResultNext').textContent='Next puzzle →';$('pipeResultLevels').textContent='Back to Just Play';}
  else if(mode==='daily'||mode==='practice'){$('pipeResultMessage').textContent=`${moves} moves · ${dailyDay}${dailyPractice?' · practice':''}`;$('pipeResultNext').hidden=true;$('pipeResultLevels').textContent='Daily leaderboard';}
@@ -948,6 +947,8 @@ function victory(){const phrases=globalThis.GridClubWinMessages?.pipeShift||{};c
  $('pipeDailyRemainingWin').textContent=todayCompleted?journey?.remainingLabel()||'':'';
  journey.update('pipeShift',todayCompleted,'pipeDailyNextWin','pipeDailyTomorrowWin','pipeDailyHomeWin');
  $('pipeDailyRankWin').hidden=!todayCompleted;$('pipeDailyRankWin').textContent=pipeDailyConfirmation(progress.daily[dailyDay]);
+ if(mode==='levels'&&justClearedStage&&earned){$('pipeResultNext').hidden=false;$('pipeResultNext').textContent=currentLevel===MAX?'View all levels ›':'Level Up ›';}
+ globalThis.GridClubVault?.show('pipeVaultReward',{earned,balance:creditBalance(),wallet:'pipePlayWallet',getBalance:creditBalance,primary:mode==='levels'&&justClearedStage?'pipeResultNext':null});
  result.hidden=false;
 }
 function back(){if(section==='game'){if(mode==='daily'||mode==='practice')dailyMenu();else mode==='random'?menu():stageMenu(stage);}
@@ -960,7 +961,7 @@ $('pipeDailyNextWin').onclick=$('pipeDailyNext').onclick=()=>globalThis.GridClub
 $('pipeGoalAll').onclick=()=>chooseRandomGoal('all');
 $('pipeGoalAny').onclick=()=>chooseRandomGoal('any');
 $('pipeRandomChoices').addEventListener('click',ev=>{const b=ev.target.closest('[data-pipe-tier]');if(b){const tier=b.dataset.pipeTier,goal=progress.randomGoal==='any'?'any':'all',active=progress.active[`random:${tier}:${goal}`];if(active&&!confirm('Replace your unfinished puzzle for this difficulty and objective?'))return;startRandom(tier,true);}});
-$('pipeResultNext').onclick=()=>mode==='random'?startRandom(currentTier,true):startLevel(currentLevel+1);
+$('pipeResultNext').onclick=()=>mode==='random'?startRandom(currentTier,true):currentLevel===MAX?stages():startLevel(currentLevel+1);
 $('pipeResultLevels').onclick=()=>mode==='random'?menu():mode==='daily'||mode==='practice'?dailyMenu():stages();
 $('pipeTrialStart').onclick=()=>{if(!trialPending||section!=='game')return;trialPending=false;$('pipeTimeIntro').hidden=true;startTicker();saveCurrent();};
 $('pipeRetry').onclick=retry;

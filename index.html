@@ -13,10 +13,10 @@
   <link rel="apple-touch-icon" href="./icons/griddi-touch.png">
   <title>Griddi · Puzzle Deck</title>
   <link rel="stylesheet" href="pipe-shift.css?v=0.9.92">
-  <link rel="stylesheet" href="vault-reward.css?v=0.10.10">
+  <link rel="stylesheet" href="vault-reward.css?v=0.10.11">
   <link rel="stylesheet" href="dot-daily.css?v=0.9.25">
   <link rel="stylesheet" href="home-roadmap.css?v=0.9.26">
-  <link rel="stylesheet" href="word-rescue.css?v=0.10.10">
+  <link rel="stylesheet" href="word-rescue.css?v=0.10.11">
   <link rel="stylesheet" href="grid-zero.css?v=0.9.106">
   <link rel="stylesheet" href="blocks-out.css?v=0.9.109">
   <style>
@@ -339,7 +339,7 @@
     .griddiWordmark{font-size:14px;letter-spacing:3px}.griddiMark{display:grid;place-items:center;overflow:hidden;background:#1a2a3c}.griddiMark img{width:84%;height:84%;display:block;object-fit:contain;transform:none}
     #wordRescueScreen .wrRulesCard{padding:18px 16px}#wordRescueScreen .wrRulesCard h3{margin:8px 0 10px}#wordRescueScreen #wrRulesLead{margin:8px 0;font-size:18px}#wordRescueScreen #wrRulesWarning{margin:6px 0 12px}#wordRescueScreen .wrRulesDetails{line-height:1.4}#wordRescueScreen .wrRulesDetails ul{margin:8px 0;padding-left:18px}#wordRescueScreen .wrRulesScore{width:100%;border-collapse:collapse;text-align:center;font-size:12px;margin:10px 0 6px}#wordRescueScreen .wrRulesScore th,#wordRescueScreen .wrRulesScore td{padding:5px 2px;border-bottom:1px solid #345064}#wordRescueScreen .wrRulesScore td{color:var(--mint);font-weight:750}#wordRescueScreen .wrRulesScore th[scope=row]{text-align:left;font-weight:600}
   </style>
-<link rel="stylesheet" href="account-beta.css?v=0.10.10"><meta name="referrer" content="no-referrer"><style id="griddiLaunchStyle">
+<link rel="stylesheet" href="account-beta.css?v=0.10.11"><meta name="referrer" content="no-referrer"><style id="griddiLaunchStyle">
 #accountBetaGate{position:fixed;inset:0;z-index:99999;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#0b1428;color:#f7fbff;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));gap:0;text-align:center;font:16px/1.4 system-ui,sans-serif}
 #accountBetaGate[hidden],#accountBetaGate [hidden]{display:none!important}
 body.beta-gated>:not(#accountBetaGate):not(script){visibility:hidden}
@@ -480,7 +480,7 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
         <p id="backendCheckMessage" role="status" aria-live="polite">Checking configuration…</p>
         <button id="testBackend" type="button">Test connection</button>
       </details>
-      <nav class="abFooter"><a href="my-griddi.html">My Griddi</a></nav><footer class="homeVersion" id="homeVersion">Griddi · v0.10.10 beta</footer>
+      <nav class="abFooter"><a href="my-griddi.html">My Griddi</a></nav><footer class="homeVersion" id="homeVersion">Griddi · v0.10.11 beta</footer>
     </section>
     <section id="blocksOutScreen" hidden>
 <div class="wrHeader"><button class="back" id="boBack" type="button" aria-label="Back">‹</button><div class="wrHeading"><div class="eyebrow">GRIDDI · PUZZLE DECK</div><h2>Blocks Out</h2></div><span class="clubWalletBadge" id="boWallet" aria-label="Club Credits balance">◉ 0</span></div>
@@ -488,7 +488,7 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
 <details class="gzCard gzRules" open><summary>How to play</summary><div class="gzRulesCopy"><p>Slide mint blocks through any exit they fit. On higher difficulties, match coloured blocks to their exits. Arrows restrict movement. Grey blocks cannot exit until activated, or are obstacles. Dark patterned squares are permanent walls. Numbered special pieces belong to matching pairs.</p><p>Bring a key next to a lock, or heat next to ice. Join magnets at their matching arrow tips. Bring a battery to the motor to rotate it; clear highlighted squares first. Resolve special pieces and remove all removable blocks to win.</p><p>Change direction without lifting your finger. Each straight slide counts as one move. Undo adds one move.</p></div></details><p class="gzFine">Just Play only. No Club Credits or global rankings yet.</p></div>
 <dialog id="boPicker" class="gcDifficultyDialog" aria-labelledby="boPickerTitle"><div class="gcDialogHeader"><h3 id="boPickerTitle">Choose difficulty</h3><button id="boPickerClose" type="button" aria-label="Close">×</button></div><button class="gzPrimary" data-mode="beginner" type="button">Beginner ›</button><button class="gzPrimary" data-mode="easy" type="button" disabled>Easy · 🔒</button><button class="gzPrimary" data-mode="medium" type="button" disabled>Medium · 🔒</button><button class="gzPrimary" data-mode="hard" type="button" disabled>Hard · 🔒</button><button class="gzPrimary" data-mode="expert" type="button" disabled>Expert · 🔒</button><button class="gzPrimary" data-mode="fiendish" type="button" disabled>Fiendish · 🔒</button><p class="gzFine">Complete a difficulty to unlock the next one.</p></dialog>
 <div id="boPlay" hidden><p id="boDifficulty" class="boDifficulty"></p><div class="gzStats"><div class="gzStat"><small>Blocks out</small><strong id="boOut">0/3</strong></div><div class="gzStat"><small>Moves</small><strong id="boMoves">0</strong></div><div class="gzStat"><small>Time</small><strong id="boTime">00:00</strong></div></div>
-<div class="boBoardWrap"><div id="boBoard" class="boBoard" aria-label="Blocks Out puzzle"></div><div id="boResult" class="boResult" hidden><div class="boResultInner"><h3 id="boResultHeading">Blocks Out!</h3><p id="boResultText"></p><p id="boUnlock" hidden></p><div id="boVault" class="vaultReward" hidden></div><button id="boResultLevelUp" class="gzPrimary" type="button" hidden>Level up ›</button><button id="boResultNext" class="gzPrimary" type="button">New puzzle ›</button><button id="boResultMenu" class="gzSecondary" type="button">‹ Menu</button></div></div></div><p id="boMessage" class="boMessage" role="status" aria-live="polite"></p>
+<div class="boBoardWrap"><div id="boBoard" class="boBoard" aria-label="Blocks Out puzzle"></div><div id="boResult" class="boResult" hidden><div class="boResultInner"><h3 id="boResultHeading">Blocks Out!</h3><p id="boResultText"></p><p id="boUnlock" hidden></p><button id="boResultLevelUp" class="gzPrimary" type="button" hidden>Next difficulty ›</button><button id="boResultNext" class="gzPrimary" type="button">New puzzle ›</button><button id="boResultMenu" class="gzSecondary" type="button">‹ Menu</button></div></div></div><p id="boMessage" class="boMessage" role="status" aria-live="polite"></p>
 <button id="boRecover" class="gzSecondary" type="button" hidden>↶ Undo to before connection</button><div class="boControls"><button id="boUndo" class="gzSecondary" type="button">↶ Undo</button><button id="boHint" class="gzSecondary" type="button">✧ Hint</button><button id="boRestart" class="gzSecondary" type="button">↻ Restart</button><button id="boNew" class="gzSecondary" type="button">New puzzle</button></div></div></section>
     <section id="gridZeroScreen" hidden>
       <div class="wrHeader"><button class="back" id="gzBack" type="button" aria-label="Back">‹</button><div class="wrHeading"><div class="eyebrow" id="gzHeaderEyebrow">GRIDDI · PUZZLE DECK</div><h2 id="gzHeaderTitle">Zero Down</h2></div><span class="clubWalletBadge" id="gzWallet" aria-label="Club Credits balance">◉ 0</span></div>
@@ -1039,7 +1039,7 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
       </div>
       
       <div class="adSlot" id="adSlot" aria-hidden="true" hidden></div>
-      <footer>Griddi · v0.10.10 beta</footer>
+      <footer>Griddi · v0.10.11 beta</footer>
     </section>
   </main>
   <div class="pauseLayer" id="dotDailyCompleteLayer" hidden role="dialog" aria-modal="true" aria-labelledby="dotDailyCompleteTitle">
@@ -1093,5 +1093,5 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
   
   
   
-<script>window.GRIDDI_BETA_GAME_SCRIPTS=["ranked.js?v=0.10.10","stats-utils.js?v=0.10.10","puzzle.js?v=0.10.10","levels.js?v=0.10.10","win-messages.js?v=0.10.10","daily-journey.js?v=0.10.10","club-credits.js?v=0.10.10","game-prepare.js?v=0.10.10","game.js?v=0.10.10","pipe-engine.js?v=0.10.10","vault-reward.js?v=0.10.10","pipe-shift.js?v=0.10.10","word-rescue-lexicon.js?v=0.10.10","word-rescue-engine.js?v=0.10.10","word-rescue.js?v=0.10.10","grid-zero-engine.js?v=0.10.10","zero-campaign-rules.js?v=0.10.10","zero-down-levels.js?v=0.10.10","zero-down-daily-rules.js?v=0.10.10","zero-down-daily.js?v=0.10.10","grid-zero.js?v=0.10.10","blocks-out-engine.js?v=0.10.10","blocks-out.js?v=0.10.10","edge-navigation.js?v=0.10.10"]</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script><script src="backend-config.js?v=0.10.10" defer></script><script src="account-beta-config.js?v=0.10.10" defer></script><script src="player-storage.js?v=0.10.10" defer></script><script src="preview-migration.js?v=0.10.10" defer></script><script src="accounts-credits.js?v=0.10.10" defer></script><script src="account-beta-core.js?v=0.10.10" defer></script><script src="account-beta-runtime.js?v=0.10.10" defer></script></body>
+<script>window.GRIDDI_BETA_GAME_SCRIPTS=["ranked.js?v=0.10.11","stats-utils.js?v=0.10.11","puzzle.js?v=0.10.11","levels.js?v=0.10.11","win-messages.js?v=0.10.11","daily-journey.js?v=0.10.11","club-credits.js?v=0.10.11","game-prepare.js?v=0.10.11","game.js?v=0.10.11","pipe-engine.js?v=0.10.11","vault-reward.js?v=0.10.11","pipe-shift.js?v=0.10.11","word-rescue-lexicon.js?v=0.10.11","word-rescue-engine.js?v=0.10.11","word-rescue.js?v=0.10.11","grid-zero-engine.js?v=0.10.11","zero-campaign-rules.js?v=0.10.11","zero-down-levels.js?v=0.10.11","zero-down-daily-rules.js?v=0.10.11","zero-down-daily.js?v=0.10.11","grid-zero.js?v=0.10.11","blocks-out-engine.js?v=0.10.11","blocks-out.js?v=0.10.11","edge-navigation.js?v=0.10.11"]</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script><script src="backend-config.js?v=0.10.11" defer></script><script src="account-beta-config.js?v=0.10.11" defer></script><script src="player-storage.js?v=0.10.11" defer></script><script src="preview-migration.js?v=0.10.11" defer></script><script src="accounts-credits.js?v=0.10.11" defer></script><script src="account-beta-core.js?v=0.10.11" defer></script><script src="account-beta-runtime.js?v=0.10.11" defer></script></body>
 </html>
