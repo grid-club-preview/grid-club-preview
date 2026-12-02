@@ -61,3 +61,11 @@ body.sg-racing{overflow:hidden;overscroll-behavior:none;touch-action:none;-webki
 .gearNumbers span.engaged{background:#80dfc0;color:#122b2b}
 @media(max-width:350px){.gearControls button{font-size:13px}.gearControls{gap:4px}}
 @media(max-height:450px){.gearControls button{min-height:44px}}
+
+/* Credit alternatives, only shown when the player cannot afford race entry. */
+.creditOptions{display:grid;gap:8px;margin:10px 0 4px}
+.creditOptions button,.creditOptions a{display:flex;align-items:center;justify-content:center;min-height:48px;padding:10px 8px;border-radius:12px;border:1px solid #537583;background:#2b4053;color:#e5edf5;font:inherit;font-weight:700;text-align:center;text-decoration:none;line-height:1.3}
+.creditOptions a{background:transparent;border-color:#40566a;color:#a4f0d9}
+#creditsDialog{width:min(320px,calc(100% - 36px));padding:22px;border:1px solid #526b80;border-radius:16px;background:#203244;color:#e5edf5;text-align:center;box-shadow:0 12px 40px #07101a90}
+#creditsDialog::backdrop{background:#09131cbb}
+#creditsDialog h2{margin:0 0 18px;font-size:20px}

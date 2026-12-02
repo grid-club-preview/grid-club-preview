@@ -272,6 +272,10 @@
   root.addEventListener('storage',()=>{if(mode!=='race'&&mode!=='countdown'){best=readBest()||best;quote();}});
   for(const c of Catalog.cars)option($('carFilter'),c.id,c.name);
   $('recordType').addEventListener('change',renderBoard);$('carFilter').addEventListener('change',renderBoard);$('circuit').addEventListener('change',selectRace);$('vehicle').addEventListener('change',selectRace);$('buyCar').addEventListener('click',buy);
+  for(const id of ['watchAd','buyCredits'])$(id).addEventListener('click',()=>{
+    if(active()||starting||buying||$('earn').hidden)return;
+    const dialog=$('creditsDialog');if(!dialog.open)dialog.showModal();
+  });
   $('start').addEventListener('click',start);
   setRaceUI(false);best=readBest();quote();hud();draw();
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});

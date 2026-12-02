@@ -1,8 +1,8 @@
-/* Griddi v0.9.120 · Starting Grid gears */
-const CACHE='gridclub-pwa-v0.9.120';
+/* Griddi v0.9.121 · Starting Grid credit options */
+const CACHE='gridclub-pwa-v0.9.121';
 const APP_FILES=[
   './','./index.html',
-  './starting-grid.html','./starting-grid.css?v=0.9.120','./starting-grid-engine.js?v=0.9.120','./starting-grid.js?v=0.9.120',
+  './starting-grid.html','./starting-grid.css?v=0.9.121','./starting-grid-engine.js?v=0.9.120','./starting-grid.js?v=0.9.121',
   './puzzle.js?v=0.9.66',
   './levels.js?v=0.9.84',
   './win-messages.js?v=0.9.105',
