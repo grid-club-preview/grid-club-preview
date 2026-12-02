@@ -232,7 +232,7 @@ async function refreshDailyBoard(){
  const request=++dailyBoardRequest,list=$('wrDailyRows');list.replaceChildren();$('wrDailyRank').textContent='Loading global rankings…';
  if(!rankedReady()){$('wrDailyRank').textContent='Global leaderboard unavailable offline.';return;}
  try{const result=await globalThis.GridRanked.call('word_daily_board');if(screen!=='daily'||request!==dailyBoardRequest)return;
- for(const row of result.entries||[]){const tr=document.createElement('tr');for(const v of [row.rank<=3?['🥇','🥈','🥉'][row.rank-1]:row.rank,row.isYou?'You':row.name,row.rescues+'/3',row.score]){const td=document.createElement('td');td.textContent=v;tr.append(td);}list.append(tr);}
+ for(const row of result.entries||[]){const tr=document.createElement('tr');for(const v of [row.rank<=3?['🥇','🥈','🥉'][row.rank-1]:row.rank,(row.name||'Player')+(row.isYou?' (You)':''),row.rescues+'/3',row.score]){const td=document.createElement('td');td.textContent=v;tr.append(td);}list.append(tr);}
  $('wrDailyRank').textContent=result.yourRank?'Your position: '+result.yourRank+' of '+result.total:result.total?result.total+' ranked players':'No ranked rescues yet today.';
  }catch(_){if(screen==='daily'&&request===dailyBoardRequest)$('wrDailyRank').textContent='Could not load rankings. Try Refresh.';}
 }
@@ -383,7 +383,7 @@ async function renderScoreboard(){
    for(const row of rows){
      const tr=document.createElement('tr');
      if(row.isYou)tr.className='wrBoardYou';
-     for(const value of [String(row.rank<=3?['🥇','🥈','🥉'][row.rank-1]:row.rank),row.isYou?'You':row.name,String(row.score)]){
+     for(const value of [String(row.rank<=3?['🥇','🥈','🥉'][row.rank-1]:row.rank),(row.name||'Player')+(row.isYou?' (You)':''),String(row.score)]){
        const td=document.createElement('td');td.textContent=value;tr.append(td);
      }
      list.append(tr);

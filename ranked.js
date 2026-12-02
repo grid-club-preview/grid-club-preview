@@ -58,6 +58,18 @@
         if(action==='zero_level_submit'&&Number.isInteger(data.level))window.GridSecureWallet?.queueReward('zero-level',data.level);
       }
     }
+    // Dot returns aggregate stats; Pipe can omit the player's own row outside the top ten.
+    // Fetch the current verified public alias, never the Google account name.
+    if(['stats','pipe_leaderboard'].includes(action)&&pinned&&window.GridAccountBetaActive){
+      let timer;
+      try{
+        const profile=await Promise.race([sb.rpc('gc_public_profile',{p_expected_player:pinned}),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),1500);})]);
+        const {data:{session},error}=await sb.auth.getSession();
+        if(window.GridAccountBetaLocked||error||session?.user.id!==pinned)throw new Error('Account changed; discard ranked response');
+        if(typeof profile?.data?.username==='string')data.yourName=profile.data.username;
+      }catch(e){if(window.GridAccountBetaLocked)throw e;}
+      finally{clearTimeout(timer);}
+    }
     return data;
   }
   window.GridRanked={configured:ready,call,getClient,ensureSession:auth};

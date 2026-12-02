@@ -495,13 +495,13 @@
         const label=document.createElement('span');
         label.textContent=`${position}. ${typeof row.name==='string'&&row.name.trim()?row.name.slice(0,32):'Player'}`;
         const value=document.createElement('strong');value.textContent=fmtSeconds(elapsed);
-        if(eligible&&rank===position){entry.dataset.you='true';label.textContent=`${position}. You`;}
+        if(row.isYou===true){entry.dataset.you='true';label.textContent=`${position}. ${row.name||stats?.yourName||'Player'} (You)`;}
         entry.append(label,value);box.append(entry);
       }
     }
     if(eligible&&!box.querySelector('[data-you="true"]')){
       const entry=document.createElement('div');entry.className='dotDailyEntry';entry.dataset.you='true';
-      const label=document.createElement('span');label.textContent=`${rank?rank+'. ':'✓ '}You`;
+      const label=document.createElement('span');label.textContent=`${rank?rank+'. ':'✓ '}${stats?.yourName||'Player'} (You)`;
       const time=document.createElement('strong');time.textContent=fmtSeconds(mine.serverElapsedMs||mine.elapsedMs);
       entry.append(label,time);box.append(entry);
     }

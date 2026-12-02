@@ -8,6 +8,12 @@ const core=root.GridAccountBetaCore;
 const preview=config?.mode==='preview';
 const migration=root.GridPreviewMigration;
 let offline=false;
+function homeMessage(hour=new Date().getHours(),random=Math.random){
+ const anytime=['Welcome back.','A little time for your brain.','Ready for a new challenge?','One more puzzle?'];
+ const timed=hour<5?['A late-night brain stretch.']:hour<12?['Morning brain stretch, nice one.','Good morning, puzzle time.']:hour<18?['Good afternoon to you.','A little afternoon brain break.']:['Get those brain cells working before bed.','Time for an evening puzzle.'];
+ const options=anytime.concat(timed,timed);
+ return options[Math.min(options.length-1,Math.max(0,Math.floor(random()*options.length)))];
+}
 function greeting(who){return who.firstName?'Hey, '+who.firstName+'!':'My Griddi account';}
 const SEEN='griddi-beta-registered-before:'+config?.supabaseUrl;
 function message(text){const p=$('accountBetaStatus');if(p){p.textContent=text;p.hidden=!text;}const gate=$('accountBetaGateStatus');if(gate)gate.textContent=text;}
@@ -80,7 +86,7 @@ async function game(){
  for(const src of root.GRIDDI_BETA_GAME_SCRIPTS){if(root.GridAccountBetaLocked||root.GridLaunchSplash.failed())return;await loadScript(src);}
  if(root.GridAccountBetaLocked)return;
  if(!offline){try{const check=await beta.who();if(check.playerId!==who.playerId){lock();return;}}catch(e){if(!(preview&&navigator.onLine===false&&migration.offlineIdentity(local)?.playerId===who.playerId))throw e;}}
- if($('accountBetaHome')&&who.kind==='account'){$('accountBetaWelcome').textContent=greeting(who);$('accountBetaProfile').textContent='My Griddi';show('accountBetaHome',true);}
+ if($('accountBetaHome')&&who.kind==='account'){$('accountBetaWelcome').textContent=greeting(who);$('accountBetaHomeMessage').textContent=offline?'Playing offline.':homeMessage();$('accountBetaProfile').textContent='My Griddi';show('accountBetaHome',true);}
  if($('accountBetaHome')&&who.kind==='guest'){
    let seen=false;try{seen=local.getItem(SEEN)==='1';}catch(_){}
    $('accountBetaWelcome').textContent=offline?'Playing offline':seen?'Welcome back · Playing as guest':'Playing as guest';
@@ -131,9 +137,7 @@ async function loadUsername(who){
   return data;
  };
  const render=data=>{if(!data?.username)return;$('accountBetaAlias').textContent=data.username;$('accountBetaName').value=data.username;show('accountBetaUsername',true);show('accountBetaNameControls',who.kind==='account');};
- try{const profile=await rpc('gc_public_profile');render(profile);
-  if(root.GridClubCredits?.restorePreviewAdjustment){const result=root.GridClubCredits.restorePreviewAdjustment(who,profile);if(result.applied){$('accountBetaCredits').textContent='◉ '+result.balance;message('70 Club Credits restored.');}else if(result.saveFailed)message('Credit restoration could not be saved. Refresh to retry.');}
- }
+ try{render(await rpc('gc_public_profile'));}
  catch(e){if(e?.code!=='PGRST202'&&e?.code!=='42883')console.warn('Public profile unavailable');return;}
  $('accountBetaSaveName').onclick=run(async()=>{render(await rpc('gc_public_set_username',{p_name:$('accountBetaName').value.trim()}));message('Username updated.');});
  $('accountBetaRandomName').onclick=run(async()=>{render(await rpc('gc_public_set_username',{p_name:null}));message('Username updated.');});

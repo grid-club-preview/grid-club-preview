@@ -427,7 +427,7 @@ function appendRankedRow(parent,rank,name,moves,ms,isYou){
  if(Number(rank)>=1&&Number(rank)<=3)row.classList.add('pipeDailyPodium');
  const left=document.createElement('span'),right=document.createElement('strong');
  const medal=pipeRankMedal(rank);
- left.textContent=`${rank}. ${medal?medal+' ':''}${isYou?'You':name}`;
+ left.textContent=`${rank}. ${medal?medal+' ':''}${name||'Player'}${isYou?' (You)':''}`;
  right.textContent=`${moves} moves${rankedTime(ms)?' · '+rankedTime(ms):''}`;
  row.append(left,right);parent.append(row);
 }
@@ -452,7 +452,7 @@ async function refreshDailyLeaderboard(){
    separator.className='pipeDailyGap';separator.textContent='•••';
    separator.setAttribute('aria-label','Other leaderboard positions omitted');
    list.append(separator);
-   appendRankedRow(list,myRank,'You',data.yourMoves,data.yourElapsedMs,true);
+   appendRankedRow(list,myRank,data.yourName||'Player',data.yourMoves,data.yourElapsedMs,true);
   }
  }catch(err){list.textContent='Leaderboard unavailable: '+err.message;}
 }
