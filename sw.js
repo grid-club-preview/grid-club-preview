@@ -1,8 +1,8 @@
-/* Griddi v0.9.117 · Blocks Out interlocking Fiendish */
-const CACHE='gridclub-pwa-v0.9.117';
+/* Griddi v0.9.118 · Starting Grid setup and flag countdown */
+const CACHE='gridclub-pwa-v0.9.118';
 const APP_FILES=[
   './','./index.html',
-  './starting-grid.html','./starting-grid.css?v=0.9.116','./starting-grid-engine.js?v=0.9.116','./starting-grid.js?v=0.9.116',
+  './starting-grid.html','./starting-grid.css?v=0.9.118','./starting-grid-engine.js?v=0.9.116','./starting-grid.js?v=0.9.118',
   './puzzle.js?v=0.9.66',
   './levels.js?v=0.9.84',
   './win-messages.js?v=0.9.105',

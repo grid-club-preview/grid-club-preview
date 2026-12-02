@@ -8,16 +8,28 @@
   const raceKey=(t,c)=>key(t,c)+':race:'+Catalog.raceLaps[t];
   const $=id=>doc.getElementById(id), canvas=$('track'), surface=$('trackSurface'), ctx=canvas.getContext('2d');
   if(!ctx){$('status').textContent='Your browser cannot draw this game.';return;}
-  let best=null,s=null,mode='menu',raf=0,previous=0,acc=0,countdown=0,starting=false;
+  let best=null,s=null,mode='menu',raf=0,previous=0,acc=0,countdown=0,starting=false,flagUntil=0;
   const held=new Map();
   const active=()=>mode==='race'||mode==='countdown';
   function setRaceUI(on){
     if(on&&doc.activeElement&&typeof doc.activeElement.blur==='function')doc.activeElement.blur();
     if(on)root.getSelection?.()?.removeAllRanges();
     doc.body.classList.toggle('sg-racing',on);
+    doc.body.classList.toggle('sg-setup',!on);
+    $('raceBests').hidden=!on;
+    if(!on){flagUntil=0;showSignal(null);}
     $('raceHeader').hidden=on;
     $('menu').hidden=on;$('menu').inert=on;
     $('controls').hidden=!on;
+  }
+  function showSignal(phase){
+    const layer=$('startSignal'),number=$('signalNumber'),flag=$('startFlag');
+    layer.hidden=phase===null;
+    layer.classList.toggle('opaque',phase===3||phase===2);
+    layer.classList.toggle('flag-phase',phase==='flag');
+    number.hidden=typeof phase!=='number';
+    number.textContent=typeof phase==='number'?String(phase):'';
+    flag.hidden=phase!=='flag';
   }
   // Prevent WebKit long-press selection/callouts, scrolling, accidental navigation
   // and activation of anything except the two steering controls while racing.
@@ -46,7 +58,22 @@
     $('buyCar').hidden=owned;$('buyCar').disabled=buying||starting||C.quote('starting-grid').balance<E.vehicle.price;
     $('buyCar').textContent='Unlock '+E.vehicle.name+' permanently · ◉ '+E.vehicle.price;
     $('selection').textContent=E.circuit.name+' · '+E.vehicle.name;
+    drawPreview();
     renderBoard();
+  }
+  function drawPreview(){
+    const c=$('coursePreview'),p=c.getContext('2d');if(!p)return;
+    p.setTransform(c.width/E.W,0,0,c.height/E.H,0,0);
+    p.fillStyle='#1b413b';p.fillRect(0,0,E.W,E.H);
+    p.lineJoin='round';
+    const path=()=>{p.beginPath();E.track.forEach((v,i)=>i?p.lineTo(v.x,v.y):p.moveTo(v.x,v.y));p.closePath();};
+    path();p.strokeStyle='#c1d3ce';p.lineWidth=E.HALF*2+6;p.stroke();
+    path();p.strokeStyle='#364454';p.lineWidth=E.HALF*2;p.stroke();
+    path();p.strokeStyle='#9ca9b2';p.lineWidth=3;p.setLineDash([8,12]);p.stroke();p.setLineDash([]);
+    const start=E.create();
+    p.save();p.translate(start.x,start.y);p.rotate(start.a);
+    p.fillStyle='#f0f6f3';p.fillRect(-5,-E.HALF,10,E.HALF*2);
+    p.fillStyle=E.vehicle.color;p.fillRect(-12,-7,24,14);p.restore();
   }
   function renderBoard(){
     const table=$('boardRows');table.replaceChildren();
@@ -71,12 +98,13 @@
   function quote(){
     const q=C.quote('starting-grid');$('wallet').textContent='◉ '+q.balance;
     $('price').textContent=q.free?'Your first race is free.':'Entry: '+q.cost+' Club Credits';
-    $('start').textContent=q.free?'Race for free':'Race · ◉ '+q.cost;
+    $('start').textContent=q.free?'Play now · Free':'Play now · ◉ '+q.cost;
     $('start').disabled=starting||buying||!C.ownsCar(carId)||!unlocked(trackId)||(!q.free&&q.balance<q.cost);
     $('circuit').disabled=starting||buying;$('vehicle').disabled=starting||buying;refreshCatalog();
     $('earn').hidden=q.free||q.balance>=q.cost;
     $('best').textContent=best?fmt(best.score):'Not set';
     const race=readRace();$('bestRace').textContent=race?fmt(race.score):'Not set';
+    $('liveBest').textContent=$('best').textContent;$('liveRace').textContent=$('bestRace').textContent;
   }
   function showInput(){for(const [id,d] of [['left',-1],['right',1]])$(''+id).classList.toggle('held',[...held.values()].includes(d));}
   function clearInput(){held.clear();showInput();}
@@ -134,9 +162,11 @@
     const dt=previous?now-previous:0;previous=now;
     if(dt>500){end('interrupted');return;}
     if(mode==='countdown'){
-      countdown-=dt;$('status').textContent=countdown>0?String(Math.ceil(countdown/1000)):'GO!';
-      if(countdown<=0){mode='race';$('status').textContent='Race in progress';acc=0;}
+      countdown-=dt;
+      if(countdown>0){const phase=Math.ceil(countdown/1000);showSignal(phase);$('status').textContent='Get ready';}
+      else{mode='race';showSignal('flag');flagUntil=now+700;$('status').textContent='Race in progress';acc=0;}
     }else{
+      if(flagUntil&&now>=flagUntil){flagUntil=0;showSignal(null);}
       acc+=dt;const step=1000/E.HZ;
       while(acc>=step&&s.status==='racing'){E.step(s,steer());acc-=step;}
       if(s.status!=='racing'){end(s.status);return;}
@@ -154,7 +184,7 @@
       const receipt=navigator.locks?await navigator.locks.request('griddi-prototype-arcade-entry',enter):enter();
       if(!receipt.ok){$('status').textContent=receipt.reason==='insufficient'?'Not enough Club Credits.':'Could not start race. No entry confirmed.';return;}
       best=readBest();s=E.create();clearInput();$('result').textContent='';$('splits').replaceChildren();
-      $('wallet').textContent='◉ '+receipt.balance;mode='countdown';setRaceUI(true);countdown=3000;previous=0;acc=0;hud();draw();$('status').textContent='3';
+      $('wallet').textContent='◉ '+receipt.balance;mode='countdown';setRaceUI(true);countdown=3000;previous=0;acc=0;flagUntil=0;hud();draw();showSignal(3);$('status').textContent='Get ready';
       if(doc.hidden){end('interrupted');return;}
       raf=requestAnimationFrame(tick);
     }catch(_){if(active())end('interrupted');$('status').textContent='Unable to start race. Check your balance before retrying.';}
@@ -191,6 +221,6 @@
   for(const c of Catalog.cars)option($('carFilter'),c.id,c.name);
   $('recordType').addEventListener('change',renderBoard);$('carFilter').addEventListener('change',renderBoard);$('circuit').addEventListener('change',selectRace);$('vehicle').addEventListener('change',selectRace);$('buyCar').addEventListener('click',buy);
   $('start').addEventListener('click',start);
-  best=readBest();quote();hud();draw();
+  setRaceUI(false);best=readBest();quote();hud();draw();
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })(globalThis,document);
