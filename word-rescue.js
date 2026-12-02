@@ -10,9 +10,9 @@ let state=null,screen='menu',timer=null,lastTick=0,lastSecond=-1,flash='',rulesO
 const rulesSeen=new Set();
 const letterButtons=[];
 let drawnBlocks=-1;
-const safeGet=(key)=>{try{return localStorage.getItem(key);}catch(_){return null;}};
-const safeSave=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(_){return false;}};
-const safeDel=key=>{try{localStorage.removeItem(key);}catch(_){}};
+const safeGet=(key)=>{try{return (globalThis.GridPlayerStorage||localStorage).getItem(key);}catch(_){return null;}};
+const safeSave=(key,value)=>{try{(globalThis.GridPlayerStorage||localStorage).setItem(key,JSON.stringify(value));return true;}catch(_){return false;}};
+const safeDel=key=>{try{(globalThis.GridPlayerStorage||localStorage).removeItem(key);}catch(_){}};
 const readState=()=>{try{const s=JSON.parse(safeGet(KEY)||'null');if(!engine.validState(s)||s.won||s.expired)return null;
   // Repair impossible old racks without consuming a free shuffle, credits
   // or time. Keep construction, score, elapsed time and sunk slots.

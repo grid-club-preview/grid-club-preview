@@ -56,7 +56,7 @@
   let explicitPause = false, backgroundSuspended = false;
   let promptSeen = {};
   let showDotNumbers = false;
-  try { showDotNumbers = localStorage.getItem(DOT_NUMBERS_KEY) === 'true'; } catch (_) {}
+  try { showDotNumbers = (globalThis.GridPlayerStorage||localStorage).getItem(DOT_NUMBERS_KEY) === 'true'; } catch (_) {}
   function updateDotNumbersButton() {
     const button = $('numberToggle');
     button.setAttribute('aria-pressed', String(showDotNumbers));
@@ -67,16 +67,16 @@
   }
 
   function readJSON(key, fallback) {
-    try { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; }
+    try { return JSON.parse((globalThis.GridPlayerStorage||localStorage).getItem(key) || 'null') || fallback; }
     catch (_) { return fallback; }
   }
   function writeJSON(key, value) {
     try {
       const encoded = JSON.stringify(value);
-      localStorage.setItem(key, encoded);
+      (globalThis.GridPlayerStorage||localStorage).setItem(key, encoded);
       // Storage must actually accept and return the snapshot. A silent failure
       // must never be reported as a saved puzzle or earned wallet balance.
-      if (localStorage.getItem(key) !== encoded) throw new Error('Storage did not confirm the write');
+      if ((globalThis.GridPlayerStorage||localStorage).getItem(key) !== encoded) throw new Error('Storage did not confirm the write');
       storageAvailable = true;
       return true;
     } catch (_) { storageAvailable = false; return false; }
@@ -127,7 +127,7 @@
     if(!globalThis.indexedDB)return Promise.resolve(null);
     return new Promise(resolve=>{
       try{
-        const request=indexedDB.open('gridclub-level-mirror-v1',1);
+        const request=indexedDB.open(globalThis.GridPlayerStorage?.databaseName('gridclub-level-mirror-v1')||'gridclub-level-mirror-v1',1);
         request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('backups'))request.result.createObjectStore('backups');};
         request.onsuccess=()=>resolve(request.result);
         request.onerror=()=>resolve(null);
@@ -164,7 +164,7 @@
     const ok=writeJSON(LEVEL_STATE_KEY,value);
     if(ok){
       levelSaveFailed=false;
-      try{localStorage.setItem(LEVEL_FALLBACK_KEY,JSON.stringify(value));}catch(_){}
+      try{(globalThis.GridPlayerStorage||localStorage).setItem(LEVEL_FALLBACK_KEY,JSON.stringify(value));}catch(_){}
       void mirrorLevelState(value);
       showLevelSaveStatus('Progress and Club Credits saved on this device.');
     }else showLevelSaveStatus('Saving failed. Export a backup before leaving.',true);
@@ -267,7 +267,7 @@
     const finished=Object.keys(progress.completed).filter(id=>progress.completed[id]).length;
     if($('levelsSubtitle'))$('levelsSubtitle').textContent=finished?`${finished}/75 complete`:'Complete levels';
   }
-  function saveDifficulty() { try { localStorage.setItem(DIFFICULTY_KEY,String(size)); } catch (_) {} }
+  function saveDifficulty() { try { (globalThis.GridPlayerStorage||localStorage).setItem(DIFFICULTY_KEY,String(size)); } catch (_) {} }
   function loadDifficulty() {
     const n = Number(readJSON(DIFFICULTY_KEY,5));
     return core.SIZES.includes(n) ? n : 5;
@@ -1360,7 +1360,7 @@
   $('pauseBack').onclick=returnHome;
   $('numberToggle').onclick=()=>{
     showDotNumbers=!showDotNumbers;
-    try { localStorage.setItem(DOT_NUMBERS_KEY,String(showDotNumbers)); } catch (_) {}
+    try { (globalThis.GridPlayerStorage||localStorage).setItem(DOT_NUMBERS_KEY,String(showDotNumbers)); } catch (_) {}
     updateDotNumbersButton();
     if (side) draw(); else requestAnimationFrame(resize);
   };

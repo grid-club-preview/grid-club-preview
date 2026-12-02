@@ -339,12 +339,12 @@
     .griddiWordmark{font-size:14px;letter-spacing:3px}.griddiMark{display:grid;place-items:center;overflow:hidden;background:#1a2a3c}.griddiMark img{width:84%;height:84%;display:block;object-fit:contain;transform:translate(-2px,-1px)}
     #wordRescueScreen .wrRulesCard{padding:18px 16px}#wordRescueScreen .wrRulesCard h3{margin:8px 0 10px}#wordRescueScreen #wrRulesLead{margin:8px 0;font-size:18px}#wordRescueScreen #wrRulesWarning{margin:6px 0 12px}#wordRescueScreen .wrRulesDetails{line-height:1.4}#wordRescueScreen .wrRulesDetails ul{margin:8px 0;padding-left:18px}#wordRescueScreen .wrRulesScore{width:100%;border-collapse:collapse;text-align:center;font-size:12px;margin:10px 0 6px}#wordRescueScreen .wrRulesScore th,#wordRescueScreen .wrRulesScore td{padding:5px 2px;border-bottom:1px solid #345064}#wordRescueScreen .wrRulesScore td{color:var(--mint);font-weight:750}#wordRescueScreen .wrRulesScore th[scope=row]{text-align:left;font-weight:600}
   </style>
-</head>
-<body>
+<link rel="stylesheet" href="account-beta.css?v=0.10.0"><meta name="referrer" content="no-referrer"></head>
+<body class="beta-gated"><div id="accountBetaGate"><img src="icons/griddi-mark.svg" alt="" width="60"><p>Preparing Griddi…</p><p id="accountBetaGateStatus" role="status"></p><a href="my-griddi.html">My Griddi / retry</a></div>
   <main class="shell">
     <section id="home">
-      <header><div><div class="eyebrow griddiWordmark">GRIDDI</div><h1>Puzzles in your pocket</h1></div><div class="homeBrand"><div class="mark griddiMark"><img src="./icons/griddi-mark.svg" alt="Griddi" width="52" height="52"></div></div></header>
-      <div class="homeSectionHeader" aria-label="Puzzle Deck games">
+      <header><div><div class="eyebrow griddiWordmark">GRIDDI</div><h1>Puzzles in your pocket</h1></div><a class="homeBrand" href="my-griddi.html" aria-label="My Griddi"><div class="mark griddiMark"><img src="./icons/griddi-mark.svg" alt="Griddi" width="52" height="52"></div></a></header>
+      <div id="accountBetaHome" class="abHome" hidden><div><strong id="accountBetaWelcome">Playing as guest</strong><small>Keep your own progress and credits.</small></div><a id="accountBetaProfile" href="my-griddi.html">Sign in</a></div><div class="homeSectionHeader" aria-label="Puzzle Deck games">
         <div class="eyebrow">PUZZLE DECK</div>
         <span class="homeSectionCount">5 playable · 2 planned</span>
       </div>
@@ -426,7 +426,7 @@
         <p id="backendCheckMessage" role="status" aria-live="polite">Checking configuration…</p>
         <button id="testBackend" type="button">Test connection</button>
       </details>
-      <footer class="homeVersion" id="homeVersion">Griddi · v0.9.122 beta</footer>
+      <nav class="abFooter"><a href="my-griddi.html">My Griddi</a></nav><footer class="homeVersion" id="homeVersion">Griddi · v0.10.0 beta</footer>
     </section>
     <section id="blocksOutScreen" hidden>
 <div class="wrHeader"><button class="back" id="boBack" type="button" aria-label="Back">‹</button><div class="wrHeading"><div class="eyebrow">GRIDDI · PUZZLE DECK</div><h2>Blocks Out</h2></div><span class="clubWalletBadge" id="boWallet" aria-label="Club Credits balance">◉ 0</span></div>
@@ -984,7 +984,7 @@
       </div>
       
       <div class="adSlot" id="adSlot" aria-hidden="true" hidden></div>
-      <footer>Griddi · v0.9.122 beta</footer>
+      <footer>Griddi · v0.10.0 beta</footer>
     </section>
   </main>
   <div class="pauseLayer" id="dotDailyCompleteLayer" hidden role="dialog" aria-modal="true" aria-labelledby="dotDailyCompleteTitle">
@@ -1010,36 +1010,33 @@
       <button class="secondary" id="pauseBack">Return to Griddi</button>
     </div>
   </div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-  <script src="backend-config.js?v=0.7.0"></script>
-  <script src="ranked.js?v=0.7.0"></script>
-  <script src="stats-utils.js?v=0.9.73"></script>
-  <script src="puzzle.js?v=0.9.66"></script>
-  <script src="levels.js?v=0.9.84"></script>
-  <script src="win-messages.js?v=0.9.105"></script>
-  <script src="daily-journey.js?v=0.9.92"></script>
-  <script src="club-credits.js?v=0.9.114"></script>
+  
+  
+  
+  
+  
+  
+  
+  
+  
   <dialog id="gcPrepare" aria-labelledby="gcPrepareTitle" class="gcPrepare"><div class="gcPrepareGhost" aria-hidden="true"><h2 id="gcPrepareGame"></h2><div class="gcPrepareStats"><span></span><span></span><span></span></div><div id="gcPrepareGrid" class="gcPrepareGrid"></div><div class="gcPrepareBar"></div><div class="gcPrepareBar"></div></div><div class="gcPrepareForeground"><div id="gcPrepareSpinner" class="gcPrepareSpinner" aria-hidden="true"><span style="--i:0">G</span><span style="--i:1">R</span><span style="--i:2">I</span><span style="--i:3">D</span><span style="--i:4">D</span><span style="--i:5">I</span></div><div id="gcPrepareTimer" class="gcPrepareTimer" aria-hidden="true" hidden><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="27" r="15"/><path d="M19 5h10M24 5v6M35 12l4 4M24 17v10l6 3"/></svg></div><h3 id="gcPrepareTitle">Preparing game…</h3><p id="gcPrepareDetail" hidden></p><p id="gcPrepareStatus" role="status" aria-live="polite" hidden></p><button id="gcPreparePlay" class="gzPrimary" type="button" hidden disabled>Play now ›</button><button id="gcPrepareRetry" class="gzPrimary" type="button" hidden>Try again ›</button><button id="gcPrepareBack" class="gzSecondary" type="button" hidden>‹ Back</button></div></dialog>
-  <script src="game-prepare.js?v=0.9.92"></script>
-  <script src="game.js?v=0.9.106"></script>
-  <script src="pipe-engine.js?v=0.9.33"></script>
-  <script src="vault-reward.js?v=0.9.25"></script>
-  <script src="pipe-shift.js?v=0.9.98"></script>
-  <script src="word-rescue-lexicon.js?v=0.9.30"></script>
-  <script src="word-rescue-engine.js?v=0.9.72"></script>
-  <script src="word-rescue.js?v=0.9.108"></script>
-  <script src="grid-zero-engine.js?v=0.9.82"></script>
-  <script src="zero-down-levels.js?v=0.9.92"></script>
-  <script src="zero-down-daily-rules.js?v=0.9.88"></script>
-  <script src="zero-down-daily.js?v=0.9.92"></script>
-  <script src="grid-zero.js?v=0.9.97"></script>
-  <script src="blocks-out-engine.js?v=0.9.117"></script>
-  <script src="blocks-out.js?v=0.9.111"></script>
-  <script src="edge-navigation.js?v=0.9.102"></script>
-  <script>
-    if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-    }
-  </script>
-</body>
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+<script>window.GRIDDI_BETA_GAME_SCRIPTS=["ranked.js?v=0.10.0","stats-utils.js?v=0.10.0","puzzle.js?v=0.10.0","levels.js?v=0.10.0","win-messages.js?v=0.10.0","daily-journey.js?v=0.10.0","club-credits.js?v=0.10.0","game-prepare.js?v=0.10.0","game.js?v=0.10.0","pipe-engine.js?v=0.10.0","vault-reward.js?v=0.10.0","pipe-shift.js?v=0.10.0","word-rescue-lexicon.js?v=0.10.0","word-rescue-engine.js?v=0.10.0","word-rescue.js?v=0.10.0","grid-zero-engine.js?v=0.10.0","zero-campaign-rules.js?v=0.10.0","zero-down-levels.js?v=0.10.0","zero-down-daily-rules.js?v=0.10.0","zero-down-daily.js?v=0.10.0","grid-zero.js?v=0.10.0","blocks-out-engine.js?v=0.10.0","blocks-out.js?v=0.10.0","edge-navigation.js?v=0.10.0"]</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script><script src="backend-config.js?v=0.10.0" defer></script><script src="account-beta-config.js?v=0.10.0" defer></script><script src="player-storage.js?v=0.10.0" defer></script><script src="preview-migration.js?v=0.10.0" defer></script><script src="accounts-credits.js?v=0.10.0" defer></script><script src="account-beta-core.js?v=0.10.0" defer></script><script src="account-beta-runtime.js?v=0.10.0" defer></script></body>
 </html>

@@ -3,14 +3,14 @@
 'use strict';
 const E=globalThis.GridZeroEngine,$=id=>document.getElementById(id),root=$('gridZeroScreen'),home=$('home');
 if(!E||!root)return;
-const KEY='gridclub-gridzero-v1',read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch(_){return null;}};
+const KEY='gridclub-gridzero-v1',read=()=>{try{return JSON.parse((globalThis.GridPlayerStorage||localStorage).getItem(KEY)||'null');}catch(_){return null;}};
 const modes=Object.keys(E.DIFFICULTIES),currentMode=k=>({apprentice:'medium',advanced:'hard'})[k]||k,label=k=>{const n=currentMode(k);return n[0].toUpperCase()+n.slice(1);};
 let difficulty='beginner',puzzle=null,state=null,selected=0,elapsed=0,restarts=0,timer=null,started=null,screen='menu',best={},unlocked=0,furthest=0,unlockMessage='',fiendishSeen=false,stats={},tracked=false,counted=false,rank=null,rankText='',startSerial=0,starting=false,boardSerial=0;
 const bestKey=()=>puzzle?.version<6?'v'+puzzle.version+':'+puzzle.difficulty:puzzle?.difficulty||difficulty;
 function seed(){return (Date.now()^Math.floor(Math.random()*4294967296))>>>0||1;}
 const now=()=>performance.now(),time=()=>Math.max(0,elapsed+(started===null?0:now()-started));
 const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
-function save(){try{localStorage.setItem(KEY,JSON.stringify({version:6,difficulty,unlocked,furthest,unlockMessage,fiendishSeen,stats,tracked,counted,seed:puzzle?.seed??null,puzzleVersion:puzzle?.version??null,puzzleDifficulty:puzzle?.difficulty??null,traySize:puzzle?.traySize??null,state,elapsed:Math.round(time()),restarts,best}));}catch(_){}}
+function save(){try{(globalThis.GridPlayerStorage||localStorage).setItem(KEY,JSON.stringify({version:6,difficulty,unlocked,furthest,unlockMessage,fiendishSeen,stats,tracked,counted,seed:puzzle?.seed??null,puzzleVersion:puzzle?.version??null,puzzleDifficulty:puzzle?.difficulty??null,traySize:puzzle?.traySize??null,state,elapsed:Math.round(time()),restarts,best}));}catch(_){}}
 function rankedReady(){return !!globalThis.GridRanked?.configured&&globalThis.navigator?.onLine!==false;}
 function stat(d){return stats[d]||(stats[d]={started:0,completed:0,clean:0,totalMs:0,totalRestarts:0,bestMs:null});}
 function invalidateRank(){if(rank&&!rank.finished){rank=null;rankText='Personal practice · interrupted game';if(screen==='play'&&state)renderRankNote();}}
@@ -72,11 +72,11 @@ function render(){
  $('gzMessage').dataset.outcome=status;$('gzMessage').hidden=status!=='playing';$('gzPlayControls').hidden=status!=='playing';$('gzPlay').dataset.outcome=status;$('gzBoard').inert=status!=='playing';$('gzSequence').inert=status!=='playing';$('gzResult').hidden=status==='playing';renderRankNote();$('gzResult').dataset.outcome=status;$('gzResultTitle').textContent=won?'Zero Down!':'Grid lock!';$('gzResultText').textContent=won?'Time '+fmt(time())+' and '+restarts+' restart'+(restarts===1?'':'s'):'No moves left · '+locked+'/9 squares complete';$('gzUnlock').hidden=!won||!unlockMessage;$('gzUnlock').textContent=globalThis.GridClubWinMessages?.difficultyUnlock?.[unlockMessage.match(/^(easy|medium|hard|expert|fiendish) unlocked!$/i)?.[1]?.toLowerCase()]||unlockMessage;$('gzRankStatus').hidden=!won;$('gzRankStatus').textContent=rankText==='Personal practice · interrupted game'?'Game interrupted. Result saved to personal stats only.':rankText||'Result saved to personal stats only.';$('gzResultBoard').hidden=!won;$('gzResultRestart').className=won?'gzSecondary':'gzPrimary';$('gzResultNext').className=won?'gzPrimary':'gzSecondary';
 }
 const INTRO_KEY='gridclub-zero-down-intro-v1';let introSeen=false,pendingMode=null;
-try{introSeen=localStorage.getItem(INTRO_KEY)==='1';}catch(_){}
+try{introSeen=(globalThis.GridPlayerStorage||localStorage).getItem(INTRO_KEY)==='1';}catch(_){}
 function requestStart(){if(starting)return;if(difficulty==='fiendish'&&!fiendishSeen){$('gzFiendishIntro').showModal();return;}if(introSeen){begin(difficulty);return;}pendingMode=difficulty;$('gzIntro').showModal();}
 $('gzFiendishStart').onclick=()=>{fiendishSeen=true;$('gzFiendishIntro').close();begin('fiendish');};
 $('gzIntro').addEventListener('close',()=>{pendingMode=null;});
-$('gzIntroStart').onclick=()=>{const mode=pendingMode||difficulty;introSeen=true;try{localStorage.setItem(INTRO_KEY,'1');}catch(_){}$('gzIntro').close();begin(mode);};
+$('gzIntroStart').onclick=()=>{const mode=pendingMode||difficulty;introSeen=true;try{(globalThis.GridPlayerStorage||localStorage).setItem(INTRO_KEY,'1');}catch(_){}$('gzIntro').close();begin(mode);};
 $('gzEntry').onclick=open;$('gzBack').onclick=back;$('gzStart').onclick=()=>{if(!starting)$('gzDifficultyPicker').showModal();};$('gzDifficultyClose').onclick=()=>$('gzDifficultyPicker').close();$('gzContinue').onclick=resume;$('gzRestart').onclick=restart;$('gzNew').onclick=()=>begin(puzzle?.difficulty||difficulty);$('gzResultNext').onclick=()=>begin(puzzle?.difficulty||difficulty);$('gzResultRestart').onclick=restart;$('gzResultMenu').onclick=menu;for(const n of modes)$('gzChoice'+label(n)).onclick=()=>choose(n);
 document.addEventListener('visibilitychange',()=>{if(root.hidden||screen!=='play')return;if(document.hidden){invalidateRank();stop();save();}else run();});window.addEventListener('pagehide',()=>{if(!root.hidden&&screen==='play'){invalidateRank();stop();save();}});
 let boardMode='beginner',period='all';

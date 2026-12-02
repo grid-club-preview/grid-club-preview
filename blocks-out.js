@@ -11,9 +11,9 @@ const time=()=>elapsed+(started===null?0:Math.max(0,performance.now()-started));
 function clock(){$('boTime').textContent=fmt(time());}
 function stop(){if(started!==null){elapsed=time();started=null;}if(timer!==null){clearInterval(timer);timer=null;}clock();}
 function run(){if(view!=='play'||!p||E.won(s)||doc.hidden||started!==null)return;started=performance.now();timer=setInterval(clock,250);}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({p:p?{mode:p.mode,id:p.id,orientation:p.orientation,variant:p.variant}:null,s,moves,history,elapsed:time(),previous,unlocked,unlockMessage,mastered,masteryCelebration,puzzleRecords}));}catch(_){}}
+function save(){try{(globalThis.GridPlayerStorage||localStorage).setItem(KEY,JSON.stringify({p:p?{mode:p.mode,id:p.id,orientation:p.orientation,variant:p.variant}:null,s,moves,history,elapsed:time(),previous,unlocked,unlockMessage,mastered,masteryCelebration,puzzleRecords}));}catch(_){}}
 function load(){try{
- const fresh=localStorage.getItem(KEY),x=JSON.parse(fresh||localStorage.getItem(OLD_KEY)||'null');if(!x)return;
+ const fresh=(globalThis.GridPlayerStorage||localStorage).getItem(KEY),x=JSON.parse(fresh||(globalThis.GridPlayerStorage||localStorage).getItem(OLD_KEY)||'null');if(!x)return;
  previous=x.previous||{};unlocked=Math.max(0,Math.min(modes.length-1,Number.isInteger(x.unlocked)?x.unlocked:0));unlockMessage=typeof x.unlockMessage==='string'?x.unlockMessage:'';mastered=!!x.mastered;masteryCelebration=!!x.masteryCelebration;puzzleRecords=x.puzzleRecords&&typeof x.puzzleRecords==='object'?x.puzzleRecords:{};
  if(!fresh){for(const [mode,v] of Object.entries(previous)){const list=legacyIds[mode];if(list&&Number.isInteger(v)){const p=list[v%list.length];if(p&&!puzzleRecords[p.id])E.recordPuzzle(puzzleRecords,p,false);}}}
  if(!x.p||!modes.includes(x.p.mode))return;

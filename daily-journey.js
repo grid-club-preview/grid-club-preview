@@ -14,7 +14,7 @@
  }
  function home(from){const apps={dotTrails:root.GridDotTrailsApp,pipeShift:root.PipeShiftApp,wordRescue:root.WordRescueApp,zeroDown:root.GridZeroApp};apps[from]?.home?.();}
  const date=()=>new Date().toISOString().slice(0,10);
- function read(key){try{return JSON.parse(localStorage.getItem(key)||'null')||{};}catch(_){return {};}}
+ function read(key){try{return JSON.parse((globalThis.GridPlayerStorage||localStorage).getItem(key)||'null')||{};}catch(_){return {};}}
  function status(){
    const day=date(),dot=read('gridclub-stats-v1').games?.dotTrails?.daily?.[day];
    const pipe=read('gridclub-pipeshift-progress-v1').daily?.[day];

@@ -11,16 +11,16 @@
  function parse(raw){try{const x=JSON.parse(raw||'null');return valid(x)?x:null;}catch(_){return null;}}
  function load(){
    let stored=null;
-   try{stored=parse(localStorage.getItem(KEY))||parse(localStorage.getItem(BACKUP));}
+   try{stored=parse((globalThis.GridPlayerStorage||localStorage).getItem(KEY))||parse((globalThis.GridPlayerStorage||localStorage).getItem(BACKUP));}
    catch(_){/* Private-mode storage can be unavailable: never interrupt a win. */}
    return levels.normalize(stored||levels.initial());
  }
  function save(value){
    const json=JSON.stringify(levels.normalize(value));
    try{
-     localStorage.setItem(KEY,json);
-     if(localStorage.getItem(KEY)!==json)return false;
-     try{localStorage.setItem(BACKUP,json);}catch(_){}
+     (globalThis.GridPlayerStorage||localStorage).setItem(KEY,json);
+     if((globalThis.GridPlayerStorage||localStorage).getItem(KEY)!==json)return false;
+     try{(globalThis.GridPlayerStorage||localStorage).setItem(BACKUP,json);}catch(_){}
      return true;
    }catch(_){return false;}
  }

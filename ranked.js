@@ -3,27 +3,41 @@
   'use strict';
   const cfg=window.GRIDCLUB_BACKEND||{};
   const ready=!!(cfg.supabaseUrl && cfg.publishableKey);
-  let client=null;
+  let client=null, pendingAuth=null;
   function getClient(){
     if(!ready || !window.supabase?.createClient)return null;
+    if(window.GridAccountBetaActive)return window.GridAccountBetaClient||null;
     if(!client)client=window.supabase.createClient(cfg.supabaseUrl,cfg.publishableKey,
-      {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+      {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'pkce'}});
     return client;
   }
-  async function auth(){
+  async function establishSession(){
     const sb=getClient();if(!sb)throw new Error('Leaderboard backend is not configured or unavailable');
     let {data:{session},error}=await sb.auth.getSession();
     if(error)throw error;
+    if(!session&&(window.GridAccountLabActive||window.GridAccountBetaActive))throw new Error('Return to Accounts to sign in');
     if(!session){
       const r=await sb.auth.signInAnonymously(); if(r.error)throw r.error;
       session=r.data.session;
     }
     if(!session)throw new Error('No authenticated session');
+    if((window.GridAccountLabActive||window.GridAccountBetaActive)&&session.user.id!==window.GridAccountPinnedPlayer)throw new Error('Account changed; return to Accounts');
     return sb;
+  }
+  function auth(){
+    if(!pendingAuth)pendingAuth=establishSession().finally(()=>{pendingAuth=null;});
+    return pendingAuth;
   }
   async function call(action,payload={}){
     const sb=await auth();
-    const {data,error}=await sb.functions.invoke('daily-api',{body:{action,...payload}});
+    let options={body:{action,...payload}};
+    const pinned=window.GridAccountPinnedPlayer;
+    if((window.GridAccountLabActive||window.GridAccountBetaActive)){
+      const {data:{session},error}=await sb.auth.getSession();
+      if(window.GridAccountBetaLocked||error||!session||session.user.id!==pinned)throw new Error('Account changed; return to Accounts');
+      options={body:{action,...payload,expectedPlayer:pinned},headers:{Authorization:'Bearer '+session.access_token}};
+    }
+    const {data,error}=await sb.functions.invoke('daily-api',options);
     if(error){
       let detail='';
       try {
@@ -34,7 +48,17 @@
       throw new Error(`${code?'HTTP '+code+' · ':''}${detail||error.message||'Function request failed'}`);
     }
     if(!data?.ok)throw new Error(data?.error||'Leaderboard request failed');
+    if((window.GridAccountLabActive||window.GridAccountBetaActive)){
+      const {data:{session},error}=await sb.auth.getSession();
+      if(window.GridAccountBetaLocked||error||session?.user.id!==pinned)throw new Error('Account changed; discard ranked response');
+      if(action==='zero_daily_submit'&&data.verified)window.GridSecureWallet?.queueZeroDaily(payload.day);
+      if(data.verified){
+        const game=action==='submit'?'dot':action==='pipe_submit'?'pipe':action==='word_daily_submit'&&data.stages?.length===3?'word':null;
+        if(game)window.GridSecureWallet?.queueReward(game,payload.day||new Date().toISOString().slice(0,10));
+        if(action==='zero_level_submit'&&Number.isInteger(data.level))window.GridSecureWallet?.queueReward('zero-level',data.level);
+      }
+    }
     return data;
   }
-  window.GridRanked={configured:ready,call};
+  window.GridRanked={configured:ready,call,getClient,ensureSession:auth};
 })();

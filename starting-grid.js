@@ -39,10 +39,10 @@
   }
   doc.addEventListener('click',ev=>{if(active()&&!ev.target.closest?.('#brake,#accelerate')){ev.preventDefault();ev.stopImmediatePropagation();}},true);
   doc.addEventListener('gesturestart',ev=>{if(active()&&ev.cancelable)ev.preventDefault();},{capture:true,passive:false});
-  function readBest(t=trackId,c=carId){try{const b=JSON.parse(localStorage.getItem(key(t,c))||'null');return Catalog.createFor(t,c).validBest(b)?b:null;}catch(_){return null;}}
+  function readBest(t=trackId,c=carId){try{const b=JSON.parse((globalThis.GridPlayerStorage||localStorage).getItem(key(t,c))||'null');return Catalog.createFor(t,c).validBest(b)?b:null;}catch(_){return null;}}
   function readRace(t=trackId,c=carId){
     const e=Catalog.createRaceFor(t,c);
-    try{const b=JSON.parse(localStorage.getItem(raceKey(t,c))||'null');if(e.validRace(b))return b;}catch(_){}
+    try{const b=JSON.parse((globalThis.GridPlayerStorage||localStorage).getItem(raceKey(t,c))||'null');if(e.validRace(b))return b;}catch(_){}
     if(e.laps===1){const b=readBest(t,c);if(b)return {rules:e.RULES,circuitId:t,carId:c,laps:1,raw:b.raw,bumps:b.bumps,score:b.score,splits:[{raw:b.raw,bumps:b.bumps,score:b.score}]};}
     return null;
   }
@@ -243,10 +243,10 @@
     if(reason==='finished'){
       const record=E.record(s),race=E.raceRecord(s),oldRace=readRace(),newRace=!oldRace||race.score<oldRace.score,newBest=!best||record.score<best.score;
       let raceSaved=false;
-      if(newRace){try{localStorage.setItem(raceKey(trackId,carId),JSON.stringify(race));raceSaved=E.validRace(readRace());}catch(_){}}
+      if(newRace){try{(globalThis.GridPlayerStorage||localStorage).setItem(raceKey(trackId,carId),JSON.stringify(race));raceSaved=E.validRace(readRace());}catch(_){}}
       if(newBest){
         best=record;let persisted=false;
-        try{localStorage.setItem(key(trackId,carId),JSON.stringify(record));persisted=E.validBest(readBest());}catch(_){}
+        try{(globalThis.GridPlayerStorage||localStorage).setItem(key(trackId,carId),JSON.stringify(record));persisted=E.validBest(readBest());}catch(_){}
         $('status').textContent='New fastest lap! '+fmt(record.score)+(persisted?'':' · not saved');
       }else $('status').textContent='Race complete! '+fmt(race.score);
       if(newRace)$('status').textContent='New race best! '+fmt(race.score)+(raceSaved?'':' · not saved')+(newBest?' · Fastest lap too!':'');
@@ -344,5 +344,5 @@
   });
   $('start').addEventListener('click',start);
   setRaceUI(false);best=readBest();quote();hud();draw();
-  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
 })(globalThis,document);

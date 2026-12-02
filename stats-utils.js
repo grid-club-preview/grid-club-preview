@@ -45,8 +45,8 @@
 (function(root){
 'use strict';
 const KEY='gridclub-performance-v1';
-function read(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(_){return {};}}
-function write(x){try{localStorage.setItem(KEY,JSON.stringify(x));return true;}catch(_){return false;}}
+function read(){try{return JSON.parse((globalThis.GridPlayerStorage||localStorage).getItem(KEY)||'{}')||{};}catch(_){return {};}}
+function write(x){try{(globalThis.GridPlayerStorage||localStorage).setItem(KEY,JSON.stringify(x));return true;}catch(_){return false;}}
 function record(id,bucket,value){
  if(typeof id!=='string'||!Number.isInteger(value)||value<0||value>86400000)return;
  const all=read();if(all[id])return;all[id]={id,bucket,value,sent:false};if(write(all))void flush();

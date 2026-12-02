@@ -1,0 +1,152 @@
+/* Shared preview and isolated staging account bootstrap. */
+(function(root){
+'use strict';
+const config=root.GRIDDI_ACCOUNT_BETA_CONFIG;
+const $=id=>document.getElementById(id);
+const local=root.localStorage,session=root.sessionStorage;
+const core=root.GridAccountBetaCore;
+const preview=config?.mode==='preview';
+const migration=root.GridPreviewMigration;
+let offline=false;
+const SEEN='griddi-beta-registered-before:'+config?.supabaseUrl;
+function message(text){const p=$('accountBetaStatus');if(p)p.textContent=text;const gate=$('accountBetaGateStatus');if(gate)gate.textContent=text;}
+function show(id,on){const p=$(id);if(p)p.hidden=!on;}
+function fail(e){message(e?.message||'Account unavailable');show('accountBetaRetry',true);}
+function client(){
+ core.validate(config,location.origin,location.pathname);
+ if(!root.supabase?.createClient)throw Error('Authentication library unavailable');
+ return root.supabase.createClient(config.supabaseUrl,config.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'pkce',storageKey:preview?migration.AUTH:'griddi-beta-auth:'+config.supabaseUrl}});
+}
+function loadScript(src){return new Promise((ok,bad)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>bad(Error('Unable to load '+src));document.body.append(s);});}
+function lock(){
+ if(root.GridAccountBetaLocked)return;
+ root.GridAccountBetaLocked=true;
+ document.body.inert=true;
+ // Hide existing game state immediately. Reload instead of changing namespace mid-game.
+ document.documentElement.style.visibility='hidden';
+ location.replace(new URL('my-griddi.html',location.href).href);
+}
+function installResumeShield(who){
+ let epoch=0,ready=false;
+ const hide=()=>{epoch++;document.body.inert=true;document.documentElement.style.visibility='hidden';};
+ async function check(){
+   const token=++epoch;document.body.inert=true;document.documentElement.style.visibility='hidden';
+   try{
+     if(preview&&navigator.onLine===false){const cached=migration.offlineIdentity(local);if(cached?.playerId===who.playerId&&cached.kind===who.kind){if(token===epoch&&!document.hidden){document.documentElement.style.visibility='';document.body.inert=false;}return;}lock();return;}
+     const {data,error}=await root.GridAccountBetaClient.auth.getSession();
+     if(token!==epoch||document.hidden||root.GridAccountBetaLocked)return;
+     if(error||data.session?.user?.id!==who.playerId){lock();return;}
+     document.documentElement.style.visibility='';document.body.inert=false;
+   }catch(_){if(token===epoch)lock();}
+ }
+ addEventListener('pagehide',hide);
+ addEventListener('pageshow',e=>{if(ready&&e.persisted)void check();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();else if(ready)void check();});
+ return ()=>{ready=true;if(document.hidden)hide();else void check();};
+}
+function setIdentity(who){
+ root.GridAccountBetaActive=true;root.GridAccountPinnedPlayer=who.playerId;
+ root.GridPlayerStorage=who.legacy?migration.legacyStorage(local):root.GridPlayerStorageFactory.create(local,config.supabaseUrl,who.playerId);
+ if(who.kind==='account')try{local.setItem(SEEN,'1');}catch(_){}
+}
+let beta;
+async function resolveIdentity(){
+ if(preview&&navigator.onLine===false){const cached=migration.offlineIdentity(local);if(!cached)throw Error('Reconnect to confirm your player identity.');offline=true;return cached;}
+ try{
+  if(!beta)throw Error('Authentication library unavailable');
+  const who=await beta.ensureGuest();
+  if(preview){await migration.migrate({storage:local,who,scope:beta.scope(who.playerId)});migration.remember(local,who);}
+  return who;
+ }catch(e){
+  if(preview&&(navigator.onLine===false||e?.name==='AuthRetryableFetchError'||e?.status===0||!root.supabase?.createClient)){
+   const cached=migration.offlineIdentity(local);if(cached){offline=true;return cached;}
+  }
+  throw e;
+ }
+}
+function offlineShield(who){
+ const check=()=>{if(document.hidden)return;const current=migration.offlineIdentity(local);if(!current||current.playerId!==who.playerId||current.kind!==who.kind)lock();};
+ addEventListener('storage',e=>{if(e.key===migration.AUTH||e.key===migration.VERIFIED||e.key===migration.MARK)check();});
+ addEventListener('pageshow',check);document.addEventListener('visibilitychange',check);
+ return ()=>{};
+}
+async function game(){
+ const who=await resolveIdentity();
+ setIdentity(who);
+ if(!offline)beta.watch(who.playerId,lock);else root.GridAccountBetaClient=null;
+ // Check identity again on foreground to catch changes in suspended mobile tabs.
+ const ready=offline?offlineShield(who):installResumeShield(who);
+ for(const src of root.GRIDDI_BETA_GAME_SCRIPTS){if(root.GridAccountBetaLocked)return;await loadScript(src);}
+ if(root.GridAccountBetaLocked)return;
+ if(!offline){try{const check=await beta.who();if(check.playerId!==who.playerId){lock();return;}}catch(e){if(!(preview&&navigator.onLine===false&&migration.offlineIdentity(local)?.playerId===who.playerId))throw e;}}
+ if($('accountBetaHome')&&who.kind==='guest'){
+   let seen=false;try{seen=local.getItem(SEEN)==='1';}catch(_){}
+   $('accountBetaWelcome').textContent=offline?'Playing offline':seen?'Welcome back · Playing as guest':'Playing as guest';
+   show('accountBetaHome',true);
+ }
+ show('accountBetaGate',false);document.body.classList.remove('beta-gated');ready();
+}
+async function account(){
+ const callback=new URL(location.href);
+ const returning=callback.searchParams.has('code')||callback.searchParams.has('error')||!!callback.hash;
+ if(returning){
+   if(!beta||navigator.onLine===false)throw Error('Reconnect to finish sign-in.');
+   history.replaceState(null,'',callback.pathname);
+   try{await beta.finish(callback.href);message('Signed in successfully.');}catch(e){beta.cancel();message(e.message||'Sign-in cancelled');}
+ }
+ const who=await resolveIdentity();
+ setIdentity(who);
+ if(!offline)beta.watch(who.playerId,()=>{if(!busy)lock();});else root.GridAccountBetaClient=null;
+ const ready=offline?offlineShield(who):installResumeShield(who);
+ $('accountBetaIdentity').textContent=who.kind==='guest'?'Playing as guest':'My Griddi account';
+ $('accountBetaPlayer').textContent=who.playerId?'Player '+who.playerId.slice(0,8).toUpperCase():'Offline guest';
+ $('accountBetaInfo').textContent=who.kind==='guest'?'Create an account to keep this guest\'s progress, or sign in to an existing account.':'Signed in. Your local progress is kept separate from other players.';
+ show('accountBetaGuest',who.kind==='guest');show('accountBetaRegister',who.kind==='guest');show('accountBetaRegistered',who.kind==='account');
+ try{await loadScript('levels.js?v='+config.version);await loadScript('club-credits.js?v='+config.version);$('accountBetaCredits').textContent='◉ '+root.GridClubCredits.balance();}catch(_){$('accountBetaCredits').textContent='◉ —';}
+ show('accountBetaPanel',true);show('accountBetaGate',false);document.body.classList.remove('beta-gated');ready();
+ if(offline){message('Playing offline. Reconnect and reload to manage your account.');for(const b of document.querySelectorAll('#accountBetaPanel button'))b.disabled=true;return;}
+ $('accountBetaConvert').onclick=run(async()=>{await oauthReady();beta.cancel();location.assign(await beta.startGoogle('convert'));});
+ $('accountBetaExisting').onclick=run(async()=>{
+   if(root.GridPlayerStorage.hasSavedData?.()&&!(await confirmExisting()))return;
+   await oauthReady();beta.cancel();location.assign(await beta.startGoogle('existing'));
+ });
+ $('accountBetaSignOut').onclick=run(async()=>{await beta.signOutToGuest();location.replace('my-griddi.html');});
+}
+async function oauthReady(){
+ if(!preview||!navigator.serviceWorker)return;
+ const worker=navigator.serviceWorker.controller;
+ if(!worker)throw Error('Griddi is finishing its update. Reload the page before signing in.');
+ const version=await new Promise(resolve=>{const ch=new MessageChannel(),timer=setTimeout(()=>resolve(null),1200);ch.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data?.version);};try{worker.postMessage({action:'griddi-version'},[ch.port2]);}catch(_){clearTimeout(timer);resolve(null);}});
+ if(version!==config.version)throw Error('Griddi is updating. Refresh the page before signing in.');
+}
+function confirmExisting(){
+ const d=$('accountBetaConfirm');
+ if(!d||!d.showModal)return Promise.resolve(confirm('Guest Club Credits can only be carried over once, when you first create a Griddi account. Signing in to an existing account will not transfer this guest\'s credits or progress. The guest session may not be recoverable during beta. Continue?'));
+ const balance=root.GridClubCredits?.balance()||0;
+ $('accountBetaConfirmText').textContent=balance>0?'This guest has '+balance+' prototype Club Credits and saved data.':'You are currently playing as a guest.';
+ return new Promise(resolve=>{
+  const close=choice=>{d.removeEventListener('cancel',cancel);d.close();resolve(choice);};
+  const cancel=e=>{e.preventDefault();close(false);};
+  d.addEventListener('cancel',cancel);
+  $('accountBetaContinue').disabled=false;$('accountBetaCancel').disabled=false;
+  $('accountBetaContinue').onclick=()=>close(true);
+  $('accountBetaCancel').onclick=()=>close(false);
+  d.showModal();
+ });
+}
+let busy=false;
+function run(fn){return async()=>{if(busy)return;busy=true;document.querySelectorAll('button').forEach(x=>x.disabled=true);try{await fn();}catch(e){message(e?.message||'Account request failed');show('accountBetaRetry',true);}finally{busy=false;document.querySelectorAll('button').forEach(x=>x.disabled=false);}};}
+(async()=>{
+ try{
+   if(!config)throw Error('Account beta configuration missing');
+   // A dedicated test origin is mandatory; this build intentionally has no service worker.
+   if(!preview&&navigator.serviceWorker?.controller)throw Error('A service worker controls this page. Use a clean dedicated staging origin.');
+   core.validate(config,location.origin,location.pathname);
+   if(preview&&navigator.serviceWorker&&location.protocol==='https:')void navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
+   if(root.supabase?.createClient&&navigator.onLine!==false)root.GridAccountBetaClient=client();
+   root.GRIDCLUB_BACKEND={supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey};
+   if(root.GridAccountBetaClient)beta=core.create({client:root.GridAccountBetaClient,config,localStorage:local,sessionStorage:session,location,servicesFactory:root.GridAccountServices,storageFactory:root.GridPlayerStorageFactory});
+   if($('accountBetaPanel'))await account();else await game();
+ }catch(e){fail(e);}
+})();
+})(globalThis);

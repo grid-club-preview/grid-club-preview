@@ -49,7 +49,7 @@ function refreshMoveInfo(){
 }
 function read(){
  try{
-   const raw=localStorage.getItem(KEY),v=JSON.parse(raw||'null');if(!v||!v.completed||!v.active)return blank();
+   const raw=(globalThis.GridPlayerStorage||localStorage).getItem(KEY),v=JSON.parse(raw||'null');if(!v||!v.completed||!v.active)return blank();
    if(v.version===2){
      const next={...blank(),...v,moveStats:{...blank().moveStats,...(v.moveStats||{})}};
      // The private-beta v8 campaign has different, hidden stage counts and
@@ -100,7 +100,7 @@ function read(){
      return next;
    }
    if(v.version===1){
-     if(!localStorage.getItem(BACKUP))localStorage.setItem(BACKUP,raw);
+     if(!(globalThis.GridPlayerStorage||localStorage).getItem(BACKUP))(globalThis.GridPlayerStorage||localStorage).setItem(BACKUP,raw);
      const next=blank();
      for(const n of [1,2,3,4,5]){
        if(v.completed[n])next.completed[n]=true;
@@ -116,7 +116,7 @@ function read(){
  return blank();
 }
 function save(){
- try{const value=JSON.stringify(progress);localStorage.setItem(KEY,value);if(localStorage.getItem(KEY)!==value)throw Error('Storage mismatch');$('pipeSaveNotice').hidden=true;}
+ try{const value=JSON.stringify(progress);(globalThis.GridPlayerStorage||localStorage).setItem(KEY,value);if((globalThis.GridPlayerStorage||localStorage).getItem(KEY)!==value)throw Error('Storage mismatch');$('pipeSaveNotice').hidden=true;}
  catch(_){$('pipeSaveNotice').hidden=false;}
 }
 function activeKey(){return mode==='random'?`random:${currentTier}:${puzzle?.freeObjective||'any'}`:mode==='daily'?`daily:${dailyDay}`:mode==='practice'?`practice:${dailyDay}`:`level:${currentLevel}`;}
