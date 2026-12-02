@@ -173,7 +173,7 @@ function campaignFinish(run){
  if(!safeSave(CAMPAIGN_KEY,p))return ' Campaign progress could not be saved.';
  const earned=alreadyComplete?0:awardCampaign(p,c.level);
  run.campaignReward=earned;
- return ' Stage complete!'+(earned?' +'+earned+' Club Credits.':'')+(levelSummary(p,c.level).complete?' Level complete!':'');
+ return levelSummary(p,c.level).complete?'Level '+c.level+' complete!':'Stage complete!';
 }
 function campaignConstraint(s){
  const type=s.campaign?.constraint;if(!type)return '';
@@ -216,7 +216,7 @@ function dailyStored(){return dailyRecords()[day()]||null;}
 function storeDaily(run){if(run.practice)return true;const all=dailyRecords();all[run.day]=run;return safeSave(DAILY_KEY,all);}
 function dailyStatus(run){return run?.verified?'Your result is on the leaderboard ✔️':run?.pending?'Result saved. Leaderboard submission pending.':'Personal result only. '+(run?.rankReason||'Online verification unavailable.');}
 function dailyMenu(){
- if(state?.daily&&screen==='play'&&!state.won&&!state.expired){unrank('Round paused.');save();}
+ globalThis.GridClubVault?.show('wrCampaignVault',{earned:0}); if(state?.daily&&screen==='play'&&!state.won&&!state.expired){unrank('Round paused.');save();}
  else if(screen==='play'&&!state?.won&&!state?.expired){unrank();save();}
  stop();screen='daily';boardRequest++;$('wrMenu').hidden=true;$('wrPlay').hidden=true;$('wrCampaign').hidden=true;$('wrLeaderboard').hidden=true;$('wrStats').hidden=true;$('wrDaily').hidden=false;$('wrRules').hidden=true;$('wrInfo').hidden=true;
  const run=dailyStored(),total=tripleTotal(run?.stages||[]);
@@ -277,8 +277,7 @@ function syncWordDailyResult(){
  globalThis.GridClubDailyJourney.update('wordRescue',ready,'wrResultNextDaily','wrResultDailyDone','wrResultHome');
  if(!final&&dailyRun?.pending){$('wrRankConfirmation').hidden=false;$('wrRankConfirmation').textContent=dailyBusy?'Submitting your result…':dailyStatus(dailyRun);}
  if(final){
-   $('wrTryAgain').hidden=!(vaultPending()||vaultAnimation);
-   if(vaultPending()&&!vaultAnimation)$('wrTryAgain').textContent='Fill vault';
+   $('wrTryAgain').hidden=true;
    $('wrResultHome').hidden=!(ready||dailyRun.practice);
  }
 }
@@ -291,8 +290,8 @@ function finishDaily(run){
  if(final){dailyRun.completed=true;dailyRun.verified=false;}
  const saved=storeDaily(dailyRun);
  if(final&&!dailyRun.practice&&saved){const amount=[0,3,6,10][total.rescues];if(amount){const award=globalThis.GridClubCredits?.award('club:word:daily:'+meta.day,amount,'word-daily');dailyRun.credits=award?.awarded||0;storeDaily(dailyRun);}}
- $('wrResultCampaignNote').hidden=false;$('wrResultCampaignNote').textContent=total.rescues+'/'+(meta.index+1)+' saved · '+total.score+' total points'+(final?' · '+(dailyRun.credits||0)+' credits earned':'');
- $('wrTryAgain').textContent=final?'Fill vault':'Continue ›';if(final)$('wrResultModes').textContent='View results';
+ $('wrResultCampaignNote').hidden=false;$('wrResultCampaignNote').textContent=total.rescues+'/'+(meta.index+1)+' saved · '+total.score+' total points';
+ $('wrTryAgain').textContent='Continue ›';if(final)$('wrResultModes').textContent='View results';
  if(dailyRun.practice||!dailyRun.eligible||!run.rankEligible||!run.dailyRanked){dailyRun.eligible=false;dailyRun.rankReason ||= run.rankReason||'No verified online session.';storeDaily(dailyRun);return;}
  dailyRun.pending={index:meta.index,day:meta.day,events:run.rankEvents,elapsedMs:result.elapsedMs};storeDaily(dailyRun);void retryDailyPending();
 }
@@ -324,14 +323,12 @@ function viewTriple(){
  for(const result of dailyRun.stages){const row=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('span');row.className='wrDailyStage';name.textContent=modeName(result.mode);detail.textContent=(result.won?'✓ Saved':'✕ Failed')+' · '+result.score+' pts';row.append(name,detail);panel.append(row);}
  const bonus=document.createElement('p');bonus.textContent='Word bonuses: +'+(totals.score-dailyRun.stages.reduce((n,r)=>n+r.score,0))+' points';panel.append(bonus);
 }
-function fillDailyVault(){
- if(vaultAnimation||!vaultPending())return;
- const active=dailyRun,button=$('wrTryAgain'),wallet=$('wrWallet'),amount=active.credits,from=Math.max(0,balance()-amount);
- vaultAnimation=true;button.disabled=true;button.textContent='Filling vault…';
- const start=performance.now(),reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;let shown=0;
- function coin(){if(reduced||root.hidden)return;const a=button.getBoundingClientRect(),b=wallet.getBoundingClientRect(),el=document.createElement('span');el.className='wrVaultCoin';el.textContent='◉';el.setAttribute('aria-hidden','true');el.style.left=(a.left+a.width/2)+'px';el.style.top=(a.top+a.height/2)+'px';el.style.setProperty('--wr-vault-x',(b.left+b.width/2-a.left-a.width/2)+'px');el.style.setProperty('--wr-vault-y',(b.top+b.height/2-a.top-a.height/2)+'px');document.body.append(el);setTimeout(()=>el.remove(),700);}
- function frame(t){const p=reduced?1:Math.min(1,(t-start)/1200),n=Math.floor(p*amount);while(shown<n){shown++;coin();}wallet.textContent='◉ '+(from+n);if(p<1){requestAnimationFrame(frame);return;}active.vaultFilled=true;storeDaily(active);vaultAnimation=false;wallet.textContent='◉ '+balance();if(dailyRun===active&&state?.daily&&screen==='play'){$('wrTryAgain').disabled=false;const total=tripleTotal(active.stages);$('wrResultCampaignNote').textContent=total.rescues+'/3 saved · '+total.score+' total points · '+amount+' credits added';syncWordDailyResult();}}
- requestAnimationFrame(frame);
+function showDailyVault(){
+ if(!vaultPending())return;
+ const active=dailyRun,amount=active.credits;
+ globalThis.GridClubVault?.show('wrCampaignVault',{earned:amount,balance:balance(),wallet:'wrWallet',getBalance:balance,
+ canCollect:()=>performance.now()>=resultReadyAt,onStart:()=>{vaultAnimation=true;},
+ onCollected:()=>{active.vaultFilled=true;storeDaily(active);vaultAnimation=false;if(dailyRun===active&&state?.daily&&screen==='play'){const total=tripleTotal(active.stages);$('wrResultCampaignNote').textContent=total.rescues+'/3 saved · '+total.score+' total points';syncWordDailyResult();}}});
 }
 function dailyObjective(s){
  const stages=[...(dailyRun?.stages||[]).slice(0,s.daily.index),{won:s.won,score:s.score,elapsedMs:s.elapsedMs,lengths:s.words.map(w=>w.word.length)}];
@@ -352,7 +349,7 @@ function menu(){
  $('wrWallet').textContent='◉ '+balance();
 
 }
-function homeScreen(){globalThis.GridPrepare?.cancel('word');if(!root.hidden&&screen==='play'){if(rankStarting||state?.rankEligible&&!state.won)unrank();save();}stop();root.hidden=true;home.hidden=false;}
+function homeScreen(){globalThis.GridClubVault?.show('wrCampaignVault',{earned:0});globalThis.GridPrepare?.cancel('word');if(!root.hidden&&screen==='play'){if(rankStarting||state?.rankEligible&&!state.won)unrank();save();}stop();root.hidden=true;home.hidden=false;}
 function open(){
  home.hidden=true;root.hidden=false;menu();
 }
@@ -505,7 +502,7 @@ function finished(){
  $('wrResultOutcome').textContent=won?'You saved Gridda!':'You didn’t save Gridda!';
  $('wrResultText').textContent=(raft?'You built ':'You stacked ')+count+material+' using '+state.words.length+(state.words.length===1?' word':' words')+' in '+Math.round(state.elapsedMs/1000)+' seconds.';
  const note=c?campaignFinish(state).trim():'';
- globalThis.GridClubVault?.show('wrCampaignVault',{earned:state.campaignReward||0,balance:balance(),wallet:'wrWallet',getBalance:balance});
+ globalThis.GridClubVault?.show('wrCampaignVault',{earned:state.campaignReward||0,balance:balance(),wallet:'wrWallet',getBalance:balance,canCollect:()=>performance.now()>=resultReadyAt});
  $('wrResultCampaignNote').textContent=note;$('wrResultCampaignNote').hidden=!note;
  $('wrTryAgain').textContent=c?(won?(c.stage<3?'Continue ›':c.level<15?'Level up ›':'Finish ✓'):'↻ Retry'):'↻ Play again';
  $('wrResultModes').textContent=c?'‹ Challenge menu':'‹ Menu';
@@ -518,7 +515,7 @@ function finished(){
  // still in flight when the rescue ends, including a rapid Build double-tap.
  resultReadyAt=performance.now()+RESULT_TAP_GUARD_MS;
  const finishedRun=state;
- $('wrResult').hidden=false;$('wrDock').hidden=true;
+ $('wrResult').hidden=false;$('wrDock').hidden=true;if(state.daily)showDailyVault();
  $('wrTryAgain').disabled=true;
  if(typeof globalThis.setTimeout==='function')globalThis.setTimeout(()=>{
    if(state===finishedRun&&screen==='play'&&(state.won||state.expired)&&!dailyBusy)$('wrTryAgain').disabled=false;
@@ -743,7 +740,7 @@ $('wrNewTide').onclick=()=>begin('tide');
 $('wrNewSinking').onclick=()=>begin('sinking');
 $('wrNewRaft').onclick=()=>begin('raft');
 $('wrContinue').onclick=()=>begin('tide',true);
-$('wrTryAgain').onclick=()=>{if(screen!=='play'||!state||!(state.won||state.expired)||performance.now()<resultReadyAt)return;safeDel(KEY);if(state.daily){if(dailyBusy||vaultAnimation)return;if(vaultPending())return fillDailyVault();return dailyRun?.stages.length===3?dailyMenu():nextDailyStage();}const c=state.campaign;if(!c)return begin(state.mode);if(!state.won)return begin(c.mode,false,campaignSpec(c.level,c.stage));if(!campaignProgress()[stageKey(c.level,c.stage)])return campaignMenu(c.level);if(c.stage<3)return begin(campaignMode(c.level,c.stage+1),false,campaignSpec(c.level,c.stage+1));if(c.level<15){const next=campaignSpec(c.level+1,1);return begin(next.mode,false,next);}campaignMenu();};
+$('wrTryAgain').onclick=()=>{if(screen!=='play'||!state||!(state.won||state.expired)||performance.now()<resultReadyAt)return;safeDel(KEY);if(state.daily){if(dailyBusy||vaultAnimation)return;if(vaultPending())return;return dailyRun?.stages.length===3?dailyMenu():nextDailyStage();}const c=state.campaign;if(!c)return begin(state.mode);if(!state.won)return begin(c.mode,false,campaignSpec(c.level,c.stage));if(!campaignProgress()[stageKey(c.level,c.stage)])return campaignMenu(c.level);if(c.stage<3)return begin(campaignMode(c.level,c.stage+1),false,campaignSpec(c.level,c.stage+1));if(c.level<15){const next=campaignSpec(c.level+1,1);return begin(next.mode,false,next);}campaignMenu();};
 $('wrResultModes').onclick=()=>{
  if(state?.daily){
    if(!dailyRun?.completed)return dailyMenu();

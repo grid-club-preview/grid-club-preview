@@ -365,7 +365,7 @@
     $('dotDailyCompleteLayer').hidden=true;
     // Leaving a result permanently closes its overlay. Stats never navigates back to it.
     if (page !== 'game') {
-      $('win').classList.remove('show','levelUp');
+      globalThis.GridClubVault?.show('dotVaultReward',{earned:0});$('win').classList.remove('show','levelUp');
       $('timeUpLayer').hidden=true;
       explicitPause = false; backgroundSuspended = false;rankStartGeneration++;gateRanked(false);
     }
@@ -973,9 +973,9 @@
       celebration.dataset.motion=String((n-1)%5+1);
       if(celebration.style?.setProperty)celebration.style.setProperty('--stage-hue',`${(n-1)*23}deg`);
       $('levelUpMedal').textContent=stageGlyphs[n-1]||'★';
-      $('levelUpHeading').textContent=finalLevelUp?(globalThis.GridClubWinMessages?.dotTrailsSpecial?.grandFinale||'Grand finale!'):(globalThis.GridClubWinMessages?.dotTrailsSpecial?.levelUp||'Credit boosted!');
+      $('levelUpHeading').textContent=finalLevelUp?(globalThis.GridClubWinMessages?.dotTrailsSpecial?.grandFinale||'Grand finale!'):'Level Up!';
       if(finalLevelUp)title.textContent=globalThis.GridClubWinMessages?.dotTrailsSpecial?.mastered||'Dot Trails mastered!';
-      $('levelUpMessage').textContent=finalLevelUp?`All 75 puzzles complete · +${levelReward.stageBonus} credits`:`Level ${n} complete · +${levelReward.stageBonus} bonus credits`;
+      $('levelUpMessage').textContent=finalLevelUp?'All 75 puzzles complete':`Level ${n} complete`;
       $('next').textContent=finalLevelUp?'View all levels →':'Level up →';
     }
     $('levelReward').hidden=mode!=='level';
@@ -993,8 +993,7 @@
         }else{
           message.textContent='';$('levelReward').hidden=true;
         }
-        balance.textContent=`Balance: ${walletBalance()} ◉`;
-        balance.hidden=false;
+        balance.hidden=true;
       }
     }
     // Credits have already been written to the shared ledger. The vault is

@@ -478,3 +478,6 @@
 #wordRescueScreen #wrResultModes:disabled{opacity:.55}
 
 #wordRescueScreen .wrRulesBack{border:1px solid #7795a7;background:transparent;width:100%;min-height:48px;color:#c4d5e3}#wordRescueScreen #wrRulesWarning{margin:8px 0 2px}
+
+/* Shared vault stays compact above the rescue result actions. */
+#wordRescueScreen #wrCampaignVault{margin:0;flex:none}#wordRescueScreen #wrCampaignVault .vaultCollect{margin:0}#wordRescueScreen #wrRulesBack{border:1px solid #7795a7;background:transparent;min-height:48px;width:100%}

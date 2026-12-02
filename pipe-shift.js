@@ -140,8 +140,6 @@ function refreshCreditControls(){
  const available=timed&&!trialPending&&!expired&&extraTimeCount<2;
  const balance=creditBalance();
  if(!won)$('pipePlayWallet').textContent='◉ '+balance;
- $('pipeWallet').hidden=mode!=='levels';
- $('pipeWallet').textContent=mode==='levels'?`◉ ${balance} Club Credits`:'';
  const button=$('pipeExtraTime');
  button.hidden=!timed||expired;
  button.disabled=!available||balance<5;
@@ -922,7 +920,7 @@ function victory(){const phrases=globalThis.GridClubWinMessages?.pipeShift||{};c
  $('pipeCreditReward').hidden=!creditReward?.saveFailed;
  $('pipeCreditReward').textContent=creditReward?.saveFailed?'Some credit rewards could not be saved.':'';
  globalThis.GridClubVault?.show('pipeVaultReward',{earned,balance:creditBalance(),wallet:'pipePlayWallet',getBalance:creditBalance,
-   detail:creditReward?.stage?`Includes +${creditReward.stage} level bonus`:''});
+   detail:''});
  $('pipeResultTitle').textContent=names[(moves+(currentLevel||0))%names.length];
  if(mode==='random'){$('pipeResultMessage').textContent=`${moves} moves`;$('pipeResultNext').hidden=false;$('pipeResultNext').textContent='Next puzzle →';$('pipeResultLevels').textContent='Back to Just Play';}
  else if(mode==='daily'||mode==='practice'){$('pipeResultMessage').textContent=`${moves} moves · ${dailyDay}${dailyPractice?' · practice':''}`;$('pipeResultNext').hidden=true;$('pipeResultLevels').textContent='Daily leaderboard';}

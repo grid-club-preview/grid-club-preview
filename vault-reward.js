@@ -1,21 +1,30 @@
-/* Shared one-tap reward presentation. Credits are committed before this UI runs. */
+/* Shared one-tap presentation. The ledger is credited before showing the vault. */
 (function(root){'use strict';
-const DURATION_MS=1200;
+const DURATION_MS=1200,FLIGHT_MS=520,MAX_COINS=12;
 const create=(tag,klass,text)=>{const el=document.createElement(tag);el.className=klass;if(text!==undefined)el.textContent=text;return el;};
+function batches(earned){const n=Math.min(MAX_COINS,earned);return Array.from({length:n},(_,i)=>({amount:Math.floor((i+1)*earned/n)-Math.floor(i*earned/n),launch:n===1?0:Math.round(i*(DURATION_MS-FLIGHT_MS)/(n-1))}));}
 function show(target,settings={}){
  const host=typeof target==='string'?document.getElementById(target):target;if(!host)return;
- host._vaultDispose?.();host._vaultDispose=null;host.replaceChildren();const earned=Math.max(0,Math.floor(Number(settings.earned)||0));host.hidden=!earned;if(!earned)return;
+ host._vaultDispose?.();host.replaceChildren();
+ const earned=Math.max(0,Math.floor(Number(settings.earned)||0));host.hidden=!earned;if(!earned)return;
  const wallet=typeof settings.wallet==='string'?document.getElementById(settings.wallet):settings.wallet;
  const balance=()=>Number(settings.getBalance?.()??settings.balance)||0;
  const from=Math.max(0,balance()-earned),reduced=!!root.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
- const title=create('div','vaultEarned','◉ +'+earned+' Club Credits'),button=create('button','vaultHold','Fill vault');button.type='button';button.setAttribute('aria-label','Collect '+earned+' Club Credits');
+ const title=create('div','vaultEarned','◉ +'+earned+' Club Credits'),button=create('button','vaultCollect','Fill vault');button.type='button';button.setAttribute('aria-label','Collect '+earned+' Club Credits');
  host.append(title,button);if(wallet)wallet.textContent='◉ '+from;
- let raf=0,done=false,active=false,coins=[],timeouts=[];
- function finish(){if(done)return;done=true;if(raf)root.cancelAnimationFrame(raf);for(const c of coins)c.remove();for(const t of timeouts)clearTimeout(t);if(wallet)wallet.textContent='◉ '+balance();host.hidden=true;document.removeEventListener('visibilitychange',visibility);settings.onCollected?.();}
+ let raf=0,done=false,active=false,layer=null,coins=[];
+ const plan=batches(earned);
+ function finish(){if(done)return;done=true;host._vaultDispose=null;if(raf)root.cancelAnimationFrame(raf);for(const c of coins)c.remove();if(layer){try{layer.hidePopover?.();}catch(_){}layer.remove();}if(wallet)wallet.textContent='◉ '+balance();host.hidden=true;document.removeEventListener('visibilitychange',visibility);settings.onCollected?.();}
  function visibility(){if(document.hidden&&active)finish();}
- function spawn(){if(!wallet||reduced)return;const a=button.getBoundingClientRect(),b=wallet.getBoundingClientRect();if(!a.width||!b.width)return;const c=create('span','gcVaultCoin','◉');c.setAttribute('aria-hidden','true');c.style.left=(a.left+a.width/2)+'px';c.style.top=(a.top+a.height/2)+'px';c.style.setProperty('--gc-vault-x',(b.left+b.width/2-a.left-a.width/2)+'px');c.style.setProperty('--gc-vault-y',(b.top+b.height/2-a.top-a.height/2)+'px');document.body.append(c);coins.push(c);timeouts.push(setTimeout(()=>c.remove(),700));}
- button.onclick=()=>{if(done||active)return;active=true;button.disabled=true;button.textContent='Filling vault…';if(reduced){finish();return;}const start=performance.now();let shown=0;function frame(now){if(done)return;const p=Math.min(1,(now-start)/DURATION_MS),n=Math.floor(p*earned);while(shown<n){shown++;spawn();}if(wallet)wallet.textContent='◉ '+(from+n);if(p<1)raf=root.requestAnimationFrame(frame);else finish();}raf=root.requestAnimationFrame(frame);};
+ function surface(){const modal=host.closest?.('dialog[open]');if(!modal)return document.body;
+ // A normal body child sits behind a native modal. A manual popover is above it.
+ if(!layer){const el=create('div','gcVaultFlightLayer');el.setAttribute('popover','manual');el.setAttribute('aria-hidden','true');if(typeof el.showPopover==='function'){document.body.append(el);try{el.showPopover();layer=el;}catch(_){el.remove();}}}
+ return layer||modal;}
+ function spawn(){if(!wallet||reduced)return;const a=button.getBoundingClientRect(),b=wallet.getBoundingClientRect();if(!a.width||!b.width)return;const c=create('span','gcVaultCoin','◉');c.setAttribute('aria-hidden','true');c.style.left=(a.left+a.width/2)+'px';c.style.top=(a.top+a.height/2)+'px';c.style.setProperty('--gc-vault-x',(b.left+b.width/2-a.left-a.width/2)+'px');c.style.setProperty('--gc-vault-y',(b.top+b.height/2-a.top-a.height/2)+'px');surface().append(c);coins.push(c);}
+ button.onclick=()=>{if(done||active||settings.canCollect?.()===false)return;active=true;button.disabled=true;button.textContent='Filling vault…';settings.onStart?.();if(reduced){finish();return;}const start=performance.now();let launched=0,arrived=0,shown=0;
+ function frame(now){if(done)return;const t=Math.max(0,now-start);while(launched<plan.length&&t>=plan[launched].launch){spawn();launched++;}while(arrived<plan.length&&t>=plan[arrived].launch+FLIGHT_MS){shown+=plan[arrived].amount;arrived++;}if(wallet)wallet.textContent='◉ '+(from+shown);if(t<DURATION_MS)raf=root.requestAnimationFrame(frame);else finish();}
+ raf=root.requestAnimationFrame(frame);};
  document.addEventListener('visibilitychange',visibility);host._vaultDispose=finish;
 }
-root.GridClubVault=Object.freeze({show,DURATION_MS});
+root.GridClubVault=Object.freeze({show,DURATION_MS,batches});
 })(globalThis);
