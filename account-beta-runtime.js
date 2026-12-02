@@ -131,7 +131,9 @@ async function loadUsername(who){
   return data;
  };
  const render=data=>{if(!data?.username)return;$('accountBetaAlias').textContent=data.username;$('accountBetaName').value=data.username;show('accountBetaUsername',true);show('accountBetaNameControls',who.kind==='account');};
- try{render(await rpc('gc_public_profile'));}
+ try{const profile=await rpc('gc_public_profile');render(profile);
+  if(root.GridClubCredits?.restorePreviewAdjustment){const result=root.GridClubCredits.restorePreviewAdjustment(who,profile);if(result.applied){$('accountBetaCredits').textContent='◉ '+result.balance;message('70 Club Credits restored.');}else if(result.saveFailed)message('Credit restoration could not be saved. Refresh to retry.');}
+ }
  catch(e){if(e?.code!=='PGRST202'&&e?.code!=='42883')console.warn('Public profile unavailable');return;}
  $('accountBetaSaveName').onclick=run(async()=>{render(await rpc('gc_public_set_username',{p_name:$('accountBetaName').value.trim()}));message('Username updated.');});
  $('accountBetaRandomName').onclick=run(async()=>{render(await rpc('gc_public_set_username',{p_name:null}));message('Username updated.');});

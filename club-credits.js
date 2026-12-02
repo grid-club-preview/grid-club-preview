@@ -77,5 +77,17 @@
   }
   return Object.freeze({quote,enter,ownsCar,unlockCar});
 })(load,save);
- root.GridClubCredits=Object.freeze({balance,award,spend,prototypeArcade});
+ // Temporary tester remediation only; never import into the server wallet.
+ // Caller must have checked the active identity and server-returned unique alias.
+ function restorePreviewAdjustment(who,profile){
+   if(root.GRIDDI_ACCOUNT_BETA_CONFIG?.mode!=='preview'||who?.kind!=='account'||typeof who.playerId!=='string'||!/^336d73ac-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(who.playerId)||root.GridAccountPinnedPlayer!==who.playerId||root.GridAccountBetaLocked||!root.GridPlayerStorage||profile?.username!=='TealMushroom')return {applied:false,balance:balance()};
+   const id='club:beta-adjustment:2026-12-02:01';
+   const record=load();
+   if(record.ledger.some(e=>e.id===id))return {applied:false,balance:record.credits};
+   record.ledger.push({id,amount:70,type:'beta-adjustment',at:new Date().toISOString()});
+   record.credits+=70;
+   if(!save(record))return {applied:false,saveFailed:true,balance:balance()};
+   return {applied:true,balance:balance()};
+ }
+ root.GridClubCredits=Object.freeze({balance,award,spend,prototypeArcade,restorePreviewAdjustment});
 })(globalThis);
