@@ -11,3 +11,14 @@
  html{scroll-padding-top:var(--griddi-phone-top)}
  .gcPrepareGhost{padding-top:var(--griddi-phone-top)}
 }
+
+/* Keep username loading and editing below the balance; the closed summary never changes height. */
+.accountBeta .abUsername{padding:0;margin:16px 0}
+.accountBeta .abUsername summary{cursor:pointer;min-height:48px;box-sizing:border-box;padding:16px 18px;font-weight:650;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.accountBeta .abUsername summary::-webkit-details-marker{display:none}
+.accountBeta .abUsername summary::after{content:'›';font-size:24px;line-height:1;transform:rotate(90deg);color:#a8d6d1}
+.accountBeta .abUsername[open] summary::after{transform:rotate(-90deg)}
+.accountBeta .abUsername summary:focus-visible{outline:3px solid #d8c3ff;outline-offset:3px;border-radius:16px}
+.accountBeta .abUsernameBody{padding:0 18px 18px}
+.accountBeta .abUsernameAlias{font-weight:700;overflow-wrap:anywhere}
+.accountBeta #accountBetaNameStatus{margin:8px 0 0;overflow-wrap:anywhere}

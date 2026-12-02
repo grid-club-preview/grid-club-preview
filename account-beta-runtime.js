@@ -113,7 +113,7 @@ async function account(){
  show('accountBetaGuest',who.kind==='guest');show('accountBetaRegister',who.kind==='guest');show('accountBetaRegistered',who.kind==='account');
  try{await loadScript('levels.js?v='+config.version);await loadScript('club-credits.js?v='+config.version);$('accountBetaCredits').textContent='◉ '+root.GridClubCredits.balance();}catch(_){$('accountBetaCredits').textContent='◉ —';}
  show('accountBetaPanel',true);if(!(await root.GridLaunchSplash.complete())||root.GridAccountBetaLocked)return;document.body.classList.remove('beta-gated');ready();
- if(offline){message('Playing offline. Reconnect and reload to manage your account.');for(const b of document.querySelectorAll('#accountBetaPanel button'))b.disabled=true;return;}
+ if(offline){$('accountBetaAlias').textContent='Username unavailable offline.';message('Playing offline. Reconnect and reload to manage your account.');for(const b of document.querySelectorAll('#accountBetaPanel button'))b.disabled=true;return;}
  $('accountBetaConvert').onclick=run(async()=>{await oauthReady();beta.cancel();location.assign(await beta.startGoogle('convert'));});
  $('accountBetaExisting').onclick=run(async()=>{
    if(root.GridPlayerStorage.hasSavedData?.()&&!(await confirmExisting()))return;
@@ -128,7 +128,9 @@ async function account(){
  void loadUsername(who);
 }
 async function loadUsername(who){
- if(offline||!who.playerId||!root.GridAccountBetaClient)return;
+ const alias=$('accountBetaAlias'),status=$('accountBetaNameStatus'),retry=$('accountBetaNameRetry');
+ const note=text=>{status.textContent=text;status.hidden=!text;};
+ if(offline||!who.playerId||!root.GridAccountBetaClient){alias.textContent='Username unavailable offline.';return;}
  const rpc=async(name,args={})=>{
   const before=await beta.who();if(before.playerId!==who.playerId)throw Error('Account changed');
   const {data,error}=await root.GridAccountBetaClient.rpc(name,{p_expected_player:who.playerId,...args});
@@ -136,11 +138,14 @@ async function loadUsername(who){
   const after=await beta.who();if(after.playerId!==who.playerId||root.GridAccountBetaLocked)throw Error('Account changed');
   return data;
  };
- const render=data=>{if(!data?.username)return;$('accountBetaAlias').textContent=data.username;$('accountBetaName').value=data.username;show('accountBetaUsername',true);show('accountBetaNameControls',who.kind==='account');};
+ const render=data=>{if(typeof data?.username!=='string'||!data.username)throw Error('Username unavailable');alias.textContent=data.username;$('accountBetaName').value=data.username;show('accountBetaNameControls',who.kind==='account');};
+ retry.onclick=run(async()=>{await loadUsername(who);});
+ alias.textContent='Loading username…';show('accountBetaNameControls',false);show('accountBetaNameRetry',false);note('');
  try{render(await rpc('gc_public_profile'));}
- catch(e){if(e?.code!=='PGRST202'&&e?.code!=='42883')console.warn('Public profile unavailable');return;}
- $('accountBetaSaveName').onclick=run(async()=>{render(await rpc('gc_public_set_username',{p_name:$('accountBetaName').value.trim()}));message('Username updated.');});
- $('accountBetaRandomName').onclick=run(async()=>{render(await rpc('gc_public_set_username',{p_name:null}));message('Username updated.');});
+ catch(e){alias.textContent='Username unavailable.';show('accountBetaNameRetry',true);return;}
+ const change=async name=>{note('');try{render(await rpc('gc_public_set_username',{p_name:name}));note('Username updated.');}catch(e){note(e?.message||'Could not update username. Try again.');}};
+ $('accountBetaSaveName').onclick=run(async()=>change($('accountBetaName').value.trim()));
+ $('accountBetaRandomName').onclick=run(async()=>change(null));
 }
 async function oauthReady(){
  if(!preview||!navigator.serviceWorker)return;
