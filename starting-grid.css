@@ -48,3 +48,16 @@ body.sg-racing{overflow:hidden;overscroll-behavior:none;touch-action:none;-webki
 @keyframes sgFlagWave{from{transform:skewY(-7deg) scaleX(.92)}to{transform:skewY(8deg) scaleX(1)}}
 @media(prefers-reduced-motion:reduce){.flagCloth{animation:none}}
 @media(max-height:450px){.raceBests div{padding:2px 5px}.raceBests strong{font-size:11px}}
+
+.sg-racing .sg{row-gap:4px}
+.sg-racing #controls{margin-top:-4px}
+.gearControls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:6px}
+.gearControls button{min-height:64px;font-size:16px;line-height:1.15;padding:4px;background:#2c4856;color:#e0f4ee;border-color:#537583;touch-action:none}
+.gearControls button:disabled{background:#25313e;color:#8c99a5;border-color:#3a4856;opacity:.55}
+.gearControls button:active:not(:disabled){background:#80dfc0;color:#122b2b}
+.gearDisplay{display:grid;align-content:center;justify-items:center;gap:3px;min-width:83px}
+.gearDisplay small{color:#a9bdce;font-size:10px;letter-spacing:1px}
+.gearNumbers{display:flex;gap:3px}.gearNumbers span{display:grid;place-items:center;width:25px;height:28px;border-radius:5px;background:#2b4053;color:#a9bdce;font-weight:750}
+.gearNumbers span.engaged{background:#80dfc0;color:#122b2b}
+@media(max-width:350px){.gearControls button{font-size:13px}.gearControls{gap:4px}}
+@media(max-height:450px){.gearControls button{min-height:44px}}

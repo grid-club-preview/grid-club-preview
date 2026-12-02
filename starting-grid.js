@@ -4,7 +4,8 @@
   const Catalog=root.StartingGridEngine,C=root.GridClubCredits.prototypeArcade;
   let E=Catalog.createRaceFor('beginner','club'), trackId='beginner', carId='club', buying=false;
   const legacyKey='griddi-starting-grid-best-'+Catalog.RULES;
-  const key=(t,c)=>t==='beginner'&&c==='club'?legacyKey:legacyKey+':'+t+':'+c;
+  const oldKey=(t,c)=>t==='beginner'&&c==='club'?legacyKey:legacyKey+':'+t+':'+c;
+  const key=(t,c)=>c==='club'?oldKey(t,c):'griddi-starting-grid-best-'+Catalog.rulesFor(c)+':'+t+':'+c;
   const raceKey=(t,c)=>key(t,c)+':race:'+Catalog.raceLaps[t];
   const $=id=>doc.getElementById(id), canvas=$('track'), surface=$('trackSurface'), ctx=canvas.getContext('2d');
   if(!ctx){$('status').textContent='Your browser cannot draw this game.';return;}
@@ -36,7 +37,7 @@
   for(const type of ['contextmenu','selectstart','dragstart','touchmove']){
     doc.addEventListener(type,ev=>{if(active()&&ev.cancelable)ev.preventDefault();},{capture:true,passive:false});
   }
-  doc.addEventListener('click',ev=>{if(active()&&!ev.target.closest?.('#left,#right')){ev.preventDefault();ev.stopImmediatePropagation();}},true);
+  doc.addEventListener('click',ev=>{if(active()&&!ev.target.closest?.('#brake,#accelerate')){ev.preventDefault();ev.stopImmediatePropagation();}},true);
   doc.addEventListener('gesturestart',ev=>{if(active()&&ev.cancelable)ev.preventDefault();},{capture:true,passive:false});
   function readBest(t=trackId,c=carId){try{const b=JSON.parse(localStorage.getItem(key(t,c))||'null');return Catalog.createFor(t,c).validBest(b)?b:null;}catch(_){return null;}}
   function readRace(t=trackId,c=carId){
@@ -45,7 +46,7 @@
     if(e.laps===1){const b=readBest(t,c);if(b)return {rules:e.RULES,circuitId:t,carId:c,laps:1,raw:b.raw,bumps:b.bumps,score:b.score,splits:[{raw:b.raw,bumps:b.bumps,score:b.score}]};}
     return null;
   }
-  function unlocked(t){const i=Catalog.circuits.findIndex(x=>x.id===t);if(i<0)return false;for(let j=0;j<i;j++){const p=Catalog.circuits[j];if(!Catalog.cars.some(c=>{const b=readBest(p.id,c.id);return b&&b.score<=p.qualify;}))return false;}return true;}
+  function unlocked(t){const i=Catalog.circuits.findIndex(x=>x.id===t);if(i<0)return false;for(let j=0;j<i;j++){const p=Catalog.circuits[j];if(!Catalog.cars.some(c=>{const b=readBest(p.id,c.id);if(b&&b.score<=p.qualify)return true;try{const old=JSON.parse(localStorage.getItem(oldKey(p.id,c.id))||'null'),e=Catalog.createFor(p.id,c.id);return old&&old.rules==='starting-grid-1'&&e.validBest({...old,rules:e.RULES})&&old.score<=p.qualify;}catch(_){return false;}}))return false;}return true;}
   function option(select,value,label,disabled=false){const o=doc.createElement('option');o.value=value;o.textContent=label;o.disabled=disabled;select.append(o);}
   function refreshCatalog(){
     const tracks=$('circuit'),cars=$('vehicle');tracks.replaceChildren();cars.replaceChildren();
@@ -54,7 +55,8 @@
     tracks.value=trackId;cars.value=carId;
     $('circuitInfo').textContent=E.laps+' lap'+(E.laps===1?'':'s')+' · '+E.circuit.description+(E.circuit.qualify?' · Qualifying lap: '+fmt(E.circuit.qualify)+' or faster':' · Final circuit');
     $('carInfo').textContent=E.vehicle.description;
-    $('carSpeed').textContent=E.vehicle.speed;
+    $('carSpeed').textContent=E.gears[E.maxGear-1];
+    $('carGears').textContent=E.maxGear;
     $('carSteering').textContent=E.vehicle.turn.toFixed(2);
     const owned=C.ownsCar(carId);
     $('buyCar').hidden=owned;$('buyCar').disabled=buying||starting||C.quote('starting-grid').balance<E.vehicle.price;
@@ -88,12 +90,17 @@
     const poly=(points,color)=>{p.fillStyle=color;p.beginPath();points.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));p.closePath();p.fill();};
     p.fillStyle='#293e50';p.beginPath();p.ellipse(120,120,87,105,0,0,Math.PI*2);p.fill();
     p.fillStyle='#172535';p.beginPath();p.ellipse(125,126,54,91,0,0,Math.PI*2);p.fill();
-    const formula=shape==='formula',gt=shape==='gt',sport=shape==='sport';
-    const tireW=formula?24:15,frontX=formula?72:83,rearX=formula?68:83;
+    const kart=shape==='club',formula=shape==='formula',gt=shape==='gt',sport=shape==='sport';
+    const tireW=formula||kart?24:15,frontX=formula||kart?72:83,rearX=formula||kart?68:83;
     for(const [x,y] of [[frontX,49],[240-frontX-tireW,49],[rearX,155],[240-rearX-tireW,155]]){
       rect(x,y,tireW,35,'#101922',5);rect(x+3,y+3,tireW-6,29,'#344452',3);
     }
-    if(formula){
+    if(kart){
+      rect(65,34,110,15,v.color,5);rect(66,188,108,14,'#263849',4);
+      rect(91,51,58,136,v.color,12);rect(102,101,36,64,'#172535',10);
+      rect(109,112,22,23,'#a2b4be',8);rect(109,72,22,12,'#25384a',5);
+      rect(99,165,42,17,'#344452',3);
+    }else if(formula){
       rect(64,34,112,14,v.color,3);rect(65,188,110,16,v.color,3);
       poly([[114,34],[126,34],[132,86],[153,110],[150,160],[132,183],[108,183],[90,160],[87,110],[108,86]],v.color);
       rect(108,94,24,39,'#1b2b3c',10);rect(113,100,14,16,'#9baeb8',6);
@@ -142,10 +149,15 @@
     const race=readRace();$('bestRace').textContent=race?fmt(race.score):'Not set';
     $('liveBest').textContent=$('best').textContent;$('liveRace').textContent=$('bestRace').textContent;
   }
-  function showInput(){for(const [id,d] of [['left',-1],['right',1]])$(''+id).classList.toggle('held',[...held.values()].includes(d));}
+  function showInput(){surface.classList.toggle('steering-left',[...held.values()].includes(-1));surface.classList.toggle('steering-right',[...held.values()].includes(1));}
   function clearInput(){held.clear();showInput();}
   function steer(){let sum=0;for(const v of held.values())sum+=v;return Math.sign(sum);}
+  function changeGear(delta){if(mode!=='race'||!s)return;E.shift(s,delta);gearHUD();}
+  function gearHUD(){const gear=s?s.gear:E.startGear;for(let i=1;i<=3;i++){const cell=$('gear'+i);cell.hidden=i>E.maxGear;cell.classList.toggle('engaged',i===gear);}
+    $('brake').disabled=mode!=='race'||gear<=1;$('accelerate').disabled=mode!=='race'||gear>=E.maxGear;
+  }
   function hud(){
+    gearHUD();
     $('time').textContent=fmt(s?E.elapsedMs(s):0);
     $('penalty').textContent='+'+fmt(s?s.bumps*E.PENALTY:0);
     $('lap').textContent=(s?Math.min(E.laps,s.lapRecords.length+1):1)+'/'+E.laps;
@@ -200,7 +212,7 @@
     if(mode==='countdown'){
       countdown-=dt;
       if(countdown>0){const phase=Math.ceil(countdown/1000);showSignal(phase);$('status').textContent='Get ready';}
-      else{mode='race';showSignal('flag');flagUntil=now+700;$('status').textContent='Race in progress';acc=0;}
+      else{mode='race';gearHUD();showSignal('flag');flagUntil=now+700;$('status').textContent='Race in progress';acc=0;}
     }else{
       if(flagUntil&&now>=flagUntil){flagUntil=0;showSignal(null);}
       acc+=dt;const step=1000/E.HZ;
@@ -240,13 +252,17 @@
     });
     for(const name of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(name,release);
   }
-  bindSteering($('left'),()=>-1);bindSteering($('right'),()=>1);
+  for(const [id,delta] of [['brake',-1],['accelerate',1]]){
+    const button=$(id);
+    button.addEventListener('pointerdown',ev=>{if(!active()||(ev.pointerType==='mouse'&&ev.button!==0))return;ev.preventDefault();if(!button.disabled)changeGear(delta);});
+    button.addEventListener('click',ev=>{if(ev.detail===0&&!button.disabled)changeGear(delta);});
+  }
   // Either half of the entire board steers. Drag across its centre to switch
   // direction without lifting; releasing/cancelling returns to straight.
   bindSteering(surface,ev=>{const r=surface.getBoundingClientRect();return ev.clientX-r.left<r.width/2?-1:1;});
   root.addEventListener('pointerup',ev=>{held.delete('p'+ev.pointerId);showInput();});
   root.addEventListener('pointercancel',ev=>{held.delete('p'+ev.pointerId);showInput();});
-  root.addEventListener('keydown',ev=>{if(active()&&['ArrowLeft','ArrowRight','a','d','A','D'].includes(ev.key)){ev.preventDefault();held.set('k'+ev.code,['ArrowLeft','a','A'].includes(ev.key)?-1:1);showInput();}else if(active()&&['Tab',' ','Enter','Escape','ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(ev.key))ev.preventDefault();});
+  root.addEventListener('keydown',ev=>{if(active()&&['ArrowLeft','ArrowRight','a','d','A','D'].includes(ev.key)){ev.preventDefault();held.set('k'+ev.code,['ArrowLeft','a','A'].includes(ev.key)?-1:1);showInput();}else if(active()&&['ArrowUp','ArrowDown'].includes(ev.key)){ev.preventDefault();if(!ev.repeat)changeGear(ev.key==='ArrowUp'?1:-1);}else if(active()&&['Tab',' ','Enter','Escape','PageUp','PageDown','Home','End'].includes(ev.key))ev.preventDefault();});
   root.addEventListener('keyup',ev=>{held.delete('k'+ev.code);showInput();});
   root.addEventListener('blur',clearInput);
   function interrupt(){if(mode==='race'||mode==='countdown')end('interrupted');else clearInput();}
