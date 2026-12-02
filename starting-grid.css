@@ -23,12 +23,17 @@ body.sg-racing{overflow:hidden;overscroll-behavior:none;touch-action:none;-webki
 .sg-setup .sg{display:flex;flex-direction:column;gap:10px}
 .sg-setup .selection,.sg-setup .stats,.sg-setup #trackSurface{display:none}
 .sg-setup #menu{background:#1b2b3c;border:1px solid #40566a;border-radius:16px;padding:12px}
-.sg-setup .setup{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;align-items:start}
+.sg-setup .setup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
 .setupChoices{display:grid;gap:5px;min-width:0}
 .setupChoices select{min-width:0;width:100%;text-overflow:ellipsis;font-size:14px}
-.courseThumb{min-width:0;align-self:center;text-align:center}
-.courseThumb canvas{width:100%;height:auto;aspect-ratio:18/25;border:1px solid #52766d;border-radius:10px}
-.courseThumb small{font-size:10px;color:#a9bdce;display:block;margin-top:5px}
+.courseThumb,.carThumb{min-width:0;align-self:start}
+.courseThumb canvas,.carThumb canvas{width:100%;height:auto;aspect-ratio:1;border:1px solid #52766d;border-radius:10px}
+.carThumb canvas{border-color:#526b80}
+.carSpecs{display:grid;gap:4px;margin:0;font-size:12px;color:#b8cbdc}
+.carSpecs div{display:flex;justify-content:space-between;gap:4px;padding:4px 6px;background:#2b4053;border-radius:6px}
+.carSpecs dd{margin:0;color:#e7eef5;font-weight:750;font-variant-numeric:tabular-nums}
+#buyCar{font-size:13px;min-height:42px}
+@media(max-width:360px){.sg-setup #menu{padding:8px}.sg-setup .setup{padding:7px;gap:7px}.setupChoices select{font-size:12px;padding:6px}.carSpecs{font-size:11px}}
 .sg-racing .sg{grid-template-rows:auto auto minmax(0,1fr) auto auto auto}
 .sg-racing .track{position:relative}
 .raceBests{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}

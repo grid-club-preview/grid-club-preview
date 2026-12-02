@@ -1,8 +1,8 @@
-/* Griddi v0.9.118 · Starting Grid setup and flag countdown */
-const CACHE='gridclub-pwa-v0.9.118';
+/* Griddi v0.9.119 · Starting Grid garage and circuit previews */
+const CACHE='gridclub-pwa-v0.9.119';
 const APP_FILES=[
   './','./index.html',
-  './starting-grid.html','./starting-grid.css?v=0.9.118','./starting-grid-engine.js?v=0.9.116','./starting-grid.js?v=0.9.118',
+  './starting-grid.html','./starting-grid.css?v=0.9.119','./starting-grid-engine.js?v=0.9.116','./starting-grid.js?v=0.9.119',
   './puzzle.js?v=0.9.66',
   './levels.js?v=0.9.84',
   './win-messages.js?v=0.9.105',

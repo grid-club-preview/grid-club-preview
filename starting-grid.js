@@ -49,22 +49,25 @@
   function option(select,value,label,disabled=false){const o=doc.createElement('option');o.value=value;o.textContent=label;o.disabled=disabled;select.append(o);}
   function refreshCatalog(){
     const tracks=$('circuit'),cars=$('vehicle');tracks.replaceChildren();cars.replaceChildren();
-    for(const t of Catalog.circuits)option(tracks,t.id,t.name+' · '+Catalog.raceLaps[t.id]+' lap'+(Catalog.raceLaps[t.id]===1?'':'s')+(unlocked(t.id)?'':' · Locked'),!unlocked(t.id));
+    for(const t of Catalog.circuits)option(tracks,t.id,t.name.replace(/ Circuit$/i,'')+(unlocked(t.id)?'':' · Locked'),!unlocked(t.id));
     for(const c of Catalog.cars)option(cars,c.id,c.name+(C.ownsCar(c.id)?'':' · ◉ '+c.price));
     tracks.value=trackId;cars.value=carId;
     $('circuitInfo').textContent=E.laps+' lap'+(E.laps===1?'':'s')+' · '+E.circuit.description+(E.circuit.qualify?' · Qualifying lap: '+fmt(E.circuit.qualify)+' or faster':' · Final circuit');
-    $('carInfo').textContent=E.vehicle.description+' · Speed '+E.vehicle.speed+' · Steering '+E.vehicle.turn.toFixed(2);
+    $('carInfo').textContent=E.vehicle.description;
+    $('carSpeed').textContent=E.vehicle.speed;
+    $('carSteering').textContent=E.vehicle.turn.toFixed(2);
     const owned=C.ownsCar(carId);
     $('buyCar').hidden=owned;$('buyCar').disabled=buying||starting||C.quote('starting-grid').balance<E.vehicle.price;
-    $('buyCar').textContent='Unlock '+E.vehicle.name+' permanently · ◉ '+E.vehicle.price;
+    $('buyCar').textContent='Unlock · ◉ '+E.vehicle.price;
     $('selection').textContent=E.circuit.name+' · '+E.vehicle.name;
-    drawPreview();
+    drawPreview();drawCarPreview();
     renderBoard();
   }
   function drawPreview(){
     const c=$('coursePreview'),p=c.getContext('2d');if(!p)return;
-    p.setTransform(c.width/E.W,0,0,c.height/E.H,0,0);
-    p.fillStyle='#1b413b';p.fillRect(0,0,E.W,E.H);
+    p.setTransform(1,0,0,1,0,0);p.fillStyle='#1b413b';p.fillRect(0,0,c.width,c.height);
+    const scale=Math.min(c.width/E.W,c.height/E.H);
+    p.setTransform(scale,0,0,scale,(c.width-E.W*scale)/2,(c.height-E.H*scale)/2);
     p.lineJoin='round';
     const path=()=>{p.beginPath();E.track.forEach((v,i)=>i?p.lineTo(v.x,v.y):p.moveTo(v.x,v.y));p.closePath();};
     path();p.strokeStyle='#c1d3ce';p.lineWidth=E.HALF*2+6;p.stroke();
@@ -74,6 +77,39 @@
     p.save();p.translate(start.x,start.y);p.rotate(start.a);
     p.fillStyle='#f0f6f3';p.fillRect(-5,-E.HALF,10,E.HALF*2);
     p.fillStyle=E.vehicle.color;p.fillRect(-12,-7,24,14);p.restore();
+  }
+  function drawCarPreview(){
+    const c=$('carPreview'),p=c.getContext('2d');if(!p)return;
+    const v=E.vehicle,shape=v.id;
+    p.setTransform(c.width/240,0,0,c.height/240,0,0);
+    p.fillStyle='#1e3041';p.fillRect(0,0,240,240);
+    // A different top-down silhouette for each garage entry, in its race colour.
+    const rect=(x,y,w,h,color,r=5)=>{p.fillStyle=color;p.beginPath();p.roundRect(x,y,w,h,r);p.fill();};
+    const poly=(points,color)=>{p.fillStyle=color;p.beginPath();points.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));p.closePath();p.fill();};
+    p.fillStyle='#293e50';p.beginPath();p.ellipse(120,120,87,105,0,0,Math.PI*2);p.fill();
+    p.fillStyle='#172535';p.beginPath();p.ellipse(125,126,54,91,0,0,Math.PI*2);p.fill();
+    const formula=shape==='formula',gt=shape==='gt',sport=shape==='sport';
+    const tireW=formula?24:15,frontX=formula?72:83,rearX=formula?68:83;
+    for(const [x,y] of [[frontX,49],[240-frontX-tireW,49],[rearX,155],[240-rearX-tireW,155]]){
+      rect(x,y,tireW,35,'#101922',5);rect(x+3,y+3,tireW-6,29,'#344452',3);
+    }
+    if(formula){
+      rect(64,34,112,14,v.color,3);rect(65,188,110,16,v.color,3);
+      poly([[114,34],[126,34],[132,86],[153,110],[150,160],[132,183],[108,183],[90,160],[87,110],[108,86]],v.color);
+      rect(108,94,24,39,'#1b2b3c',10);rect(113,100,14,16,'#9baeb8',6);
+      rect(115,145,10,41,'#e6edf0',2);
+    }else{
+      const w=gt?45:sport?41:37;
+      poly([[120-w+9,33],[120+w-9,33],[120+w,53],[120+w,179],[120+w-9,202],[120-w+9,202],[120-w,179],[120-w,53]],v.color);
+      poly([[120-w+10,73],[120+w-10,73],[120+w-15,100],[120-w+15,100]],'#243a4c');
+      rect(120-w+13,105,2*w-26,38,'#a2b4be',7);
+      poly([[120-w+15,148],[120+w-15,148],[120+w-10,171],[120-w+10,171]],'#243a4c');
+      rect(120-w+5,40,17,6,'#e9f1f1',3);rect(120+w-22,40,17,6,'#e9f1f1',3);
+      rect(120-w+5,189,15,6,'#b84d4d',2);rect(120+w-20,189,15,6,'#b84d4d',2);
+      if(gt)rect(67,178,106,12,'#172535',3);
+      else if(sport)rect(111,33,18,38,'#e6edf0',2);
+      else rect(110,110,20,28,v.color,4);
+    }
   }
   function renderBoard(){
     const table=$('boardRows');table.replaceChildren();
