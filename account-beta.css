@@ -2,3 +2,12 @@
 .abHome{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:0 0 14px;border:1px solid #5e8a87;border-radius:14px}.abHome[hidden]{display:none!important}.abHome small{display:block;opacity:.75;font-size:12px}.abHome #accountBetaProfile{margin:0;white-space:nowrap}.abFooter{text-align:center;margin:20px 0 0;font-size:14px}.abFooter a{color:inherit}.abDialog{box-sizing:border-box;background:#234653;color:#edf9f5;border:1px solid #65918e;border-radius:18px;padding:22px;max-width:min(400px,calc(100vw - 32px))}.abDialog::backdrop{background:rgba(0,0,0,.65)}.abDialog p{font-size:14px;line-height:1.5}
 
 .accountBeta main{padding:calc(22px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom));}.accountBeta header{min-height:48px;align-items:center}.accountBeta .abBack{display:inline-flex;min-width:44px;min-height:44px;align-items:center;justify-content:center;font-size:32px;line-height:1}.accountBeta .abWallet{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#433a2b;color:#ffdd91;border:1px solid #9b8152;border-radius:14px;padding:14px 16px;margin-top:16px;font-weight:750}.accountBeta .abWallet strong{font-size:24px;font-variant-numeric:tabular-nums}.accountBeta .abNotice{padding:12px 14px;border:1px solid #9b8152;border-radius:12px;color:#ffdd91;background:#433a2b}.accountBeta #accountBetaNameControls{margin-top:12px}.accountBeta #accountBetaName{width:100%;box-sizing:border-box;padding:12px;border:1px solid #65918e;border-radius:10px;background:#152e3b;color:#edf9f5;font:inherit}.accountBeta #accountBetaUsername{margin-top:12px}.accountBeta #accountBetaNameControls label{display:block;font-size:14px;color:#bdd4d8;margin:8px 0}.abHome strong{overflow-wrap:anywhere}
+
+/* Consistent clearance below the iOS status-bar shading across all portrait phone screens.
+   The system inset describes the physical safe area; the extra gap keeps text out of its translucent edge. */
+@media (max-width:600px) and (orientation:portrait) and (pointer:coarse){
+ :root{--griddi-phone-top:calc(env(safe-area-inset-top, 0px) + 34px)}
+ body .shell,body.accountBeta main,body .sg,body.sg-racing .sg{padding-top:var(--griddi-phone-top)}
+ html{scroll-padding-top:var(--griddi-phone-top)}
+ .gcPrepareGhost{padding-top:var(--griddi-phone-top)}
+}
