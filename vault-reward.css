@@ -42,3 +42,12 @@
 
 /* Keep long level-up messages and the vault accessible on short iPhones. */
 #pipeResult .pipeResultInner{max-height:78vh;max-height:78dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;}
+
+.gcStatsToday{display:block;width:100%;min-height:48px;margin:16px 0;background:transparent!important;border:1px solid #80d9cc!important;border-radius:12px;color:#80d9cc!important;font-weight:750}
+
+.vaultReward{background:transparent;border:0;padding:2px 0;overflow:visible}
+.vaultReward .vaultHold{touch-action:manipulation;box-shadow:none;background:#7de0ce;color:#092438;border-color:#7de0ce}
+.gcVaultCoin{position:fixed;z-index:2147483647;pointer-events:none;color:#f5d27c;font-weight:900;font-size:22px;filter:drop-shadow(0 0 5px #d9ac63);animation:gcVaultFly .62s ease-in forwards}
+@keyframes gcVaultFly{from{transform:translate(-50%,-50%) scale(1.1);opacity:1}to{transform:translate(calc(var(--gc-vault-x) - 50%),calc(var(--gc-vault-y) - 50%)) scale(.45);opacity:.2}}
+#gameWallet,#pipePlayWallet{white-space:nowrap;font-size:12px}
+@media(prefers-reduced-motion:reduce){.gcVaultCoin{display:none}}

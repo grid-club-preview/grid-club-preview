@@ -476,3 +476,5 @@
 #wordRescueScreen #wrDailyNext{background:#7de0ce;color:#092438;min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 #wordRescueScreen #wrDailyHome[hidden],#wordRescueScreen #wrDailyNext[hidden]{display:none!important}
 #wordRescueScreen #wrResultModes:disabled{opacity:.55}
+
+#wordRescueScreen .wrRulesBack{border:1px solid #7795a7;background:transparent;width:100%;min-height:48px;color:#c4d5e3}#wordRescueScreen #wrRulesWarning{margin:8px 0 2px}

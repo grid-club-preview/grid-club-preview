@@ -8,7 +8,7 @@ const modes=Object.keys(E.DIFFICULTIES),currentMode=k=>({apprentice:'medium',adv
 let difficulty='beginner',puzzle=null,state=null,selected=0,elapsed=0,restarts=0,timer=null,started=null,screen='menu',best={},unlocked=0,furthest=0,unlockMessage='',fiendishSeen=false,stats={},tracked=false,counted=false,rank=null,rankText='',startSerial=0,starting=false,boardSerial=0;
 const bestKey=()=>puzzle?.version<6?'v'+puzzle.version+':'+puzzle.difficulty:puzzle?.difficulty||difficulty;
 function seed(){return (Date.now()^Math.floor(Math.random()*4294967296))>>>0||1;}
-const now=()=>performance.now(),time=()=>Math.max(0,elapsed+(started===null?0:now()-started));
+const now=()=>Date.now(),time=()=>Math.max(0,elapsed+(started===null?0:now()-started));
 const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
 function save(){try{(globalThis.GridPlayerStorage||localStorage).setItem(KEY,JSON.stringify({version:6,difficulty,unlocked,furthest,unlockMessage,fiendishSeen,stats,tracked,counted,seed:puzzle?.seed??null,puzzleVersion:puzzle?.version??null,puzzleDifficulty:puzzle?.difficulty??null,traySize:puzzle?.traySize??null,state,elapsed:Math.round(time()),restarts,best}));}catch(_){}}
 function rankedReady(){return !!globalThis.GridRanked?.configured&&globalThis.navigator?.onLine!==false;}
@@ -78,7 +78,7 @@ $('gzFiendishStart').onclick=()=>{fiendishSeen=true;$('gzFiendishIntro').close()
 $('gzIntro').addEventListener('close',()=>{pendingMode=null;});
 $('gzIntroStart').onclick=()=>{const mode=pendingMode||difficulty;introSeen=true;try{(globalThis.GridPlayerStorage||localStorage).setItem(INTRO_KEY,'1');}catch(_){}$('gzIntro').close();begin(mode);};
 $('gzEntry').onclick=open;$('gzBack').onclick=back;$('gzStart').onclick=()=>{if(!starting)$('gzDifficultyPicker').showModal();};$('gzDifficultyClose').onclick=()=>$('gzDifficultyPicker').close();$('gzContinue').onclick=resume;$('gzRestart').onclick=restart;$('gzNew').onclick=()=>begin(puzzle?.difficulty||difficulty);$('gzResultNext').onclick=()=>begin(puzzle?.difficulty||difficulty);$('gzResultRestart').onclick=restart;$('gzResultMenu').onclick=menu;for(const n of modes)$('gzChoice'+label(n)).onclick=()=>choose(n);
-document.addEventListener('visibilitychange',()=>{if(root.hidden||screen!=='play')return;if(document.hidden){invalidateRank();stop();save();}else run();});window.addEventListener('pagehide',()=>{if(!root.hidden&&screen==='play'){invalidateRank();stop();save();}});
+document.addEventListener('visibilitychange',()=>{if(root.hidden||screen!=='play')return;if(document.hidden){save();}else{run();clock();}});window.addEventListener('pagehide',()=>{if(!root.hidden&&screen==='play'){invalidateRank();stop();save();}});
 let boardMode='beginner',period='all';
 function openBoard(mode=difficulty){cancelStart();invalidateRank();stop();save();boardMode=modes.includes(currentMode(mode))?currentMode(mode):'beginner';$('gzBoardMode').value=boardMode;route('board');loadBoard();}
 async function loadBoard(){
@@ -98,7 +98,7 @@ function showStats(){
  $('gzStatsSummary').textContent=totals.completed+' puzzles completed · '+totals.started+' started';
  const older=Object.entries(best).filter(([k,v])=>k.startsWith('v')&&Number.isFinite(v));$('gzOldBests').textContent=older.length?'Earlier beta bests (different rules): '+modes.map(d=>{const vals=older.filter(([k])=>currentMode(k.split(':').pop())===d).map(([,v])=>v);return vals.length?label(d)+' '+fmt(Math.min(...vals)):null;}).filter(Boolean).join(' · '):'';
 }
-$('gzLevels').onclick=()=>{cancelStart();invalidateRank();stop();save();route('campaign');globalThis.GridZeroCampaign.show();};$('gzLeaderboards').onclick=()=>openBoard();$('gzResultBoard').onclick=()=>openBoard(puzzle.difficulty);$('gzPersonalStats').onclick=showStats;$('gzBoardMode').onchange=()=>{boardMode=$('gzBoardMode').value;loadBoard();};$('gzBoardPeriod').onchange=()=>{period=$('gzBoardPeriod').value;loadBoard();};$('gzBoardRefresh').onclick=loadBoard;
+$('gzLevels').onclick=()=>{cancelStart();invalidateRank();stop();save();route('campaign');globalThis.GridZeroCampaign.show();};$('gzLeaderboards').onclick=()=>openBoard();$('gzResultBoard').onclick=()=>openBoard(puzzle.difficulty);$('gzPersonalStats').onclick=showStats;$('gzStatsToday').onclick=()=>{openDaily();globalThis.GridZeroDaily.board();};$('gzBoardMode').onchange=()=>{boardMode=$('gzBoardMode').value;loadBoard();};$('gzBoardPeriod').onchange=()=>{period=$('gzBoardPeriod').value;loadBoard();};$('gzBoardRefresh').onclick=loadBoard;
 function openDaily(){home.hidden=true;root.hidden=false;cancelStart();invalidateRank();stop();save();route('daily');globalThis.GridZeroDaily.show();}
 function goHome(){if($('gzDifficultyPicker').open)$('gzDifficultyPicker').close();cancelStart();stop();save();route('menu');root.hidden=true;home.hidden=false;}
 $('gzDailyEntry').onclick=openDaily;restore();globalThis.GridZeroApp=Object.freeze({open,back,menu,home:goHome,openDaily});

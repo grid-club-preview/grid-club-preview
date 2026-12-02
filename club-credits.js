@@ -26,7 +26,7 @@
  }
  function balance(){try{return load().credits;}catch(_){return 0;}}
  function award(id,amount,type){
-   if(typeof id!=='string'||!id.startsWith('club:')||!Number.isInteger(amount)||amount<=0||amount>50)
+   if(typeof id!=='string'||!id.startsWith('club:')||!Number.isInteger(amount)||amount<=0||amount>60)
      return {awarded:0,saveFailed:true,balance:balance()};
    const record=load();
    if(record.ledger.some(x=>x.id===id))return {awarded:0,already:true,balance:record.credits};
@@ -34,6 +34,12 @@
    record.credits+=amount;
    if(!save(record))return {awarded:0,saveFailed:true,balance:balance()};
    return {awarded:amount,balance:record.credits};
+ }
+ function awardLevel(game,n){
+   const amount=levels.levelReward(game,n);
+   const ids={pipe:'club:pipe:v8:stage:'+n,word:'club:word-campaign-v1:'+n+':complete',zero:'club:zero-campaign-v1:'+n,blocks:'club:blocks-out:level:'+n};
+   if(!amount||!Object.prototype.hasOwnProperty.call(ids,game))return {awarded:0,saveFailed:true,balance:balance()};
+   return award(ids[game],amount,game+'-level-up');
  }
  function spend(amount,kind,attemptId){
    const record=load();
@@ -89,5 +95,5 @@
    if(!save(record))return {applied:false,saveFailed:true,balance:balance()};
    return {applied:true,balance:balance()};
  }
- root.GridClubCredits=Object.freeze({balance,award,spend,prototypeArcade,restorePreviewAdjustment});
+ root.GridClubCredits=Object.freeze({balance,award,awardLevel,spend,prototypeArcade,restorePreviewAdjustment});
 })(globalThis);

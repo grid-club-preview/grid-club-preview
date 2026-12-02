@@ -293,7 +293,7 @@
   }
   async function prepareDot(kind,n,id,date,seconds=0){return globalThis.GridPrepare.run({owner:'dot',game:'Dot Trails',size:n,timed:seconds?'Complete the grid in '+seconds+'s or less':'',timedTitle:'This level is timed',task:()=>freshGame(kind,n,id,date)});}
   function setGame(newGameObject) {
-    game = newGameObject;
+    globalThis.GridClubVault?.show('dotVaultReward',{earned:0});game = newGameObject;
     if(mode==='daily')dailyStartDay=game.dailyDay||today();
     // Re-entering a puzzle from Home is an explicit request to play, not to see
     // the Pause screen. Progress was saved when the player left.
@@ -447,19 +447,6 @@
       statBox('Daily average',reports.daily.count?statsUtil.fmt(reports.daily.averageMs):'—'),
       statBox('Daily best',reports.daily.count?statsUtil.fmt(reports.daily.bestMs):'—')
     );
-    // Local completion and server verification are separate states. The
-    // Daily tile only means a puzzle was completed on this device.
-    const currentDaily=dailyRecord(),dailyStatus=$('todayDailyStatus');
-    dailyStatus.hidden=!currentDaily;
-    if(currentDaily){
-      const score=`Today’s Dot Trails: ${fmtSeconds(currentDaily.elapsedMs)} · ${currentDaily.moves} moves.`;
-      const online=currentDaily.verified?
-        currentDaily.assisted?' Verified, but assisted; excluded from the leaderboard.':' Verified online for the leaderboard.':
-        currentDaily.sync==='review'?' Saved on this device; awaiting online review.':
-        currentDaily.sync==='expired'?' Saved on this device; online verification has expired.':
-        ' Saved on this device; not verified for the leaderboard.';
-      dailyStatus.textContent=score+online;
-    }
   }
   // A single Daily Challenge view owns the play/practice action and online
   // community results. Stats remains entirely personal, even offline.
@@ -838,9 +825,9 @@
     try{
       const prepared=await globalThis.GridPrepare.run({owner:'dot',game:'Dot Trails',size:11,task:()=>{let timeout;return Promise.race([GridRanked.call('start',{day:dailyStartDay}),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Connection timeout')),10000);})]).catch(()=>null).finally(()=>clearTimeout(timeout));}});const reply=prepared?.value;if(!reply)throw Error('Ranked connection unavailable');
       if(generation!==rankStartGeneration||mode!=='daily'||!game||game.attemptId!==localAttemptId||game.finishedAt)return;
-      const hadServerAttempt=rankedAttempt===reply.attemptId && rankEligible;
+      const hadServerAttempt=rankedAttempt===reply.attemptId && rankEligible,hadPriorAttempt=!!rankedAttempt;
       rankedAttempt=reply.attemptId;
-      rankEligible=reply.state!=='completed' && (hadServerAttempt || (rankEvents.length===0&&core.filled(game)===0&&game.moves===0));
+      rankEligible=reply.state!=='completed' && (hadServerAttempt || (!hadPriorAttempt&&rankEvents.length===0&&core.filled(game)===0&&game.moves===0));
       saveRankTrace();
       if(reply.state==='paused'&&rankEligible)await GridRanked.call('resume',{attemptId:rankedAttempt});
     }catch(e){rankEligible=false;saveRankTrace();console.warn('Ranked session unavailable',e);}
@@ -955,7 +942,7 @@
     if(!navigator.onLine){status.textContent="You're offline, but your achievement is saved. We'll try to submit it when you're online, if today's challenge is still active.";return;}
     if(!window.GridRanked?.configured){status.textContent='Achievement saved on this device. Community rankings will appear once the backend is connected.';return;}
     if(!rankEligible||!rankedAttempt){
-      status.textContent='Achievement saved on this device. This attempt was not started with a verified online timer.';
+      status.textContent='Achievement saved on this device. This attempt was paused or did not have a verified online timer.';
       await refreshLeaderboard(result);return;
     }
     status.textContent='Achievement saved. Submitting your result…';
@@ -974,7 +961,7 @@
     $('dotDailyCreditReward').textContent=result.dailyCreditSaveFailed?
       'Your credit reward could not be saved.':
       result.dailyCredits?`+${result.dailyCredits} Club Credits · Balance ${walletBalance()} ◉`:'';
-    const newLevelUp=mode==='level'&&game.level.step===5&&Number(levelReward?.stageBonus||0)>0;
+    const newLevelUp=mode==='level'&&game.level.step===5&&!!levelReward?.first&&!levelReward?.saveFailed;
     const celebration=$('levelUpCelebration'),finalLevelUp=newLevelUp&&levelId===75;
     celebration.hidden=!newLevelUp;
     if(newLevelUp)$('win').classList.add('levelUp');else $('win').classList.remove('levelUp');
@@ -1004,7 +991,7 @@
         }else if(levelReward.earned){
           message.textContent=`+${levelReward.earned} credits earned${levelReward.stageBonus&&!newLevelUp?` · +${levelReward.stageBonus} level bonus`:''}`;
         }else{
-          message.textContent=`No puzzle credits${levelReward.stageBonus&&!newLevelUp?` · +${levelReward.stageBonus} level bonus`:''}`;
+          message.textContent='';$('levelReward').hidden=true;
         }
         balance.textContent=`Balance: ${walletBalance()} ◉`;
         balance.hidden=false;
@@ -1016,7 +1003,7 @@
       mode==='daily'?Math.max(0,Number(result.dailyCredits||0)):0;
     const vaultError=mode==='level'?!!levelReward?.saveFailed:!!result.dailyCreditSaveFailed;
     globalThis.GridClubVault?.show('dotVaultReward',{
-      earned:vaultError?0:vaultEarned,balance:walletBalance(),
+      earned:vaultError?0:vaultEarned,balance:walletBalance(),wallet:'gameWallet',getBalance:walletBalance,
       detail:mode==='level'&&levelReward?.stageBonus?`Includes +${levelReward.stageBonus} level bonus`:''
     });
     if(vaultEarned>0&&!vaultError){
@@ -1085,9 +1072,9 @@
     // Only timed Levels flash, from 00:14 down to 00:01. No flashing for
     // elapsed-time play, completed boards, or the pause/timeout overlay.
     $('time').dataset.critical=String(remaining!==null&&remaining>0&&Math.floor(remaining/1000)<15&&!timedOut&&!game.finishedAt);
+    if(!game.finishedAt)$('gameWallet').textContent=`◉ ${walletBalance()}`;
     if(mode==='level'){
       $('levelStepInfo').textContent=`Level ${game.level.stage} · Puzzle ${game.level.step}/5`;
-      $('gameWallet').textContent=`◉ ${walletBalance()}`;
       $('extraTime').disabled=remaining===null||(game.extraTimeCount||0)>=2||walletBalance()<10;
       $('hint').disabled=walletBalance()<5;
       if(!game.finishedAt&&remaining!==null&&remaining<=0&&!game.paused)triggerTimeout();
@@ -1121,7 +1108,7 @@
     backgroundSuspended = false;
     syncPauseLayer();
     persist(); render();
-    if(mode==='daily')rankedClock('pause');
+    if(mode==='daily'){rankEligible=false;saveRankTrace();}
   }
   function resumeGame() {
     // Continue is only for the explicit Pause screen, never navigation.
@@ -1141,7 +1128,7 @@
     clearHint();
     if (!game.finishedAt && !game.paused) core.pause(game);
     persist();
-    if(mode==='daily' && !game.finishedAt)rankedClock('pause');
+    if(mode==='daily' && !game.finishedAt){rankEligible=false;saveRankTrace();}
   }
   function returnHome() {
     globalThis.GridPrepare?.cancel('dot');
@@ -1160,12 +1147,8 @@
     if ($('gameScreen').hidden || !game || game.finishedAt) return;
     if (activePointerId !== null) release();
     clearHint();
-    if (!game.paused) {
-      core.pause(game);
-      if (!explicitPause) backgroundSuspended = true;
-    }
+    // Ordinary backgrounding is not a pause. The wall-clock timer stays running.
     persist();
-    if(mode==='daily')rankedClock('pause');
   }
   function onForeground() {
     if ($('gameScreen').hidden || !game) { syncPauseLayer(); return; }
@@ -1175,6 +1158,7 @@
       persist(); render(); requestAnimationFrame(resize);
       if(mode==='daily')rankedClock('resume');
     }
+    if(!game.finishedAt&&!game.paused)render();
     syncPauseLayer();
   }
   function pointerCell(event) {
@@ -1301,6 +1285,7 @@
   refreshBackendCheck();
   $('dailyStart').onclick=showDailyScreen;
   $('dotDailyBack').onclick=showDifficultyScreen;
+  $('dotStatsToday').onclick=()=>{showDailyScreen();requestAnimationFrame(()=>$('dotDailyEntries').scrollIntoView({block:'center'}));};
   $('dotDailyPlay').onclick=()=>start(dailySolved()?'practice':'daily');
   $('dotDailyRefresh').onclick=()=>{renderDailyPage();void refreshLeaderboard();};
   $('dotDailyCompleteStats').onclick=showStatsScreen;

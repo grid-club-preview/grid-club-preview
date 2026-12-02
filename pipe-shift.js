@@ -120,9 +120,9 @@ function save(){
  catch(_){$('pipeSaveNotice').hidden=false;}
 }
 function activeKey(){return mode==='random'?`random:${currentTier}:${puzzle?.freeObjective||'any'}`:mode==='daily'?`daily:${dailyDay}`:mode==='practice'?`practice:${dailyDay}`:`level:${currentLevel}`;}
-function clockSync(){if(lastTick===null||won||expired)return;const now=performance.now();if(document.hidden){lastTick=null;return;}elapsed+=Math.max(0,now-lastTick);lastTick=now;}
+function clockSync(){if(lastTick===null||won||expired)return;const now=Date.now();elapsed+=Math.max(0,now-lastTick);lastTick=now;}
 function timerStop(){if(timer!==null){clearInterval(timer);timer=null;}lastTick=null;}
-function startTicker(){if(trialPending||hintPreviewActive||dailyStartPending||document.hidden)return;timerStop();lastTick=performance.now();timer=setInterval(()=>{
+function startTicker(){if(trialPending||hintPreviewActive||dailyStartPending||document.hidden)return;timerStop();lastTick=Date.now();timer=setInterval(()=>{
    if(section!=='game'||won||expired||document.hidden)return;
    clockSync();updateClock();if(timeBudget()&&elapsed>=timeBudget())timeout();
  },100);}
@@ -139,6 +139,7 @@ function refreshCreditControls(){
  const timed=mode==='levels'&&!!puzzle?.timerMs&&!won;
  const available=timed&&!trialPending&&!expired&&extraTimeCount<2;
  const balance=creditBalance();
+ if(!won)$('pipePlayWallet').textContent='◉ '+balance;
  $('pipeWallet').hidden=mode!=='levels';
  $('pipeWallet').textContent=mode==='levels'?`◉ ${balance} Club Credits`:'';
  const button=$('pipeExtraTime');
@@ -194,7 +195,7 @@ function saveCurrent(){if(!puzzle||!board||won)return;
 }
 function clearFlow(){if(flowTimer!==null){clearTimeout(flowTimer);flowTimer=null;}}
 function route(name){
- clearFlow();timerStop();closeHintPreview(false);hintSelection=null;
+ globalThis.GridClubVault?.show('pipeVaultReward',{earned:0});clearFlow();timerStop();closeHintPreview(false);hintSelection=null;
  $('pipeHintMenu').hidden=true;$('pipeHintStatus').hidden=true;
  $('pipeObjectiveHelp').hidden=true;$('pipeObjectiveInfo').setAttribute('aria-expanded','false');
  $('pipeBoard').classList.remove('pipeHintChoosing');section=name;
@@ -838,15 +839,10 @@ function slide(from,to){
      progress.completed[currentLevel]=true;
      if(hintsUsed===0&&(!progress.best[currentLevel]||moves<progress.best[currentLevel].moves))
        progress.best[currentLevel]={moves,elapsed,when:new Date().toISOString()};
-     if(first&&!progress.firstAttemptFailed?.[currentLevel]){
-       const award=credits?.award('club:pipe:v8:level:'+currentLevel,2,'pipe-level');
-       creditReward.puzzle=award?.awarded||0;
-       creditReward.saveFailed ||= !!award?.saveFailed;
-     }
      justClearedStage=first&&currentLevel===group.last&&
        Array.from({length:e.stageCount(group)},(_,i)=>group.first+i).every(id=>!!progress.completed[id]);
      if(justClearedStage){
-       const award=credits?.award('club:pipe:v8:stage:'+group.id,5,'pipe-stage');
+       const award=credits?.awardLevel('pipe',group.id);
        creditReward.stage=award?.awarded||0;
        creditReward.saveFailed ||= !!award?.saveFailed;
      }
@@ -925,7 +921,7 @@ function victory(){const phrases=globalThis.GridClubWinMessages?.pipeShift||{};c
  const earned=(creditReward?.puzzle||0)+(creditReward?.stage||0)+(creditReward?.daily||0);
  $('pipeCreditReward').hidden=!creditReward?.saveFailed;
  $('pipeCreditReward').textContent=creditReward?.saveFailed?'Some credit rewards could not be saved.':'';
- globalThis.GridClubVault?.show('pipeVaultReward',{earned,balance:creditBalance(),
+ globalThis.GridClubVault?.show('pipeVaultReward',{earned,balance:creditBalance(),wallet:'pipePlayWallet',getBalance:creditBalance,
    detail:creditReward?.stage?`Includes +${creditReward.stage} level bonus`:''});
  $('pipeResultTitle').textContent=names[(moves+(currentLevel||0))%names.length];
  if(mode==='random'){$('pipeResultMessage').textContent=`${moves} moves`;$('pipeResultNext').hidden=false;$('pipeResultNext').textContent='Next puzzle →';$('pipeResultLevels').textContent='Back to Just Play';}
@@ -959,7 +955,7 @@ function victory(){const phrases=globalThis.GridClubWinMessages?.pipeShift||{};c
 function back(){if(section==='game'){if(mode==='daily'||mode==='practice')dailyMenu();else mode==='random'?menu():stageMenu(stage);}
  else if(section==='levels')stages();else if(['random','stages','stats','daily'].includes(section))menu();else home();}
 $('pipeShiftEntry').onclick=menu;$('pipeHomeBack').onclick=home;$('pipeRandomEntry').onclick=randomMenu;$('pipeContinueLast').onclick=()=>{const k=lastRandom();if(!k)return;const [,tier,goal]=k.split(':');progress.randomGoal=goal;save();startRandom(tier);};$('pipeBoardEntry').onclick=()=>{dailyMenu();$('pipeDailyEntries').scrollIntoView?.({block:'center'});};$('pipe-random').addEventListener('cancel',e=>{e.preventDefault();menu();});
-$('pipeLevelsEntry').onclick=stages;$('pipeDailyEntry').onclick=dailyMenu;$('pipeStatsEntry').onclick=statsMenu;$('pipeStatsBack').onclick=menu;$('pipeRandomBack').onclick=menu;$('pipeStagesBack').onclick=menu;
+$('pipeLevelsEntry').onclick=stages;$('pipeDailyEntry').onclick=dailyMenu;$('pipeStatsEntry').onclick=statsMenu;$('pipeStatsBack').onclick=menu;$('pipeStatsToday').onclick=()=>{dailyMenu();requestAnimationFrame(()=>$('pipeDailyEntries').scrollIntoView({block:'center'}));};$('pipeRandomBack').onclick=menu;$('pipeStagesBack').onclick=menu;
 $('pipeLevelsBack').onclick=stages;$('pipeGameBack').onclick=back;$('pipeDailyBack').onclick=menu;
 $('pipeDailyPlay').onclick=()=>startDaily();$('pipeDailyRefresh').onclick=()=>void refreshDailyLeaderboard();
 $('pipeDailyNextWin').onclick=$('pipeDailyNext').onclick=()=>globalThis.GridClubDailyJourney?.visitNext('pipeShift');$('pipeDailyHome').onclick=$('pipeDailyHomeWin').onclick=home;
@@ -1072,8 +1068,8 @@ window.addEventListener('pagehide',()=>{
 });
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
-   closeHintPreview(false);saveCurrent();timerStop();cancelDrag();
- }else if(section==='game'&&!won&&!expired&&!trialPending&&!globalThis.GridPrepare.busy())startTicker();
+   closeHintPreview(false);saveCurrent();cancelDrag();
+ }else if(section==='game'&&!won&&!expired&&!trialPending&&!globalThis.GridPrepare.busy()){clockSync();if(timeBudget()&&elapsed>=timeBudget()){timeout();return;}startTicker();}
 });
 progress=read();save();if(progress.daily?.[utcToday()]?.sync==='pending')void submitDaily();
 globalThis.PipeShiftApp={home,menu,dailyMenu,randomMenu,stages,levels:stages,start:startLevel,startLevel,startRandom,startDaily,back,readProgress:()=>JSON.parse(JSON.stringify(progress))};
