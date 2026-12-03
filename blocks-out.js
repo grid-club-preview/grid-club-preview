@@ -1,14 +1,15 @@
-/* Blocks Out Just Play and local Levels campaign. Daily ranked play is gated pending certification. */
+/* Blocks Out Just Play, multi-stage Levels, and ranked Daily Challenge. */
 (function(root,doc){'use strict';
 const E=root.BlocksOutEngine,$=id=>doc.getElementById(id),screen=$('blocksOutScreen'),home=$('home');
 if(!E||!screen)return;
 const KEY='griddi-blocks-out-prototype-v8',OLD_KEY='griddi-blocks-out-prototype-v7',modes=Object.keys(E.dimensions),CAMPAIGN_KEY='griddi-blocks-levels-v1';
-const LEVELS=Object.freeze([{"mode":"beginner","id":"bo-1dd1b4464fd7ddd6","minimum":6,"reward":5},{"mode":"beginner","id":"bo-bebc2c34bf63c0a8","minimum":8,"reward":10},{"mode":"easy","id":"bo-41f300241f56d3c0","minimum":12,"reward":10},{"mode":"easy","id":"bo-db74a76fec5bfa5f","minimum":15,"reward":10},{"mode":"medium","id":"bo-5d1248b04abc7150","minimum":21,"reward":15},{"mode":"medium","id":"bo-60a20d9927a7eb29","minimum":23,"reward":20},{"mode":"hard","id":"bo-0be76f261a777222","minimum":32,"reward":20},{"mode":"hard","id":"bo-b101b052636a143e","minimum":35,"reward":20},{"mode":"expert","id":"bo-f040eff1a916e219","minimum":43,"reward":30},{"mode":"expert","id":"bo-825b183739de95b7","minimum":48,"reward":40},{"mode":"fiendish","id":"bo-c461920c5de9535c","minimum":61,"reward":50},{"mode":"fiendish","id":"bo-d5bf20c985a0d859","minimum":72,"reward":60}]);
+const LEVELS=Object.freeze([{"mode":"beginner","reward":5,"stages":[{"id":"bo-1dd1b4464fd7ddd6","minimum":6},{"id":"bo-3812230fa65cade7","minimum":6},{"id":"bo-69331dffebcd9693","minimum":6}]},{"mode":"beginner","reward":5,"stages":[{"id":"bo-bebc2c34bf63c0a8","minimum":8},{"id":"bo-546ab459f64c19b5","minimum":8},{"id":"bo-65a23c5a750f580a","minimum":9},{"id":"bo-a316ff383dd5369c","minimum":9},{"id":"bo-abbc1dce0afa3fde","minimum":6}]},{"mode":"easy","reward":5,"stages":[{"id":"bo-41f300241f56d3c0","minimum":12},{"id":"bo-051086517cf684c5","minimum":12},{"id":"bo-053766eec76a60c6","minimum":12}]},{"mode":"easy","reward":5,"stages":[{"id":"bo-db74a76fec5bfa5f","minimum":15},{"id":"bo-2e7ae9f2d1f2d166","minimum":15},{"id":"bo-5f1e4c92b5b1fd5e","minimum":15},{"id":"bo-7eda89a4643f4d04","minimum":15},{"id":"bo-67d753046c73e108","minimum":14}]},{"mode":"medium","reward":10,"stages":[{"id":"bo-5d1248b04abc7150","minimum":21},{"id":"bo-d59d314846831ae4","minimum":21},{"id":"bo-dfd17699828d88d9","minimum":21}]},{"mode":"medium","reward":15,"stages":[{"id":"bo-60a20d9927a7eb29","minimum":23},{"id":"bo-0b861ddda18d75bd","minimum":23},{"id":"bo-1d6b9324a21b1448","minimum":23},{"id":"bo-e7a2be4d6f793465","minimum":23},{"id":"bo-5a0ce625e11fe275","minimum":22}]},{"mode":"hard","reward":15,"stages":[{"id":"bo-0be76f261a777222","minimum":32},{"id":"bo-3cd106a846f31878","minimum":32},{"id":"bo-5444e3950ed1de0d","minimum":32}]},{"mode":"hard","reward":20,"stages":[{"id":"bo-b101b052636a143e","minimum":35},{"id":"bo-441b356dc1cb958d","minimum":35},{"id":"bo-689976750a4a4f19","minimum":35},{"id":"bo-91844210b49eaf38","minimum":35},{"id":"bo-b154198b2c5a1cc3","minimum":35}]},{"mode":"expert","reward":20,"stages":[{"id":"bo-f040eff1a916e219","minimum":43},{"id":"bo-7ed6558dbc4638e1","minimum":43},{"id":"bo-9c53a0071a62b4f7","minimum":43}]},{"mode":"expert","reward":30,"stages":[{"id":"bo-825b183739de95b7","minimum":48},{"id":"bo-4defd35ca35c9658","minimum":48},{"id":"bo-76b39400f309d18c","minimum":49},{"id":"bo-54c0e82139f277f5","minimum":46},{"id":"bo-210587581f3fef88","minimum":50}]},{"mode":"fiendish","reward":40,"stages":[{"id":"bo-c461920c5de9535c","minimum":61},{"id":"bo-2a24b6562638ec1e","minimum":61}]},{"mode":"fiendish","reward":50,"stages":[{"id":"bo-d5bf20c985a0d859","minimum":72},{"id":"bo-102ea8685445a53c","minimum":71},{"id":"bo-96c0e6c356e5df8f","minimum":70}]}]);
 let playKind='free',levelNumber=null,levelVaultRun=null,dailyRun=null,dailyPractice=false,campaign={version:1,records:{}};
 const store=()=>root.GridPlayerStorage||localStorage;
 const daily=root.BlocksOutDaily?.create({E,D:root.BlocksOutDailyRules,config:root.BlocksOutDailyConfig,storage:store(),ranked:root.GridRanked,credits:root.GridClubCredits});
 try{const data=JSON.parse(store().getItem(CAMPAIGN_KEY)||'null');if(data?.version===1&&data.records&&typeof data.records==='object')campaign=data;}catch(_){}
 const receiptId=n=>'club:blocks-level-v1:'+n;
+const stageIndex=r=>Number.isInteger(r?.stage)?r.stage:0;
 function levelAllowed(n){return Number.isInteger(n)&&n>=1&&n<=LEVELS.length&&(n===1||!!campaign.records[n-1]?.collected);}
 function saveCampaign(){try{const json=JSON.stringify(campaign);store().setItem(CAMPAIGN_KEY,json);return store().getItem(CAMPAIGN_KEY)===json;}catch(_){return false;}}
 
@@ -37,18 +38,47 @@ function wallet(){$('boWallet').textContent='◉ '+(root.GridClubCredits?.balanc
 function refreshPicker(){for(const b of $('boPicker').querySelectorAll('[data-mode]')){const i=modes.indexOf(b.dataset.mode),locked=i>unlocked;b.disabled=locked;b.setAttribute('aria-disabled',String(locked));b.textContent=label(b.dataset.mode)+(locked?' · 🔒':' ›');}}
 function route(v){view=v;$('boMenu').hidden=v!=='menu';$('boLevels').hidden=v!=='levels';$('boDaily').hidden=v!=='daily';$('boStats').hidden=v!=='stats';$('boPlay').hidden=v!=='play';$('boContinue').hidden=playKind!=='free'||!p||E.won(s);wallet();refreshPicker();}
 function resetFree(){if(playKind==='free')return;save();root.GridClubVault?.show('boLevelVault',{earned:0});playKind='free';levelNumber=null;levelVaultRun=null;dailyRun=null;dailyPractice=false;p=null;s=null;history=[];moves=0;elapsed=0;started=null;selected=null;freeHints=2;hintRunId='';unlockMessage='';masteryCelebration=false;load();}
-function levelGrid(){clearDrag();stop();save();resetFree();route('levels');root.GridClubDailyJourney.levelGrid('boLevelGrid','blocks',LEVELS.map((_,i)=>{const n=i+1,r=campaign.records[n];return {done:!!r?.complete,enabled:levelAllowed(n),open:()=>startCampaignLevel(n)};}));}
+function levelGrid(){clearDrag();stop();save();resetFree();route('levels');root.GridClubDailyJourney.levelGrid('boLevelGrid','blocks',LEVELS.map((_,i)=>{const n=i+1,r=campaign.records[n];return {done:!!r?.complete&&!!r?.collected,enabled:levelAllowed(n),open:()=>startCampaignLevel(n)};}));}
 function menu(){if(playKind==='daily'){dailyMenu();return;}if(playKind==='level'){levelGrid();return;}clearDrag();stop();save();route('menu');}
-async function startCampaignLevel(n){if(preparing||!levelAllowed(n))return;clearDrag();stop();save();const spec=LEVELS[n-1],bank=E.bank[spec.mode],idx=bank.findIndex(x=>E.puzzleId(x)===spec.id);if(idx<0)return;const token=++serial;preparing=true;let result;try{const task=()=>E.generate(spec.mode,idx);result=root.GridPrepare?await root.GridPrepare.run({owner:'blocks-out',game:'Blocks Out',size:Math.max(E.width(bank[idx]),E.height(bank[idx])),task}):{value:task()};}finally{if(token===serial)preparing=false;}if(!result||token!==serial)return;
+async function startCampaignLevel(n,requestedStage=null){
+ if(preparing||!levelAllowed(n))return;
+ const spec=LEVELS[n-1],oldRecord=campaign.records[n]||{};
+ if(requestedStage!==null&&(playKind!=='level'||levelNumber!==n||!p||!E.won(s)||requestedStage!==stageIndex(oldRecord)+1||requestedStage>=spec.stages.length||oldRecord.legacyComplete))return;
+ clearDrag();stop();save();
+ let r=campaign.records[n]||{},stage=stageIndex(r);
+ if(!Number.isInteger(r.stage)&&r.complete&&!r.collected)r.legacyComplete=true;
+ let reset=false;
+ if(requestedStage!==null){stage=requestedStage;reset=true;}
+ else if(r.complete&&r.collected&&!r.replaying){stage=0;reset=true;r.legacyComplete=false;r.replaying=true;}
+ if(stage<0||stage>=spec.stages.length)return;
+ const bank=E.bank[spec.mode],idx=bank.findIndex(x=>E.puzzleId(x)===spec.stages[stage].id);if(idx<0)return;
+ const token=++serial;preparing=true;let result;
+ try{const task=()=>E.generate(spec.mode,idx);result=root.GridPrepare?await root.GridPrepare.run({owner:'blocks-out',game:'Blocks Out',size:Math.max(E.width(bank[idx]),E.height(bank[idx])),task}):{value:task()};}finally{if(token===serial)preparing=false;}
+ if(!result||token!==serial)return;
+ root.GridClubVault?.show('boLevelVault',{earned:0});
  playKind='level';levelNumber=n;levelVaultRun=null;p=result.value;
- let r=campaign.records[n]||{};const replay=r.complete&&r.collected;
- if(replay||r.boardId!==p.id||!Array.isArray(r.state)||!E.valid(p,r.state)){r={complete:!!r.complete,collected:!!r.collected,state:E.copy(p.blocks),moves:0,history:[],elapsed:0,freeHints:2,hintRunId:'bo-level-'+(root.crypto?.randomUUID?.()||Date.now()),boardId:p.id};campaign.records[n]=r;}
+ if(reset||r.boardId!==p.id||!Array.isArray(r.state)||!E.valid(p,r.state)){
+   r={...r,state:E.copy(p.blocks),moves:0,history:[],elapsed:0,freeHints:2,hintRunId:'bo-level-'+(root.crypto?.randomUUID?.()||Date.now()),boardId:p.id};
+ }
+ r.stage=stage;campaign.records[n]=r;
  s=E.copy(r.state);moves=Math.max(0,Number(r.moves)||0);history=Array.isArray(r.history)?r.history:[];elapsed=Math.max(0,Number(r.elapsed)||0);freeHints=Number.isInteger(r.freeHints)?Math.max(0,Math.min(2,r.freeHints)):2;hintRunId=r.hintRunId||'bo-level-'+(root.crypto?.randomUUID?.()||Date.now());selected=null;route('play');render();run();save();
 }
-function campaignWon(){const n=levelNumber,r=campaign.records[n];r.complete=true;const first=!r.collected;if(!save()){ $('boUnlock').hidden=false;$('boUnlock').textContent='Progress could not be saved.';return;}
- if(first&&levelVaultRun===hintRunId)return;const next=$('boResultNext');next.hidden=false;$('boResultLevelUp').hidden=true;$('boUnlock').hidden=true;$('boResultHeading').textContent='Blocks Out!';$('boResultText').textContent='Level '+n+' complete · '+moves+' moves · '+fmt(time());next.textContent=n===LEVELS.length?'View all levels ›':'Level Up ›';next.disabled=first;next.onclick=()=>{if(!campaign.records[n]?.collected)return;levelGrid();if(n<LEVELS.length)void startCampaignLevel(n+1);};$('boResultMenu').onclick=levelGrid;
- if(!first){next.disabled=false;root.GridClubVault?.show('boLevelVault',{earned:0});return;}
- if(levelVaultRun===hintRunId)return;const id=receiptId(n),award=root.GridClubCredits?.award(id,LEVELS[n-1].reward,'blocks-level-up'),earned=award?.awarded||root.GridClubCredits?.rewardReceipt?.(id)||0;
+function campaignWon(){
+ const n=levelNumber,r=campaign.records[n],spec=LEVELS[n-1],stage=stageIndex(r),last=!!r.legacyComplete||stage===spec.stages.length-1;
+ const next=$('boResultNext');$('boResultLevelUp').hidden=true;$('boUnlock').hidden=true;$('boResultHeading').textContent='Blocks Out!';$('boResultMenu').onclick=levelGrid;next.hidden=false;
+ if(last){r.complete=true;r.replaying=false;}
+ if(!save()){next.disabled=true;$('boUnlock').hidden=false;$('boUnlock').textContent='Progress could not be saved.';return;}
+ if(!last){
+   root.GridClubVault?.show('boLevelVault',{earned:0});next.disabled=false;
+   $('boResultText').textContent='Level '+n+' · Stage '+(stage+1)+' of '+spec.stages.length+' complete · '+moves+' moves · '+fmt(time());
+   next.textContent='Next Stage ›';next.onclick=()=>void startCampaignLevel(n,stage+1);return;
+ }
+ const first=!r.collected;if(first&&levelVaultRun===hintRunId)return;
+ $('boResultText').textContent='Level '+n+' complete'+(r.legacyComplete?'':' · '+spec.stages.length+' stages completed');
+ next.textContent=n===LEVELS.length?'View all levels ›':'Level Up ›';next.disabled=first;
+ next.onclick=()=>{if(!campaign.records[n]?.collected)return;levelGrid();if(n<LEVELS.length)void startCampaignLevel(n+1);};
+ if(!first){root.GridClubVault?.show('boLevelVault',{earned:0});next.disabled=false;return;}
+ const id=receiptId(n),award=root.GridClubCredits?.award(id,spec.reward,'blocks-level-up'),earned=award?.awarded||root.GridClubCredits?.rewardReceipt?.(id)||0;
  if(!earned){$('boUnlock').hidden=false;$('boUnlock').textContent='Reward could not be saved. Return to Levels to retry.';return;}
  levelVaultRun=hintRunId;next.disabled=false;root.GridClubVault?.show('boLevelVault',{earned,balance:root.GridClubCredits.balance(),getBalance:root.GridClubCredits.balance,wallet:'boWallet',primary:next,canCollect:()=>playKind==='level'&&levelNumber===n,onCollected:()=>{r.collected=true;saveCampaign();wallet();}});
 }
@@ -68,7 +98,7 @@ function open(){home.hidden=true;screen.hidden=false;active=true;menu();root.scr
 function back(){if($('boPicker').open){$('boPicker').close();return;}if(preparing){serial++;preparing=false;root.GridPrepare?.cancel('blocks-out');menu();return;}if(view==='play'){menu();return;}if(['levels','daily','stats'].includes(view)){resetFree();route('menu');return;}active=false;screen.hidden=true;home.hidden=false;root.scrollTo(0,0);}
 function newVariant(mode){return E.choosePuzzle(mode,puzzleRecords);}
 async function begin(mode){if(preparing||!modes.includes(mode)||modes.indexOf(mode)>unlocked)return;if($('boPicker').open)$('boPicker').close();clearDrag();stop();const token=++serial;preparing=true;const v=newVariant(mode);const task=()=>E.generate(mode,v);let result;try{result=root.GridPrepare?await root.GridPrepare.run({owner:'blocks-out',game:'Blocks Out',size:Math.max(E.width(E.bank[mode][v%E.bank[mode].length]),E.height(E.bank[mode][v%E.bank[mode].length])),task}):{value:task()};}finally{if(token===serial)preparing=false;}if(!result||token!==serial)return;p=result.value;freeHints=2;hintRunId='bo-'+(root.crypto?.randomUUID?.()||Date.now());previous[mode]=v;E.recordPuzzle(puzzleRecords,p);s=E.copy(p.blocks);moves=0;history=[];elapsed=0;selected=null;unlockMessage='';masteryCelebration=false;route('play');render();run();save();}
-function restart(){if(!p||E.won(s)&&playKind==='daily')return;clearDrag();stop();s=E.copy(p.blocks);history=[];if(playKind==='daily'){dailyRun.events.push({type:'restart'});}else{moves=0;elapsed=0;}selected=null;unlockMessage='';masteryCelebration=false;render();run();save();}
+function restart(){if(!p||(E.won(s)&&playKind!=='free'))return;clearDrag();stop();s=E.copy(p.blocks);history=[];if(playKind==='daily'){dailyRun.events.push({type:'restart'});}else{moves=0;elapsed=0;}selected=null;unlockMessage='';masteryCelebration=false;render();run();save();}
 function resume(){if(!p||E.won(s))return;route('play');render();showPendingMotor();run();}
 const symbols={lock:'🔒',key:'🔑',ice:'🧊',heat:'🔥',magnet:'🧲',motor:'⚙️',battery:'🔋'},direction={'1,0':'→','-1,0':'←','0,1':'↓','0,-1':'↑'};
 const describe=(b,i)=> (b.special?b.special+' block':b.target?((b.color||'mint')+' block'):'grey obstacle')+' at row '+(b.y+1)+', column '+(b.x+1)+(b.m==='h'?', horizontal only':b.m==='v'?', vertical only':(b.m==='fixed'||b.m==='pivot')?', fixed':'');
@@ -86,7 +116,7 @@ if(b.special==='magnet'){const [dx,dy]=b.face,[x,y]=b.port;const edge=doc.create
 if(b.special&&['h','v'].includes(b.m)){const axis=doc.createElement('span');axis.className='boAxis';axis.textContent=b.m==='h'?'↔':'↕';block.append(axis);}
 board.append(block);});
  const {out,total,left}=E.progress(s,history),won=E.won(s);$('boRecover').hidden=true;
- $('boDifficulty').textContent=(playKind==='level'?'Level '+levelNumber+' · ':'')+label(p.mode);$('boNew').hidden=playKind!=='free';$('boHint').hidden=playKind==='daily';$('boOut').textContent=out+'/'+total;$('boMoves').textContent=moves;$('boUndo').disabled=!history.length||won;$('boHint').disabled=won;$('boHint').textContent=freeHints?'Hint ('+freeHints+')':'Hint 5 ◉';$('boMessage').textContent=!won?(s.some(b=>b?.special)?'Resolve grey special pieces before they can exit.':(p.exits.some(e=>e.color)?'Slide blocks through exits of the matching colour.':'Slide mint blocks through any exit they fit.')):'Blocks Out!';$('boResult').hidden=!won;
+ $('boDifficulty').textContent=(playKind==='level'?'Level '+levelNumber+(campaign.records[levelNumber]?.legacyComplete?'':' · Stage '+(stageIndex(campaign.records[levelNumber])+1)+' of '+LEVELS[levelNumber-1].stages.length)+' · ':'')+label(p.mode);$('boNew').hidden=playKind!=='free';$('boHint').hidden=playKind==='daily';$('boOut').textContent=out+'/'+total;$('boMoves').textContent=moves;$('boUndo').disabled=!history.length||won;$('boHint').disabled=won;$('boHint').textContent=freeHints?'Hint ('+freeHints+')':'Hint 5 ◉';$('boMessage').textContent=!won?(s.some(b=>b?.special)?'Resolve grey special pieces before they can exit.':(p.exits.some(e=>e.color)?'Slide blocks through exits of the matching colour.':'Slide mint blocks through any exit they fit.')):'Blocks Out!';$('boResult').hidden=!won;
  if(won&&playKind==='daily'){stop();dailyWon();clock();return;}if(won&&playKind==='level'){stop();campaignWon();clock();return;}if(won){$('boResultNext').hidden=false;$('boResultNext').textContent='New puzzle ›';$('boResultNext').disabled=false;$('boResultNext').onclick=()=>begin(p.mode);$('boResultMenu').onclick=menu;stop();if(!puzzleRecords[p.id]?.completed)E.recordPuzzle(puzzleRecords,p,true);if(p.mode==='fiendish'&&!mastered){mastered=true;masteryCelebration=true;} $('boResultHeading').textContent='Blocks Out!';const next=E.unlockedAfter(unlocked,p.mode);if(next>unlocked){unlocked=next;unlockMessage=root.GridClubWinMessages?.difficultyUnlock?.[modes[next]]||label(modes[next])+' difficulty unlocked!';} $('boResultText').textContent=moves+' moves · '+fmt(time())+(masteryCelebration?' · Blocks Out mastered!':'');$('boUnlock').hidden=!unlockMessage;$('boUnlock').textContent=unlockMessage;$('boResultLevelUp').hidden=!unlockMessage||modes.indexOf(p.mode)>=modes.length-1;refreshPicker();}
  clock();
 }
