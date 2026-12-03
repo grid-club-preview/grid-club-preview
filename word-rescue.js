@@ -229,11 +229,11 @@ function dailyMenu(){globalThis.GridClubDailyJourney?.closeResult('wordRescue');
  refreshDailyBoard();
 }
 async function refreshDailyBoard(){
- const request=++dailyBoardRequest,list=$('wrDailyRows');list.replaceChildren();$('wrDailyRank').textContent='Loading global rankings…';
- if(!rankedReady()){$('wrDailyRank').textContent='Global leaderboard unavailable offline.';return;}
- try{const result=await globalThis.GridRanked.call('word_daily_board');if(screen!=='daily'||request!==dailyBoardRequest)return;
+ const request=++dailyBoardRequest,list=$('wrDailyRows');list.replaceChildren();$('wrDailyRank').textContent='Loading rankings…';
+ if(!rankedReady()){$('wrDailyRank').textContent='Leaderboard unavailable offline.';return;}
+ try{const requestedDay=day(),result=await globalThis.GridRanked.call('word_daily_board',{day:requestedDay});if(screen!=='daily'||request!==dailyBoardRequest||day()!==requestedDay)return;
  for(const row of result.entries||[]){const tr=document.createElement('tr');for(const v of [row.rank<=3?['🥇','🥈','🥉'][row.rank-1]:row.rank,(row.name||'Player')+(row.isYou?' (You)':''),row.rescues+'/3',row.score]){const td=document.createElement('td');td.textContent=v;tr.append(td);}list.append(tr);}
- $('wrDailyRank').textContent=result.yourRank?'Your position: '+result.yourRank+' of '+result.total:result.total?result.total+' ranked players':'No ranked rescues yet today.';
+ $('wrDailyRank').textContent=result.yourRank?'Your position: '+result.yourRank+' of '+result.total:result.total?'Players: '+result.total:'No ranked rescues yet today.';
  }catch(_){if(screen==='daily'&&request===dailyBoardRequest)$('wrDailyRank').textContent='Could not load rankings. Try Refresh.';}
 }
 function startDaily(){
@@ -796,6 +796,7 @@ document.addEventListener('keydown',event=>{
  if(event.key==='Backspace'){event.preventDefault();engine.removeLast(state);renderLetters();}
  if(event.key==='Escape'){back();}
 });
+document.addEventListener('griddi-daily-rollover',()=>{if(!root.hidden&&screen==='daily')dailyMenu();});
 document.addEventListener('visibilitychange',()=>{
  if(root.hidden||screen!=='play'||!state)return;
  if(document.hidden){if(!state.won&&!state.expired)save();}

@@ -13,11 +13,11 @@
   <link rel="apple-touch-icon" href="./icons/griddi-touch.png">
   <title>Griddi · Puzzle Deck</title>
   <link rel="stylesheet" href="pipe-shift.css?v=0.9.92">
-  <link rel="stylesheet" href="vault-reward.css?v=0.10.12">
+  <link rel="stylesheet" href="vault-reward.css?v=0.10.13">
   <link rel="stylesheet" href="dot-daily.css?v=0.9.25">
   <link rel="stylesheet" href="home-roadmap.css?v=0.9.26">
-  <link rel="stylesheet" href="word-rescue.css?v=0.10.12">
-  <link rel="stylesheet" href="grid-zero.css?v=0.10.12">
+  <link rel="stylesheet" href="word-rescue.css?v=0.10.13">
+  <link rel="stylesheet" href="grid-zero.css?v=0.10.13">
   <link rel="stylesheet" href="blocks-out.css?v=0.9.109">
   <style>
     :root { color-scheme: dark; --bg:#0e1424; --surface:#1a243a; --tile:#253147; --muted:#9daabe; --mint:#7be3d4; --purple:#a178ff; }
@@ -338,8 +338,10 @@
     .dailyRankConfirmation{color:#a4eee2;text-align:center;font-size:13px;line-height:1.4;margin:8px 0}.dailyJourneyNext,#gzdNext,#gzdResultNext,#wrDailyNext,#wrResultNextDaily{white-space:normal;overflow-wrap:normal;line-height:1.3;font-size:clamp(12px,3.5vw,15px)}
     .griddiWordmark{font-size:14px;letter-spacing:3px}.griddiMark{display:grid;place-items:center;overflow:hidden;background:#1a2a3c}.griddiMark img{width:84%;height:84%;display:block;object-fit:contain;transform:none}
     #wordRescueScreen .wrRulesCard{padding:18px 16px}#wordRescueScreen .wrRulesCard h3{margin:8px 0 10px}#wordRescueScreen #wrRulesLead{margin:8px 0;font-size:18px}#wordRescueScreen #wrRulesWarning{margin:6px 0 12px}#wordRescueScreen .wrRulesDetails{line-height:1.4}#wordRescueScreen .wrRulesDetails ul{margin:8px 0;padding-left:18px}#wordRescueScreen .wrRulesScore{width:100%;border-collapse:collapse;text-align:center;font-size:12px;margin:10px 0 6px}#wordRescueScreen .wrRulesScore th,#wordRescueScreen .wrRulesScore td{padding:5px 2px;border-bottom:1px solid #345064}#wordRescueScreen .wrRulesScore td{color:var(--mint);font-weight:750}#wordRescueScreen .wrRulesScore th[scope=row]{text-align:left;font-weight:600}
-  </style>
-<link rel="stylesheet" href="account-beta.css?v=0.10.12"><meta name="referrer" content="no-referrer"><style id="griddiLaunchStyle">
+  
+.gcDailyPageIcon{display:flex;justify-content:center;margin:0 auto 12px}.gcDailyPageIcon .tileIcon{width:68px;height:68px;flex:none;margin:0}.gcDailyPageIcon .tileIcon svg{max-width:100%;max-height:100%}#gcDailyVault .vaultEarned{font-weight:400}#gcDailyDetail{margin-bottom:4px}#gcDailyMetrics{margin-top:0}.dotDailyRank{white-space:pre-line;line-height:1.5}.gcDailyPageIcon[hidden]{display:none}
+</style>
+<link rel="stylesheet" href="account-beta.css?v=0.10.13"><meta name="referrer" content="no-referrer"><style id="griddiLaunchStyle">
 #accountBetaGate{position:fixed;inset:0;z-index:99999;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#0b1428;color:#f7fbff;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));gap:0;text-align:center;font:16px/1.4 system-ui,sans-serif}
 #accountBetaGate[hidden],#accountBetaGate [hidden]{display:none!important}
 body.beta-gated>:not(#accountBetaGate):not(script){visibility:hidden}
@@ -480,7 +482,7 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
         <p id="backendCheckMessage" role="status" aria-live="polite">Checking configuration…</p>
         <button id="testBackend" type="button">Test connection</button>
       </details>
-      <nav class="abFooter"><a href="my-griddi.html">My Griddi</a></nav><footer class="homeVersion" id="homeVersion">Griddi · v0.10.12 beta</footer>
+      <nav class="abFooter"><a href="my-griddi.html">My Griddi</a></nav><footer class="homeVersion" id="homeVersion">Griddi · v0.10.13 beta</footer>
     </section>
     <section id="blocksOutScreen" hidden>
 <div class="wrHeader"><button class="back" id="boBack" type="button" aria-label="Back">‹</button><div class="wrHeading"><div class="eyebrow">GRIDDI · PUZZLE DECK</div><h2>Blocks Out</h2></div><span class="clubWalletBadge" id="boWallet" aria-label="Club Credits balance">◉ 0</span></div>
@@ -511,7 +513,7 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
         <div class="gcJustPlay"><h3>Just Play</h3><button id="gzContinue" class="gzSecondary gzContinue" type="button" hidden>Continue last game ›</button><button id="gzStart" class="gzPrimary" type="button">Start new game ›</button></div><dialog id="gzDifficultyPicker" class="gcDifficultyDialog" aria-labelledby="gzDifficultyTitle"><div class="gcDialogHeader"><h3 id="gzDifficultyTitle">Choose difficulty</h3><button id="gzDifficultyClose" class="gcClose" type="button" aria-label="Close">×</button></div><div class="gzChoices" role="group" aria-label="Difficulty"><button id="gzChoiceBeginner" type="button" aria-pressed="true">Beginner</button><button id="gzChoiceMedium" type="button" aria-pressed="false" disabled>Medium</button><button id="gzChoiceHard" type="button" aria-pressed="false" disabled>Hard</button><button id="gzChoiceExpert" type="button" aria-pressed="false" disabled>Expert</button><button id="gzChoiceFiendish" type="button" aria-pressed="false" disabled>Fiendish</button></div></dialog>
         <div class="gcMenuLinks"><button type="button" id="gzLeaderboards">Leaderboard</button><button type="button" id="gzPersonalStats">Your stats</button></div><details class="gzCard gzRules"><summary>How to play</summary><div class="gzRulesCopy"><p>Tap a square to subtract the highlighted number. The next number appears automatically.</p><p>Make every square zero to win. Plan ahead to avoid getting stuck.</p></div></details>
       </div>
-      <div id="gzDaily" hidden><div id="gzdMenu"><div class="gzCard gzdDailyCard"><p class="eyebrow" id="gzdDate"></p><div class="gzdPreview" aria-hidden="true"><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span></div><h3>Today’s puzzle</h3><p id="gzdSummary" class="gzFine"></p><p id="gzdReward" class="gzdReward"></p><button id="gzdStart" class="gzPrimary" type="button">Play now ›</button><p id="gzdStatus" class="gzFine" role="status"></p><button id="gzdLeaderboard" class="gzSecondary" type="button">Today’s leaderboard ›</button><button id="gzdNext" class="gzPrimary" type="button" hidden>Next Daily Challenge ›</button><p id="gzdTomorrow" class="gzFine" hidden>All Daily Challenges complete ✔️</p><button id="gzdMenuHome" class="gzSecondary" type="button" hidden>‹ Back to menu</button></div><details class="gzCard gzRules"><summary>Daily Challenge rules</summary><div class="gzRulesCopy"><p>Everyone plays the same puzzle. Restarts are free. Fewest restarts ranks first, then fastest total time.</p><p>The clock keeps running if you leave. On timed puzzles, restarting retains remaining time; after timeout you can retry the same puzzle with a fresh countdown. Total time and restarts carry over.</p><p>Earn 10, 8, 6 or 5 credits for completing with 0, 1, 2 or 3+ restarts. Offline starts count as personal results only.</p></div></details></div>
+      <div id="gzDaily" hidden><div id="gzdMenu"><div class="gzCard gzdDailyCard"><div class="gcDailyPageIcon" data-daily-icon="zeroDown" aria-hidden="true"></div><p class="eyebrow" id="gzdDate"></p><div class="gzdPreview" aria-hidden="true"><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span></div><h3>Today’s puzzle</h3><p id="gzdSummary" class="gzFine"></p><p id="gzdReward" class="gzdReward"></p><button id="gzdStart" class="gzPrimary" type="button">Play now ›</button><p id="gzdStatus" class="gzFine" role="status"></p><button id="gzdLeaderboard" class="gzSecondary" type="button">Today’s leaderboard ›</button><button id="gzdNext" class="gzPrimary" type="button" hidden>Next Daily Challenge ›</button><p id="gzdTomorrow" class="gzFine" hidden>All Daily Challenges complete ✔️</p><button id="gzdMenuHome" class="gzSecondary" type="button" hidden>‹ Back to menu</button></div><details class="gzCard gzRules"><summary>Daily Challenge rules</summary><div class="gzRulesCopy"><p>Everyone plays the same puzzle. Restarts are free. Fewest restarts ranks first, then fastest total time.</p><p>The clock keeps running if you leave. On timed puzzles, restarting retains remaining time; after timeout you can retry the same puzzle with a fresh countdown. Total time and restarts carry over.</p><p>Earn 10, 8, 6 or 5 credits for completing with 0, 1, 2 or 3+ restarts. Offline starts count as personal results only.</p></div></details></div>
 <div id="gzdPlay" hidden><div class="gzStats"><div class="gzStat"><small>Zeroed</small><strong id="gzdZeroed">0/9</strong></div><div class="gzStat"><small id="gzdTimeLabel">Time</small><strong id="gzdTime">00:00</strong></div><div class="gzStat"><small>Restarts</small><strong id="gzdRestarts">0</strong></div></div><p class="gzFine gzdTotal" id="gzdTotal" hidden>Total time: <strong id="gzdTotalTime">00:00</strong></p><div id="gzdPuzzleContent"><div id="gzdCells" class="gzBoard"></div><div class="gzSequence" data-single="true"><div class="gzTray"><span id="gzdActive" class="gzcActive">·</span></div><div class="gzNext"><p class="gzNextLabel">Next numbers</p><div id="gzdQueue" class="gzQueue"></div></div></div><p id="gzdRemaining" class="gzLabel"></p><button id="gzdRestart" class="gzSecondary" type="button">↻ Restart</button><button id="gzdReturn" class="gzSecondary" type="button">‹ Daily Challenge</button></div></div>
 <div id="gzdBoardPanel" hidden><div class="gzCard"><h3>Today’s leaderboard</h3><p class="gzFine">Fewest restarts, then fastest time</p><div class="gzTableWrap"><table class="gzTable"><thead><tr><th>Rank</th><th>Player</th><th>Restarts</th><th>Time</th></tr></thead><tbody id="gzdRows"></tbody></table></div><p id="gzdBoardStatus" class="gzFine" role="status"></p><button id="gzdRefresh" class="gzSecondary" type="button">Refresh</button></div></div>
 <dialog id="gzdIntro" class="gzcResultDialog gzcTimedIntro" aria-labelledby="gzdIntroTitle"><div class="gzcTimerIcon" aria-hidden="true">◷</div><h3 id="gzdIntroTitle">This challenge is timed</h3><p id="gzdLimit" class="gzFine"></p><button id="gzdIntroStart" class="gzPrimary" type="button">Play now ›</button></dialog>
@@ -606,7 +608,7 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
           <p id="wrDictionaryStatus" class="wrDictionaryStatus" role="status" aria-live="polite" hidden></p>
         </details>
       </div>
-      <div id="wrDaily" hidden><div class="wrCard"><div class="eyebrow" id="wrDailyDate"></div><h3>Triple Rescue</h3><p class="wrFine">Three rescues. Save Gridda as often as you can. Find 5, 6 and 7-letter words for one-time bonuses of 10, 20 and 30 points.</p><div id="wrDailyStages"></div><p id="wrDailySummary" class="wrFine"></p><p id="wrDailyConfirmation" class="wrFine dailyRankConfirmation" role="status" hidden></p><button id="wrDailyPlay" class="wrAction" type="button">Play today’s rescue</button><button id="wrDailyNext" class="wrAction" type="button" hidden>Next Daily Challenge ›</button><p id="wrDailyTomorrow" class="wrFine" hidden>All Daily Challenges complete ✔️</p><button id="wrDailyHome" class="wrAction wrSecondary" type="button" hidden>‹ Menu</button></div><div class="wrCard"><h3>Global leaderboard</h3><table class="wrBoardTable"><thead><tr><th>Rank</th><th>Player</th><th>Saved</th><th>Score</th></tr></thead><tbody id="wrDailyRows"></tbody></table><p id="wrDailyRank" class="wrFine"></p><button id="wrDailyRefresh" class="wrSecondary" type="button">Refresh</button></div></div>
+      <div id="wrDaily" hidden><div class="wrCard"><div class="gcDailyPageIcon" data-daily-icon="wordRescue" aria-hidden="true"></div><div class="eyebrow" id="wrDailyDate"></div><h3>Triple Rescue</h3><p class="wrFine">Three rescues. Save Gridda as often as you can. Find 5, 6 and 7-letter words for one-time bonuses of 10, 20 and 30 points.</p><div id="wrDailyStages"></div><p id="wrDailySummary" class="wrFine"></p><p id="wrDailyConfirmation" class="wrFine dailyRankConfirmation" role="status" hidden></p><button id="wrDailyPlay" class="wrAction" type="button">Play today’s rescue</button><button id="wrDailyNext" class="wrAction" type="button" hidden>Next Daily Challenge ›</button><p id="wrDailyTomorrow" class="wrFine" hidden>All Daily Challenges complete ✔️</p><button id="wrDailyHome" class="wrAction wrSecondary" type="button" hidden>‹ Menu</button></div><div class="wrCard"><h3>Today’s Leaderboard</h3><table class="wrBoardTable"><thead><tr><th>Rank</th><th>Player</th><th>Saved</th><th>Score</th></tr></thead><tbody id="wrDailyRows"></tbody></table><p id="wrDailyRank" class="wrFine"></p><button id="wrDailyRefresh" class="wrSecondary" type="button">Refresh</button></div></div>
       <div id="wrCampaign" hidden><div class="wrCard"><h3 id="wrCampaignTitle">Rescue Challenge</h3><p id="wrCampaignSummary" class="wrFine"></p><p class="wrFine">Complete all three stages of a level to earn Club Credits. Rewards increase with difficulty.</p><button id="wrCampaignBack" class="wrSecondary" type="button" hidden>All levels</button></div><div id="wrCampaignList"></div></div>
       <div id="wrLeaderboard" hidden>
         <div class="wrCard wrScoreboard">
@@ -783,14 +785,14 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
           <div><div class="eyebrow">PIPE SHIFT</div><h2>Daily Challenge</h2></div>
           <span class="pipeHeaderMeta" id="pipeDailyDay"></span>
         </div>
-        <div class="pipeCard pipeDailyHero">
+        <div class="pipeCard pipeDailyHero"><div class="gcDailyPageIcon" data-daily-icon="pipeShift" aria-hidden="true"></div>
           <strong id="pipeDailyDifficulty">Use any pipes</strong>
           <p>Fix the flow using as few moves as possible.</p>
           <p id="pipeDailyNote" hidden></p>
           <p id="pipeDailyConfirmation" class="dailyRankConfirmation" role="status" hidden></p><button id="pipeDailyPlay" type="button" class="pipeButton pipeDailyAction">Play today’s puzzle</button><button id="pipeDailyNext" class="gzPrimary" type="button" hidden>Next Daily Challenge ›</button><p id="pipeDailyDone" class="dailyJourneyDone" hidden>All Daily Challenges complete ✔️</p><button id="pipeDailyHome" class="gzSecondary" type="button" hidden>‹ Back to menu</button>
         </div>
         <div class="pipeDailyBoard">
-          <div class="pipeDailyBoardHeader"><strong>Global leaderboard</strong><button id="pipeDailyRefresh" type="button">Refresh</button></div>
+          <div class="pipeDailyBoardHeader"><strong>Today’s Leaderboard</strong><button id="pipeDailyRefresh" type="button">Refresh</button></div>
           <div id="pipeDailyRank" class="pipeDailyRank" aria-live="polite"></div>
           <div id="pipeDailyEntries" class="pipeDailyEntries" aria-live="polite">Loading…</div>
         </div>
@@ -947,13 +949,13 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
         <div><div class="eyebrow">DOT TRAILS</div><h2>Daily Challenge</h2></div>
         <span id="dotDailyDay" class="dotDailyDate"></span>
       </div>
-      <div class="dotDailyCard dotDailyHero">
+      <div class="dotDailyCard dotDailyHero"><div class="gcDailyPageIcon" data-daily-icon="dotTrails" aria-hidden="true"></div>
         <p>Connect every pair and fill the grid as quickly as possible.</p>
         <p id="dotDailyResultNote" class="dotDailyResultNote" hidden></p>
         <p id="dotDailyConfirmation" class="dailyRankConfirmation" role="status" hidden></p><button type="button" id="dotDailyPlay" class="dotDailyPlay">Play today's puzzle</button><button id="dotDailyNext" class="gzPrimary" type="button" hidden>Next Daily Challenge ›</button><p id="dotDailyDone" class="dailyJourneyDone" hidden>All Daily Challenges complete ✔️</p><button id="dotDailyHome" class="gzSecondary" type="button" hidden>‹ Back to menu</button>
       </div>
       <div class="dotDailyCard dotDailyLeaderboard">
-        <div class="dotDailyLeaderboardHeader"><strong>Global leaderboard</strong><button type="button" id="dotDailyRefresh">Refresh</button></div>
+        <div class="dotDailyLeaderboardHeader"><strong>Today’s Leaderboard</strong><button type="button" id="dotDailyRefresh">Refresh</button></div>
         <div id="dotDailyRank" class="dotDailyRank" role="status" aria-live="polite"></div>
         <div id="dotDailyEntries" class="dotDailyEntries" role="status" aria-live="polite">Checking verified results…</div>
       </div>
@@ -1039,13 +1041,13 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
       </div>
       
       <div class="adSlot" id="adSlot" aria-hidden="true" hidden></div>
-      <footer>Griddi · v0.10.12 beta</footer>
+      <footer>Griddi · v0.10.13 beta</footer>
     </section>
   </main>
   <dialog id="gcDailyResult" class="gzcResultDialog" aria-labelledby="gcDailyTitle">
     <div id="gcDailyIcon" aria-hidden="true"></div>
     <h3 id="gcDailyTitle"></h3>
-    <p id="gcDailyDetail" class="gzFine"></p>
+    <p id="gcDailyDetail" class="gzFine"></p><p id="gcDailyMetrics" class="gzFine" hidden></p>
     <p id="gcDailyRank" class="gzFine dailyRankConfirmation" role="status" aria-live="polite"></p>
     <div id="gcDailyVault" class="vaultReward" hidden></div>
     <button id="gcDailyPrimary" class="gzPrimary" type="button"></button>
@@ -1104,5 +1106,5 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
   
   
   
-<script>window.GRIDDI_BETA_GAME_SCRIPTS=["ranked.js?v=0.10.12","stats-utils.js?v=0.10.12","puzzle.js?v=0.10.12","levels.js?v=0.10.12","win-messages.js?v=0.10.12","daily-journey.js?v=0.10.12","club-credits.js?v=0.10.12","game-prepare.js?v=0.10.12","game.js?v=0.10.12","pipe-engine.js?v=0.10.12","vault-reward.js?v=0.10.12","pipe-shift.js?v=0.10.12","word-rescue-lexicon.js?v=0.10.12","word-rescue-engine.js?v=0.10.12","word-rescue.js?v=0.10.12","grid-zero-engine.js?v=0.10.12","zero-campaign-rules.js?v=0.10.12","zero-down-levels.js?v=0.10.12","zero-down-daily-rules.js?v=0.10.12","zero-down-daily.js?v=0.10.12","grid-zero.js?v=0.10.12","blocks-out-engine.js?v=0.10.12","blocks-out.js?v=0.10.12","edge-navigation.js?v=0.10.12"]</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script><script src="backend-config.js?v=0.10.12" defer></script><script src="account-beta-config.js?v=0.10.12" defer></script><script src="player-storage.js?v=0.10.12" defer></script><script src="preview-migration.js?v=0.10.12" defer></script><script src="accounts-credits.js?v=0.10.12" defer></script><script src="account-beta-core.js?v=0.10.12" defer></script><script src="account-beta-runtime.js?v=0.10.12" defer></script></body>
+<script>window.GRIDDI_BETA_GAME_SCRIPTS=["ranked.js?v=0.10.13","stats-utils.js?v=0.10.13","puzzle.js?v=0.10.13","levels.js?v=0.10.13","win-messages.js?v=0.10.13","daily-journey.js?v=0.10.13","club-credits.js?v=0.10.13","game-prepare.js?v=0.10.13","game.js?v=0.10.13","pipe-engine.js?v=0.10.13","vault-reward.js?v=0.10.13","pipe-shift.js?v=0.10.13","word-rescue-lexicon.js?v=0.10.13","word-rescue-engine.js?v=0.10.13","word-rescue.js?v=0.10.13","grid-zero-engine.js?v=0.10.13","zero-campaign-rules.js?v=0.10.13","zero-down-levels.js?v=0.10.13","zero-down-daily-rules.js?v=0.10.13","zero-down-daily.js?v=0.10.13","grid-zero.js?v=0.10.13","blocks-out-engine.js?v=0.10.13","blocks-out.js?v=0.10.13","edge-navigation.js?v=0.10.13"]</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script><script src="backend-config.js?v=0.10.13" defer></script><script src="account-beta-config.js?v=0.10.13" defer></script><script src="player-storage.js?v=0.10.13" defer></script><script src="preview-migration.js?v=0.10.13" defer></script><script src="accounts-credits.js?v=0.10.13" defer></script><script src="account-beta-core.js?v=0.10.13" defer></script><script src="account-beta-runtime.js?v=0.10.13" defer></script></body>
 </html>

@@ -58,7 +58,7 @@
         if(action==='zero_level_submit'&&Number.isInteger(data.level))window.GridSecureWallet?.queueReward('zero-level',data.level);
       }
     }
-    // Dot returns aggregate stats; Pipe can omit the player's own row outside the top ten.
+    // Dot and Pipe may omit the player's own row outside the top ten.
     // Fetch the current verified public alias, never the Google account name.
     if(['stats','pipe_leaderboard'].includes(action)&&pinned&&window.GridAccountBetaActive){
       let timer;

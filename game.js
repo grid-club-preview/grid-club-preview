@@ -477,10 +477,10 @@
     const rank=eligible&&Number.isFinite(faster)&&faster>=0?Math.floor(faster)+1:null;
     const average=Number(stats?.unassisted?.averageMs);
     const summaryParts=[];
-    if(Number.isFinite(average)&&average>0&&total>0)summaryParts.push('Global average '+fmtSeconds(average));
-    if(stats)summaryParts.push('Verified players: '+total);
-    if(rank)summaryParts.push('Your rank: '+rank);
-    summary.textContent=stats?summaryParts.join(' · '):
+    if(Number.isFinite(average)&&average>0&&total>0)summaryParts.push('Average time: '+fmtSeconds(average));
+    if(stats)summaryParts.push('Players: '+total);
+    // Personal rank is displayed on the player row.
+    summary.textContent=stats?summaryParts.join('\n'):
       (navigator.onLine?(window.GridRanked?.configured?'Loading today’s verified results…':'Online rankings not configured'):'Offline · showing your saved result');
     // The Dot Trails backend currently returns verified community statistics.
     // If it later returns a ranked entry list, this renderer supports it without
@@ -488,7 +488,7 @@
     const rows=Array.isArray(stats?.leaderboard)?stats.leaderboard:
       Array.isArray(stats?.entries)?stats.entries:[];
     if(rows.length){
-      for(const row of rows.slice(0,20)){
+      for(const row of rows.slice(0,10)){
         const position=Number(row.rank||row.position),elapsed=Number(row.elapsedMs||row.timeMs);
         if(!Number.isInteger(position)||position<1||!Number.isFinite(elapsed)||elapsed<0)continue;
         const entry=document.createElement('div');entry.className='dotDailyEntry';
@@ -896,7 +896,7 @@
     if(mode==='daily'&&!$('gameScreen').hidden&&game?.attemptId===result.attemptId){
       $('resultStatus').hidden=false;
       $('resultStatus').textContent=reply.verified?(result.assisted?'Your result is saved, but using hints excludes it from the leaderboard.':'Your result is on the leaderboard'):'Your result is saved and awaiting a fair-play review.';
-      $('winMessage').textContent=`Daily Challenge complete · ${fmtSeconds(reply.elapsedMs)} ranked time · ${reply.moves} moves`;
+      $('winMessage').textContent=`Daily Challenge complete · ${fmtSeconds(reply.elapsedMs)} time · ${reply.moves} moves`;
     }
   }
   // Invoked from Home on load, page return and reconnect. A locally solved
@@ -1404,6 +1404,7 @@
     }
     if(!$('difficultyScreen').hidden)returnHome();
   }
+  document.addEventListener('griddi-daily-rollover',()=>{expireLocalSubmissions();updateHome();if(!$('dotDailyScreen').hidden){renderDailyPage();void refreshLeaderboard();}});
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) onBackground(); else onForeground();
   });

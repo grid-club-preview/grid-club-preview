@@ -316,7 +316,7 @@ function dailyMenu(){
  const day=utcToday(),record=progress.daily?.[day];
  $('pipeDailyDay').textContent=day;
  const objective=day>=e.DAILY_V3_START?['any','all','all','any'][Math.floor((Date.parse(day+'T00:00:00Z')-Date.parse(e.DAILY_V3_START+'T00:00:00Z'))/86400000)%4]:day>=e.DAILY_V2_START?'all':'any';$('pipeDailyDifficulty').textContent=objective==='all'?'Use all pipes':'Use any pipes';
- $('pipeDailyPlay').textContent=record?.completed?'Practice today’s puzzle':progress.active[`daily:${day}`]?'Continue today’s puzzle':'Play today’s puzzle';
+ $('pipeDailyPlay').textContent=record?.completed?'Practise today’s puzzle':progress.active[`daily:${day}`]?'Continue today’s puzzle':'Play today’s puzzle';
  $('pipeDailyNote').textContent=record?.completed?`Your first result: ${record.moves} moves`:'';
  $('pipeDailyNote').hidden=!record?.completed;
  $('pipeDailyConfirmation').hidden=!record?.completed;$('pipeDailyConfirmation').textContent=pipeDailyConfirmation(record);
@@ -439,7 +439,7 @@ async function refreshDailyLeaderboard(){
   if(section!=='daily'||utcToday()!==day)return;
   list.replaceChildren();
   const total=Number(data.total||0),myRank=Number(data.yourRank||0);
-  rank.textContent=myRank?`${total} verified finishes · Your rank: ${myRank}`:`${total} verified finishes today`;
+  rank.textContent=myRank?`Players: ${total}`:`Players: ${total}`;
   const shown=(data.entries||[]).slice(0,10);
   if(!shown.length&&!myRank){list.textContent='No verified finishes yet. Your run could be the first.';return;}
   for(const entry of shown){
@@ -1071,6 +1071,7 @@ window.addEventListener('online',()=>{void submitDaily();if(section==='daily')vo
 window.addEventListener('pagehide',()=>{
  cancelDrag();closeHintPreview(false);saveCurrent();timerStop();
 });
+document.addEventListener('griddi-daily-rollover',()=>{if(!root.hidden&&section==='daily')dailyMenu();});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
    closeHintPreview(false);saveCurrent();cancelDrag();

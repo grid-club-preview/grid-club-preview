@@ -73,13 +73,16 @@
    holder.replaceChildren();
    const icon=el(icons[game])?.querySelector('.tileIcon')?.cloneNode(true);
    if(icon){holder.append(icon);}
-   el('gcDailyTitle').textContent=names[game]+'!';
+   el('gcDailyTitle').textContent=names[game];
    const rank=el('gcDailyRank'),detail=el('gcDailyDetail');
    function sync(){
      if(result!==active)return;
      rank.textContent=cleanStatus(options.statusSource?el(options.statusSource)?.textContent:options.status);
      rank.hidden=!rank.textContent;
-     detail.textContent=options.detailSource?el(options.detailSource)?.textContent||options.detail||'Daily Challenge complete':options.detail||'Daily Challenge complete';
+     const raw=options.detailSource?el(options.detailSource)?.textContent||options.detail||'Daily Challenge complete':options.detail||'Daily Challenge complete';
+     const metrics=el('gcDailyMetrics'),parts=String(raw).split(' · ');
+     if(game==='dotTrails'&&parts[0]==='Daily Challenge complete'){detail.textContent=parts.shift();metrics.textContent=parts.join(' · ').replace(/ranked time/g,'time').replace(/^(\d+:\d+)(?= ·|$)/,'$1 time');metrics.hidden=!metrics.textContent;}
+     else {detail.textContent=raw;metrics.textContent='';metrics.hidden=true;}
    }
    sync();
    if(typeof root.MutationObserver==='function'){
@@ -104,5 +107,13 @@
    return true;
  }
  function resultOpen(game){return result?.game===game&&!!el('gcDailyResult')?.open;}
+ // Rollover is presentation-only: active puzzles retain their original challenge day.
+ let displayedDay=date();
+ function populateIcons(){for(const holder of document.querySelectorAll('[data-daily-icon]')){if(holder.childElementCount)continue;const icon=el(icons[holder.dataset.dailyIcon])?.querySelector('.tileIcon')?.cloneNode(true);if(icon)holder.append(icon);}}
+ function checkRollover(){if(document.hidden)return;const now=date();if(now===displayedDay)return;displayedDay=now;document.dispatchEvent(new Event('griddi-daily-rollover'));}
+ populateIcons();
+ document.addEventListener('visibilitychange',checkRollover);
+ root.addEventListener('pageshow',checkRollover);root.addEventListener('focus',checkRollover);
+ root.setInterval(checkRollover,1000);
  root.GridClubDailyJourney=Object.freeze({status,nextGame,remaining,remainingLabel,summary,visitNext,label,update,home,showResult,closeResult,resultOpen,cleanStatus});
 })(globalThis);
