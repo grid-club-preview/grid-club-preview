@@ -1,9 +1,9 @@
-/* Griddi v0.10.13 · shared Daily Challenge results */
-const CACHE='gridclub-pwa-v0.10.13';
+/* Griddi v0.10.14 · Arcade burgundy theme */
+const CACHE='gridclub-pwa-v0.10.14';
 const APP_FILES=[
   './','./index.html','./my-griddi.html','./account-beta.css?v=0.10.13',
   './backend-config.js?v=0.10.13','./account-beta-config.js?v=0.10.13','./player-storage.js?v=0.10.13','./preview-migration.js?v=0.10.13','./accounts-credits.js?v=0.10.13','./account-beta-core.js?v=0.10.13','./account-beta-runtime.js?v=0.10.13',
-  './starting-grid.html','./starting-grid.css?v=0.10.13','./starting-grid-engine.js?v=0.10.13','./starting-grid.js?v=0.10.13',
+  './starting-grid.html','./starting-grid.css?v=0.10.14','./starting-grid-engine.js?v=0.10.13','./starting-grid.js?v=0.10.14',
   './puzzle.js?v=0.10.13',
   './levels.js?v=0.10.13',
   './win-messages.js?v=0.10.13',
@@ -14,7 +14,7 @@ const APP_FILES=[
   './pipe-shift.css?v=0.9.92',
   './vault-reward.css?v=0.10.13',
   './dot-daily.css?v=0.9.25',
-  './home-roadmap.css?v=0.9.26',
+  './home-roadmap.css?v=0.10.14',
   './word-rescue.css?v=0.10.13',
   './word-rescue-lexicon.js?v=0.10.13',
   './word-rescue-engine.js?v=0.10.13',

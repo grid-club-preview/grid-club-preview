@@ -135,19 +135,19 @@
   function drawPreview(){
     const c=$('coursePreview'),p=c.getContext('2d');if(!p)return;
     const src=buildScene(),scale=Math.min(c.width/E.W,c.height/E.H);
-    p.setTransform(1,0,0,1,0,0);p.fillStyle='#203244';p.fillRect(0,0,c.width,c.height);
+    p.setTransform(1,0,0,1,0,0);p.fillStyle='#42232f';p.fillRect(0,0,c.width,c.height);
     p.drawImage(src,(c.width-E.W*scale)/2,(c.height-E.H*scale)/2,E.W*scale,E.H*scale);
   }
   function drawCarPreview(){
     const c=$('carPreview'),p=c.getContext('2d');if(!p)return;
     const v=E.vehicle,shape=v.id;
     p.setTransform(c.width/240,0,0,c.height/240,0,0);
-    p.fillStyle='#1e3041';p.fillRect(0,0,240,240);
+    p.fillStyle='#42232f';p.fillRect(0,0,240,240);
     // A different top-down silhouette for each garage entry, in its race colour.
     const rect=(x,y,w,h,color,r=5)=>{p.fillStyle=color;p.beginPath();p.roundRect(x,y,w,h,r);p.fill();};
     const poly=(points,color)=>{p.fillStyle=color;p.beginPath();points.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));p.closePath();p.fill();};
-    p.fillStyle='#293e50';p.beginPath();p.ellipse(120,120,87,105,0,0,Math.PI*2);p.fill();
-    p.fillStyle='#172535';p.beginPath();p.ellipse(125,126,54,91,0,0,Math.PI*2);p.fill();
+    p.fillStyle='#623447';p.beginPath();p.ellipse(120,120,87,105,0,0,Math.PI*2);p.fill();
+    p.fillStyle='#24151e';p.beginPath();p.ellipse(125,126,54,91,0,0,Math.PI*2);p.fill();
     const kart=shape==='club',formula=shape==='formula',gt=shape==='gt',sport=shape==='sport';
     const tireW=formula||kart?24:15,frontX=formula||kart?72:83,rearX=formula||kart?68:83;
     for(const [x,y] of [[frontX,49],[240-frontX-tireW,49],[rearX,155],[240-rearX-tireW,155]]){

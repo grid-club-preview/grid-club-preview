@@ -25,12 +25,19 @@
 #home .roadmapCard strong{font-size:15px;font-weight:800;line-height:1.22;letter-spacing:-.2px;overflow-wrap:anywhere;}
 #home .roadmapCard small{font-size:11px;color:#91a3b6;line-height:1.2;letter-spacing:.2px;}
 #home .roadmapCard[data-game="word"] .roadmapSymbol{font-size:14px;letter-spacing:-.4px;}
-#home .arcadeSection{margin-top:27px;padding-top:1px;}
+#home .arcadeSection{margin-top:27px;padding:14px 12px 12px;border:1px solid #805163;border-radius:20px;background:linear-gradient(145deg,#42232f,#24151e);}
+#home .arcadeSection .homeSectionHeader{margin:0 0 12px;}
+#home .arcadeSection .homeSectionHeader .eyebrow{color:#f1c2cc;}
+#home .arcadeSection .homeSectionCount{color:#e0b9c4;}
+#home .arcadeSection .roadmapGrid{margin-top:0;}
 #home .arcadeSection .roadmapCard{
-  background:linear-gradient(145deg,#21283a,#1c2736);
-  border-color:#4c5368;
+  background:linear-gradient(145deg,#623447,#42232f);
+  border-color:#986475;color:#f3e7e9;
 }
-#home .arcadeSection .roadmapSymbol{background:#34394e;color:#c5b9e8;}
+#home .arcadeSection .roadmapSymbol{background:#42232f;color:#f2cd87;}
+#home .arcadeSection .roadmapCard small{color:#e0b9c4;}
+#home .arcadeSection a.roadmapCard:focus-visible{outline:2px solid #f7c5d1;outline-offset:3px;}
+#home .arcadeSection a.roadmapCard:active{background:#a84b5c;color:#fff;}
 #home .homeDiagnostics{
   margin:35px 0 4px;
   background:#171f2d;
