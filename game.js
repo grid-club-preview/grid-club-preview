@@ -293,7 +293,7 @@
   }
   async function prepareDot(kind,n,id,date,seconds=0){return globalThis.GridPrepare.run({owner:'dot',game:'Dot Trails',size:n,timed:seconds?'Complete the grid in '+seconds+'s or less':'',timedTitle:'This level is timed',task:()=>freshGame(kind,n,id,date)});}
   function setGame(newGameObject) {
-    globalThis.GridClubVault?.show('dotVaultReward',{earned:0});game = newGameObject;
+    globalThis.GridClubDailyJourney?.closeResult('dotTrails');globalThis.GridClubVault?.show('dotVaultReward',{earned:0});game = newGameObject;
     if(mode==='daily')dailyStartDay=game.dailyDay||today();
     // Re-entering a puzzle from Home is an explicit request to play, not to see
     // the Pause screen. Progress was saved when the player left.
@@ -365,7 +365,7 @@
     $('dotDailyCompleteLayer').hidden=true;
     // Leaving a result permanently closes its overlay. Stats never navigates back to it.
     if (page !== 'game') {
-      globalThis.GridClubVault?.show('dotVaultReward',{earned:0});$('win').classList.remove('show','levelUp');
+      globalThis.GridClubDailyJourney?.closeResult('dotTrails');globalThis.GridClubVault?.show('dotVaultReward',{earned:0});$('win').classList.remove('show','levelUp');
       $('timeUpLayer').hidden=true;
       explicitPause = false; backgroundSuspended = false;rankStartGeneration++;gateRanked(false);
     }
@@ -464,7 +464,7 @@
       note.textContent=`Your first result: ${time} · ${result.moves} moves · ${state}`;
     }else note.textContent='';
     note.hidden=!result;
-    const confirmation=$('dotDailyConfirmation');confirmation.hidden=!result;confirmation.textContent=result?(result.verified?(result.assisted?'Result saved. Hints used; not ranked.':'Your result is on the leaderboard ✔️'):result.sync==='review'?'Result awaiting fair-play review.':result.sync==='expired'?'Result saved. Ranked attempt expired.':'Result saved. Leaderboard verification pending.'):'';
+    const confirmation=$('dotDailyConfirmation');confirmation.hidden=!result;confirmation.textContent=result?(result.verified?(result.assisted?'Result saved. Hints used; not ranked.':'Your result is on the leaderboard'):result.sync==='review'?'Result awaiting fair-play review.':result.sync==='expired'?'Result saved. Ranked attempt expired.':'Result saved. Leaderboard verification pending.'):'';
     globalThis.GridClubDailyJourney.update('dotTrails',finished,'dotDailyNext','dotDailyDone','dotDailyHome');
     renderDailyLeaderboard();
   }
@@ -659,7 +659,7 @@
     const journey=globalThis.GridClubDailyJourney;
     const next=journey?.nextGame('dotTrails');
     $('dotDailyCompleteInfo').textContent=result?
-      `${fmtSeconds(result.elapsedMs)} · ${result.moves} moves · ${result.verified&&!result.assisted?'Your result is on the leaderboard ✔️':'Saved on this device'}`:
+      `${fmtSeconds(result.elapsedMs)} · ${result.moves} moves · ${result.verified&&!result.assisted?'Your result is on the leaderboard':'Saved on this device'}`:
       'Today’s puzzle is already complete on this device.';
     $('dotDailyCompleteRemaining').textContent=journey?.remainingLabel()||'';
     $('dotDailyCompleteRemaining').hidden=!journey||!next;
@@ -895,8 +895,8 @@
       serverElapsedMs:reply.elapsedMs,serverMoves:reply.moves});
     if(mode==='daily'&&!$('gameScreen').hidden&&game?.attemptId===result.attemptId){
       $('resultStatus').hidden=false;
-      $('resultStatus').textContent=reply.verified?(result.assisted?'Your result is saved, but using hints excludes it from the leaderboard.':'Your result is on the leaderboard ✔️'):'Your result is saved and awaiting a fair-play review.';
-      $('winMessage').textContent=`Daily Challenge · ${fmtSeconds(reply.elapsedMs)} ranked time · ${reply.moves} moves`;
+      $('resultStatus').textContent=reply.verified?(result.assisted?'Your result is saved, but using hints excludes it from the leaderboard.':'Your result is on the leaderboard'):'Your result is saved and awaiting a fair-play review.';
+      $('winMessage').textContent=`Daily Challenge complete · ${fmtSeconds(reply.elapsedMs)} ranked time · ${reply.moves} moves`;
     }
   }
   // Invoked from Home on load, page return and reconnect. A locally solved
@@ -937,7 +937,7 @@
     if(mode!=='daily'||!result)return;
     const status=$('resultStatus');
     if(result.date!==today()){status.textContent='This Daily Challenge has ended. Your achievement is saved locally, but the leaderboard is closed.';return;}
-    if(result.verified){status.textContent=result.assisted?'Your result is saved, but using hints excludes it from the leaderboard.':'Your result is on the leaderboard ✔️';await refreshLeaderboard(result);return;}
+    if(result.verified){status.textContent=result.assisted?'Your result is saved, but using hints excludes it from the leaderboard.':'Your result is on the leaderboard';await refreshLeaderboard(result);return;}
     if(result.sync==='review'){status.textContent='This result is awaiting a fair-play review.';await refreshLeaderboard(result);return;}
     if(!navigator.onLine){status.textContent="You're offline, but your achievement is saved. We'll try to submit it when you're online, if today's challenge is still active.";return;}
     if(!window.GridRanked?.configured){status.textContent='Achievement saved on this device. Community rankings will appear once the backend is connected.';return;}
@@ -949,13 +949,14 @@
     await retryPendingDaily();
   }
   function showWin(result) {
+    const sharedDaily=mode==='daily'&&result.date===today()&&dailySolved();
     const title=$('winTitle');
     title.textContent=result.headline||'Nice one.';
     // Replay the entrance animation for each new completion.
     title.classList.remove('victoryAnimate');
     void title.offsetWidth;
     title.classList.add('victoryAnimate');
-    $('winMessage').textContent=`${label()} · ${fmtSeconds(result.elapsedMs)} · ${result.moves} moves`;
+    $('winMessage').textContent=`${sharedDaily?'Daily Challenge complete':label()} · ${fmtSeconds(result.elapsedMs)} · ${result.moves} moves`;
     $('rankingBox').hidden = mode !== 'daily';
     $('dotDailyCreditReward').hidden=mode!=='daily'||(!result.dailyCredits&&!result.dailyCreditSaveFailed);
     $('dotDailyCreditReward').textContent=result.dailyCreditSaveFailed?
@@ -1002,7 +1003,7 @@
       mode==='daily'?Math.max(0,Number(result.dailyCredits||0)):0;
     const vaultError=mode==='level'?!!levelReward?.saveFailed:!!result.dailyCreditSaveFailed;
     globalThis.GridClubVault?.show('dotVaultReward',{
-      earned:vaultError?0:vaultEarned,balance:walletBalance(),wallet:'gameWallet',getBalance:walletBalance,
+      earned:vaultError||sharedDaily?0:vaultEarned,balance:walletBalance(),wallet:'gameWallet',getBalance:walletBalance,
       primary:mode==='level'&&newLevelUp?'next':null,nextLabel:finalLevelUp?'View all levels →':'Level Up ›'
     });
     if(vaultEarned>0&&!vaultError){
@@ -1036,7 +1037,10 @@
     $('dotDailyRemainingWin').hidden=!dailyComplete||!nextDaily;
     $('dotDailyRemainingWin').textContent=dailyComplete?journey?.remainingLabel()||'':'';
     journey.update('dotTrails',dailyComplete,'dotDailyNextWin','dotDailyTomorrowWin','returnWinHome');
-    $('win').classList.add('show');
+    if(sharedDaily){
+      $('win').classList.remove('show');
+      journey.showResult('dotTrails',{detailSource:'winMessage',statusSource:'resultStatus',earned:vaultError?0:vaultEarned,balance:walletBalance(),wallet:'gameWallet',getBalance:walletBalance,onBoard:()=>{showDailyScreen();requestAnimationFrame(()=>$('dotDailyEntries').scrollIntoView({block:'center'}));}});
+    }else $('win').classList.add('show');
     if(mode==='daily')submitRankedResult(result);
   }
   function refreshPlayPrompt(){

@@ -193,7 +193,7 @@ function saveCurrent(){if(!puzzle||!board||won)return;
 }
 function clearFlow(){if(flowTimer!==null){clearTimeout(flowTimer);flowTimer=null;}}
 function route(name){
- globalThis.GridClubVault?.show('pipeVaultReward',{earned:0});clearFlow();timerStop();closeHintPreview(false);hintSelection=null;
+ globalThis.GridClubDailyJourney?.closeResult('pipeShift');globalThis.GridClubVault?.show('pipeVaultReward',{earned:0});clearFlow();timerStop();closeHintPreview(false);hintSelection=null;
  $('pipeHintMenu').hidden=true;$('pipeHintStatus').hidden=true;
  $('pipeObjectiveHelp').hidden=true;$('pipeObjectiveInfo').setAttribute('aria-expanded','false');
  $('pipeBoard').classList.remove('pipeHintChoosing');section=name;
@@ -310,7 +310,7 @@ function stageMenu(id){const s=e.STAGES.find(x=>x.id===id);if(!s||!stageUnlocked
 }
 const utcToday=()=>new Date().toISOString().slice(0,10);
 const rankedReady=()=>!!globalThis.GridRanked?.configured&&navigator.onLine;
-function pipeDailyConfirmation(record){return !record?.completed?'':record.verified?'Your result is on the leaderboard ✔️':record.sync==='review'?'Result awaiting fair-play review.':record.sync==='pending'?'Submitting your result…':'Result saved to personal stats only.';}
+function pipeDailyConfirmation(record){return !record?.completed?'':record.verified?'Your result is on the leaderboard':record.sync==='review'?'Result awaiting fair-play review.':record.sync==='pending'?'Submitting your result…':'Result saved to personal stats only.';}
 function dailyMenu(){
  saveCurrent();hub.hidden=true;root.hidden=false;route('daily');
  const day=utcToday(),record=progress.daily?.[day];
@@ -941,6 +941,7 @@ function victory(){const phrases=globalThis.GridClubWinMessages?.pipeShift||{};c
  if(hintsUsed>0)$('pipeResultMessage').textContent+=
    ` · Assisted (${hintsUsed} hint${hintsUsed===1?'':'s'})`;
  const todayCompleted=(mode==='daily'||mode==='practice')&&dailyDay===utcToday()&&!!progress.daily[dailyDay]?.completed;
+ const sharedDaily=mode==='daily'&&todayCompleted;
  const journey=globalThis.GridClubDailyJourney;
  const nextDaily=todayCompleted?journey?.nextGame('pipeShift'):null;
  $('pipeDailyRemainingWin').hidden=!todayCompleted||!nextDaily;
@@ -948,8 +949,13 @@ function victory(){const phrases=globalThis.GridClubWinMessages?.pipeShift||{};c
  journey.update('pipeShift',todayCompleted,'pipeDailyNextWin','pipeDailyTomorrowWin','pipeDailyHomeWin');
  $('pipeDailyRankWin').hidden=!todayCompleted;$('pipeDailyRankWin').textContent=pipeDailyConfirmation(progress.daily[dailyDay]);
  if(mode==='levels'&&justClearedStage&&earned){$('pipeResultNext').hidden=false;$('pipeResultNext').textContent=currentLevel===MAX?'View all levels ›':'Level Up ›';}
- globalThis.GridClubVault?.show('pipeVaultReward',{earned,balance:creditBalance(),wallet:'pipePlayWallet',getBalance:creditBalance,primary:mode==='levels'&&justClearedStage?'pipeResultNext':null});
- result.hidden=false;
+ if(sharedDaily){
+   result.hidden=true;
+   journey.showResult('pipeShift',{detail:'Daily Challenge complete · '+moves+' moves'+(hintsUsed?' · Assisted':''),statusSource:'pipeDailyRankWin',earned,balance:creditBalance(),wallet:'pipePlayWallet',getBalance:creditBalance,onBoard:()=>{dailyMenu();requestAnimationFrame(()=>$('pipeDailyEntries').scrollIntoView({block:'center'}));}});
+ }else{
+   globalThis.GridClubVault?.show('pipeVaultReward',{earned,balance:creditBalance(),wallet:'pipePlayWallet',getBalance:creditBalance,primary:mode==='levels'&&justClearedStage?'pipeResultNext':null});
+   result.hidden=false;
+ }
 }
 function back(){if(section==='game'){if(mode==='daily'||mode==='practice')dailyMenu();else mode==='random'?menu():stageMenu(stage);}
  else if(section==='levels')stages();else if(['random','stages','stats','daily'].includes(section))menu();else home();}
