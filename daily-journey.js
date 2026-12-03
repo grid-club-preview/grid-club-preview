@@ -10,6 +10,7 @@
    if(button){button.hidden=!next;if(next)button.textContent=label(next);}
    if(finished){finished.hidden=!complete||!!next;finished.textContent='All Daily Challenges complete ✔️';}
    if(menu)menu.hidden=!complete;
+   dailyPresentation(from,complete);
    return next;
  }
  function home(from){const apps={dotTrails:root.GridDotTrailsApp,pipeShift:root.PipeShiftApp,wordRescue:root.WordRescueApp,zeroDown:root.GridZeroApp};apps[from]?.home?.();}
@@ -53,11 +54,71 @@
  // Shared completed Daily Challenge dialog. Game engines retain their own scoring and submission.
  const icons={dotTrails:'freeStart',pipeShift:'pipeShiftEntry',wordRescue:'wrEntry',zeroDown:'gzEntry'};
  const el=id=>document.getElementById(id);
+ const boardConfig={dotTrails:{id:'dot',action:'stats'},pipeShift:{id:'pipe',action:'pipe_leaderboard'},wordRescue:{id:'wr',action:'word_daily_board'},zeroDown:{id:'gz',action:'zero_daily_board'}};
+ const countRequests=new Map();
+ const fmtTime=ms=>{if(ms==null)return '—';const s=Math.floor(Number(ms)/1000);return Number.isFinite(s)&&s>=0?String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'):'—';};
+ function normalizeBoard(game,data){
+   const total=Math.max(0,Number(data.total??data.unassisted?.count)||0);
+   const rows=(data.entries||data.leaderboard||[]).filter(r=>Number.isInteger(Number(r.rank??r.position))&&Number(r.rank??r.position)>0).map(r=>({...r,rank:Number(r.rank??r.position)}));
+   const dot=data.unassisted||{},personalRank=game==='dotTrails'&&dot.yourTimeMs!=null&&dot.fasterCount!=null?Number(dot.fasterCount)+1:Number(data.yourRank||0);
+   if(personalRank>0&&!rows.some(r=>r.isYou)&&(game==='dotTrails'||game==='pipeShift')){
+     const own=game==='dotTrails'?{elapsedMs:dot.yourTimeMs,moves:dot.yourMoves}:{moves:data.yourMoves,elapsedMs:data.yourElapsedMs};
+     if(own.moves!=null||own.elapsedMs!=null)rows.push({rank:personalRank,name:data.yourName||'Player',isYou:true,...own});
+   }
+   const top=rows.filter(r=>r.rank<=10).slice(0,10),mine=rows.find(r=>r.isYou);
+   if(mine&&!top.includes(mine))top.push(mine);
+   return {total,rows:top,mine};
+ }
+ function smallRows(rows,mine){
+   if(rows.length<=5)return rows;
+   const i=mine?rows.indexOf(mine):-1;
+   return i<0?rows.slice(0,5):rows.slice(Math.max(0,Math.min(i-2,rows.length-5)),Math.max(0,Math.min(i-2,rows.length-5))+5);
+ }
+ function scoreText(game,row){
+   if(game==='dotTrails')return fmtTime(row.elapsedMs??row.timeMs);
+   if(game==='pipeShift')return String(row.moves??'—')+' moves'+(Number(row.elapsedMs)>0?' · '+fmtTime(row.elapsedMs):'');
+   if(game==='wordRescue')return String(row.rescues??'—')+'/3 · '+String(row.score??'—')+' pts';
+   return String(row.restarts??'—')+' restart'+(row.restarts===1?'':'s')+' · '+fmtTime(row.elapsedMs);
+ }
+ function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
+ async function getBoard(game,day){if(!root.GridRanked?.configured||root.navigator?.onLine===false)throw Error('Offline');return normalizeBoard(game,await root.GridRanked.call(boardConfig[game].action,{day}));}
+ function paintBoard(host,game,data,mini){
+   host.replaceChildren(node('h3','Today’s Leaderboard'));
+   if(mini&&data.mine)host.append(node('p','Your position: '+data.mine.rank+' of '+data.total,'gcSharedPosition'));
+   else host.append(node('p','Players: '+data.total));
+   const list=node('div',undefined,'gcSharedRows'),rows=mini?smallRows(data.rows,data.mine):data.rows;
+   let previous=0;
+   for(const r of rows){if(previous&&r.rank>previous+1)list.append(node('p','•••'));const line=node('div',undefined,'gcSharedRow');line.dataset.you=String(!!r.isYou);line.append(node('span',r.rank+'. '+(r.name||'Player')+(r.isYou?' (You)':'')),node('strong',scoreText(game,r)));list.append(line);previous=r.rank;}
+   if(rows.length)host.append(list);else host.append(node('p',data.total?'Individual results unavailable.':'No ranked results yet.'));
+ }
+ async function loadBoard(game,host,mini=false,day=date()){
+   if(typeof host==='string')host=el(host);if(!host)return;
+   const token=Symbol();host._gcBoardToken=token;host.replaceChildren(node('h3','Today’s Leaderboard'),node('p','Loading rankings…'));
+   try{const data=await getBoard(game,day);if(host._gcBoardToken!==token||day!==date())return;paintBoard(host,game,data,mini);}
+   catch(_){if(host._gcBoardToken===token)host.replaceChildren(node('h3','Today’s Leaderboard'),node('p','Leaderboard unavailable.'));}
+ }
+ function statsBoard(game){return loadBoard(game,boardConfig[game].id+'StatsDailyBoard');}
+ function dailyPresentation(game,complete){
+   const cfg=boardConfig[game];if(!cfg)return;const count=el(cfg.id+'DailyCount'),full=el(cfg.id+'DailyFull');
+   if(full)full.hidden=!complete;
+   if(game==='zeroDown'){const button=el('gzdLeaderboard');if(button)button.hidden=!complete;if(complete)void loadBoard(game,'gzDailyInlineBoard');}
+   if(!count)return;count.hidden=complete;if(complete)return;
+   const day=date(),key=game+':'+day;
+   const cached=countRequests.get(key);
+   if(!cached||Date.now()-cached.at>60000){const promise=getBoard(game,day).catch(()=>{if(countRequests.get(key)?.promise===promise)countRequests.delete(key);return null;});countRequests.set(key,{at:Date.now(),promise});}
+   const request=countRequests.get(key).promise;
+   request.then(data=>{if(date()!==day||count.hidden||countRequests.get(key)?.promise!==request)return;count.textContent=data?(data.total===1?'1 ranked player today':data.total+' ranked players today'):'';});
+ }
+ function revealResultBoard(active){
+   const host=el('gcDailyMini');if(!host||result!==active||!active.collected)return;
+   host.hidden=false;if(active.day!==date()){host._gcBoardToken=null;host.replaceChildren(node('p','This challenge has ended. See Your stats for today’s leaderboard.'));return;}
+   void loadBoard(active.game,host,true,active.day);
+ }
  let result=null;
  function cleanStatus(value){return String(value||'').replace(/(Your result is on the leaderboard)\s*✔\uFE0F?/g,'$1').trim();}
  function closeResult(from){
    if(!result||(from&&result.game!==from))return false;
-   const previous=result;result=null;previous.observer?.disconnect();
+   const previous=result;result=null;previous.observer?.disconnect();const mini=el('gcDailyMini');if(mini){mini._gcBoardToken=null;mini.hidden=true;mini.replaceChildren();}
    root.GridClubVault?.show('gcDailyVault',{earned:0});
    const dialog=el('gcDailyResult');if(dialog.open)dialog.close();
    return true;
@@ -68,7 +129,8 @@
    closeResult();
    const dialog=el('gcDailyResult'),primary=el('gcDailyPrimary'),board=el('gcDailyBoard'),menu=el('gcDailyMenu'),done=el('gcDailyDone'),holder=el('gcDailyIcon');
    const next=nextGame(game),amount=Math.max(0,Math.floor(Number(options.earned)||0));
-   const active={game,collected:!amount,observer:null};result=active;
+   const active={game,day:options.day||date(),collected:!amount,observer:null,lastStatus:''};result=active;
+   const mini=el('gcDailyMini');mini.hidden=true;mini._gcBoardToken=null;mini.replaceChildren();
    dialog.dataset.game=game;dialog.dataset.outcome='won';
    holder.replaceChildren();
    const icon=el(icons[game])?.querySelector('.tileIcon')?.cloneNode(true);
@@ -79,6 +141,7 @@
      if(result!==active)return;
      rank.textContent=cleanStatus(options.statusSource?el(options.statusSource)?.textContent:options.status);
      rank.hidden=!rank.textContent;
+     if(active.lastStatus!==rank.textContent){active.lastStatus=rank.textContent;if(active.collected&&!mini.hidden)revealResultBoard(active);}
      const raw=options.detailSource?el(options.detailSource)?.textContent||options.detail||'Daily Challenge complete':options.detail||'Daily Challenge complete';
      const metrics=el('gcDailyMetrics'),parts=String(raw).split(' · ');
      if(game==='dotTrails'&&parts[0]==='Daily Challenge complete'){detail.textContent=parts.shift();metrics.textContent=parts.join(' · ').replace(/ranked time/g,'time').replace(/^(\d+:\d+)(?= ·|$)/,'$1 time');metrics.hidden=!metrics.textContent;}
@@ -103,17 +166,18 @@
    controls();
    dialog.oncancel=event=>{event.preventDefault();leave(()=>home(game));};
    dialog.showModal();
-   root.GridClubVault?.show('gcDailyVault',{earned:amount,balance:options.balance,wallet:options.wallet,getBalance:options.getBalance,primary:'gcDailyPrimary',canCollect:options.canCollect,onCollected:()=>{options.onCollected?.();active.collected=true;if(result===active)controls();}});
+   if(active.collected)revealResultBoard(active);
+   root.GridClubVault?.show('gcDailyVault',{earned:amount,balance:options.balance,wallet:options.wallet,getBalance:options.getBalance,primary:'gcDailyPrimary',canCollect:options.canCollect,onCollected:()=>{options.onCollected?.();active.collected=true;if(result===active){controls();revealResultBoard(active);}}});
    return true;
  }
  function resultOpen(game){return result?.game===game&&!!el('gcDailyResult')?.open;}
  // Rollover is presentation-only: active puzzles retain their original challenge day.
  let displayedDay=date();
  function populateIcons(){for(const holder of document.querySelectorAll('[data-daily-icon]')){if(holder.childElementCount)continue;const icon=el(icons[holder.dataset.dailyIcon])?.querySelector('.tileIcon')?.cloneNode(true);if(icon)holder.append(icon);}}
- function checkRollover(){if(document.hidden)return;const now=date();if(now===displayedDay)return;displayedDay=now;document.dispatchEvent(new Event('griddi-daily-rollover'));}
+ function checkRollover(){if(document.hidden)return;const now=date();if(now===displayedDay)return;displayedDay=now;countRequests.clear();document.dispatchEvent(new Event('griddi-daily-rollover'));for(const [game,id] of Object.entries({dotTrails:'statsScreen',pipeShift:'pipe-stats',wordRescue:'wrStats',zeroDown:'gzStatsPanel'})){const panel=el(id);if(panel&&!panel.hidden&&!panel.closest('[hidden]'))void statsBoard(game);}if(result?.collected)revealResultBoard(result);}
  populateIcons();
  document.addEventListener('visibilitychange',checkRollover);
  root.addEventListener('pageshow',checkRollover);root.addEventListener('focus',checkRollover);
  root.setInterval(checkRollover,1000);
- root.GridClubDailyJourney=Object.freeze({status,nextGame,remaining,remainingLabel,summary,visitNext,label,update,home,showResult,closeResult,resultOpen,cleanStatus});
+ root.GridClubDailyJourney=Object.freeze({status,nextGame,remaining,remainingLabel,summary,visitNext,label,update,home,showResult,closeResult,resultOpen,cleanStatus,statsBoard});
 })(globalThis);

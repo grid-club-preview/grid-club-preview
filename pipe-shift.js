@@ -214,7 +214,7 @@ function menu(){saveCurrent();hub.hidden=true;root.hidden=false;route('menu');
    `Continue Level ${current?.id||1}`:'All levels complete';
 }
 function statsMenu(){
- saveCurrent();hub.hidden=true;root.hidden=false;route('stats');
+ saveCurrent();hub.hidden=true;root.hidden=false;route('stats');void globalThis.GridClubDailyJourney.statsBoard('pipeShift');
  const completed=Object.keys(progress.completed).filter(n=>progress.completed[n]).length;
  const random=Object.values(progress.randomCount||{}).reduce((n,value)=>n+(Number(value)||0),0);
  const s=progress.moveStats||{},records=[s.levels,s.daily,...Object.values(s.random||{})].filter(Boolean);
@@ -951,7 +951,7 @@ function victory(){const phrases=globalThis.GridClubWinMessages?.pipeShift||{};c
  if(mode==='levels'&&justClearedStage&&earned){$('pipeResultNext').hidden=false;$('pipeResultNext').textContent=currentLevel===MAX?'View all levels ›':'Level Up ›';}
  if(sharedDaily){
    result.hidden=true;
-   journey.showResult('pipeShift',{detail:'Daily Challenge complete · '+moves+' moves'+(hintsUsed?' · Assisted':''),statusSource:'pipeDailyRankWin',earned,balance:creditBalance(),wallet:'pipePlayWallet',getBalance:creditBalance,onBoard:()=>{dailyMenu();requestAnimationFrame(()=>$('pipeDailyEntries').scrollIntoView({block:'center'}));}});
+   journey.showResult('pipeShift',{day:dailyDay,detail:'Daily Challenge complete · '+moves+' moves'+(hintsUsed?' · Assisted':''),statusSource:'pipeDailyRankWin',earned,balance:creditBalance(),wallet:'pipePlayWallet',getBalance:creditBalance,onBoard:()=>{dailyMenu();requestAnimationFrame(()=>$('pipeDailyEntries').scrollIntoView({block:'center'}));}});
  }else{
    globalThis.GridClubVault?.show('pipeVaultReward',{earned,balance:creditBalance(),wallet:'pipePlayWallet',getBalance:creditBalance,primary:mode==='levels'&&justClearedStage?'pipeResultNext':null});
    result.hidden=false;
@@ -959,8 +959,8 @@ function victory(){const phrases=globalThis.GridClubWinMessages?.pipeShift||{};c
 }
 function back(){if(section==='game'){if(mode==='daily'||mode==='practice')dailyMenu();else mode==='random'?menu():stageMenu(stage);}
  else if(section==='levels')stages();else if(['random','stages','stats','daily'].includes(section))menu();else home();}
-$('pipeShiftEntry').onclick=menu;$('pipeHomeBack').onclick=home;$('pipeRandomEntry').onclick=randomMenu;$('pipeContinueLast').onclick=()=>{const k=lastRandom();if(!k)return;const [,tier,goal]=k.split(':');progress.randomGoal=goal;save();startRandom(tier);};$('pipeBoardEntry').onclick=()=>{dailyMenu();$('pipeDailyEntries').scrollIntoView?.({block:'center'});};$('pipe-random').addEventListener('cancel',e=>{e.preventDefault();menu();});
-$('pipeLevelsEntry').onclick=stages;$('pipeDailyEntry').onclick=dailyMenu;$('pipeStatsEntry').onclick=statsMenu;$('pipeStatsBack').onclick=menu;$('pipeStatsToday').onclick=()=>{dailyMenu();requestAnimationFrame(()=>$('pipeDailyEntries').scrollIntoView({block:'center'}));};$('pipeRandomBack').onclick=menu;$('pipeStagesBack').onclick=menu;
+$('pipeShiftEntry').onclick=menu;$('pipeHomeBack').onclick=home;$('pipeRandomEntry').onclick=randomMenu;$('pipeContinueLast').onclick=()=>{const k=lastRandom();if(!k)return;const [,tier,goal]=k.split(':');progress.randomGoal=goal;save();startRandom(tier);};$('pipeBoardEntry').onclick=()=>{statsMenu();$('pipeStatsDailyBoard').scrollIntoView?.({block:'center'});};$('pipe-random').addEventListener('cancel',e=>{e.preventDefault();menu();});
+$('pipeLevelsEntry').onclick=stages;$('pipeDailyEntry').onclick=dailyMenu;$('pipeStatsEntry').onclick=statsMenu;$('pipeStatsBack').onclick=menu;$('pipeStatsToday').onclick=()=>globalThis.GridClubDailyJourney.statsBoard('pipeShift');$('pipeRandomBack').onclick=menu;$('pipeStagesBack').onclick=menu;
 $('pipeLevelsBack').onclick=stages;$('pipeGameBack').onclick=back;$('pipeDailyBack').onclick=menu;
 $('pipeDailyPlay').onclick=()=>startDaily();$('pipeDailyRefresh').onclick=()=>void refreshDailyLeaderboard();
 $('pipeDailyNextWin').onclick=$('pipeDailyNext').onclick=()=>globalThis.GridClubDailyJourney?.visitNext('pipeShift');$('pipeDailyHome').onclick=$('pipeDailyHomeWin').onclick=home;

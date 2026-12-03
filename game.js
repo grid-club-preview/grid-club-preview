@@ -392,6 +392,7 @@
     if(!$('gameScreen').hidden && !game?.finishedAt)suspendSilently();
     showPage('stats');
     renderStatsPage();
+    void globalThis.GridClubDailyJourney.statsBoard('dotTrails');
     retryPendingDaily();
   }
   function statBox(label,value){
@@ -1039,7 +1040,7 @@
     journey.update('dotTrails',dailyComplete,'dotDailyNextWin','dotDailyTomorrowWin','returnWinHome');
     if(sharedDaily){
       $('win').classList.remove('show');
-      journey.showResult('dotTrails',{detailSource:'winMessage',statusSource:'resultStatus',earned:vaultError?0:vaultEarned,balance:walletBalance(),wallet:'gameWallet',getBalance:walletBalance,onBoard:()=>{showDailyScreen();requestAnimationFrame(()=>$('dotDailyEntries').scrollIntoView({block:'center'}));}});
+      journey.showResult('dotTrails',{day:result.date,detailSource:'winMessage',statusSource:'resultStatus',earned:vaultError?0:vaultEarned,balance:walletBalance(),wallet:'gameWallet',getBalance:walletBalance,onBoard:()=>{showDailyScreen();requestAnimationFrame(()=>$('dotDailyEntries').scrollIntoView({block:'center'}));}});
     }else $('win').classList.add('show');
     if(mode==='daily')submitRankedResult(result);
   }
@@ -1288,7 +1289,7 @@
   refreshBackendCheck();
   $('dailyStart').onclick=showDailyScreen;
   $('dotDailyBack').onclick=showDifficultyScreen;
-  $('dotStatsToday').onclick=()=>{showDailyScreen();requestAnimationFrame(()=>$('dotDailyEntries').scrollIntoView({block:'center'}));};
+  $('dotStatsToday').onclick=()=>globalThis.GridClubDailyJourney.statsBoard('dotTrails');
   $('dotDailyPlay').onclick=()=>start(dailySolved()?'practice':'daily');
   $('dotDailyRefresh').onclick=()=>{renderDailyPage();void refreshLeaderboard();};
   $('dotDailyCompleteStats').onclick=showStatsScreen;
@@ -1298,7 +1299,7 @@
   $('dotDailyNextWin').onclick=$('dotDailyNext').onclick=()=>globalThis.GridClubDailyJourney?.visitNext('dotTrails');
   $('dotDailyHome').onclick=$('dotDailyCompleteHome').onclick=returnHome;
   $('levelsStart').onclick=()=>showLevelBrowser();
-  $('randomStart').onclick=showRandomScreen;$('dotContinueLast').onclick=()=>{const n=lastFreeSize();if(n)start('free',n);};$('dotBoardEntry').onclick=()=>{showDailyScreen();$('dotDailyEntries').scrollIntoView?.({block:'center'});};$('randomScreen').addEventListener('cancel',e=>{e.preventDefault();showDifficultyScreen();});
+  $('randomStart').onclick=showRandomScreen;$('dotContinueLast').onclick=()=>{const n=lastFreeSize();if(n)start('free',n);};$('dotBoardEntry').onclick=()=>{showStatsScreen();$('dotStatsDailyBoard').scrollIntoView?.({block:'center'});};$('randomScreen').addEventListener('cancel',e=>{e.preventDefault();showDifficultyScreen();});
   $('randomBack').onclick=showDifficultyScreen;
   $('levelsBack').onclick=()=>selectedStage===null?showDifficultyScreen():showLevelBrowser();
   $('stageBack').onclick=()=>showLevelBrowser();

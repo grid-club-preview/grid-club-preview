@@ -92,13 +92,13 @@ async function loadBoard(){
  }catch(_){if(token===boardSerial&&screen==='board')$('gzBoardStatus').textContent='Leaderboard unavailable. Try Refresh.';}
 }
 function showStats(){
- cancelStart();invalidateRank();stop();save();route('stats');const rows=$('gzStatsRows');rows.replaceChildren();
+ cancelStart();invalidateRank();stop();save();route('stats');void globalThis.GridClubDailyJourney.statsBoard('zeroDown');const rows=$('gzStatsRows');rows.replaceChildren();
  for(const d of modes){const a=stats[d]||{},n=a.completed||0,starts=a.started||0,tr=document.createElement('tr');const values=[label(d),n,starts?Math.round((a.clean||0)*100/starts)+'%':'—',n?(a.totalRestarts/n).toFixed(1):'—',n?fmt(a.totalMs/n):'—',n?fmt(a.bestMs):'—'];for(const v of values){const td=document.createElement('td');td.textContent=String(v);tr.append(td);}rows.append(tr);}
  const totals=Object.values(stats).reduce((a,b)=>({started:a.started+(b.started||0),completed:a.completed+(b.completed||0),clean:a.clean+(b.clean||0),totalMs:a.totalMs+(b.totalMs||0),totalRestarts:a.totalRestarts+(b.totalRestarts||0)}),{started:0,completed:0,clean:0,totalMs:0,totalRestarts:0});
  $('gzStatsSummary').textContent=totals.completed+' puzzles completed · '+totals.started+' started';
  const older=Object.entries(best).filter(([k,v])=>k.startsWith('v')&&Number.isFinite(v));$('gzOldBests').textContent=older.length?'Earlier beta bests (different rules): '+modes.map(d=>{const vals=older.filter(([k])=>currentMode(k.split(':').pop())===d).map(([,v])=>v);return vals.length?label(d)+' '+fmt(Math.min(...vals)):null;}).filter(Boolean).join(' · '):'';
 }
-$('gzLevels').onclick=()=>{cancelStart();invalidateRank();stop();save();route('campaign');globalThis.GridZeroCampaign.show();};$('gzLeaderboards').onclick=()=>openBoard();$('gzResultBoard').onclick=()=>openBoard(puzzle.difficulty);$('gzPersonalStats').onclick=showStats;$('gzStatsToday').onclick=()=>{openDaily();globalThis.GridZeroDaily.board();};$('gzBoardMode').onchange=()=>{boardMode=$('gzBoardMode').value;loadBoard();};$('gzBoardPeriod').onchange=()=>{period=$('gzBoardPeriod').value;loadBoard();};$('gzBoardRefresh').onclick=loadBoard;
+$('gzLevels').onclick=()=>{cancelStart();invalidateRank();stop();save();route('campaign');globalThis.GridZeroCampaign.show();};$('gzLeaderboards').onclick=()=>openBoard();$('gzResultBoard').onclick=()=>openBoard(puzzle.difficulty);$('gzPersonalStats').onclick=showStats;$('gzStatsToday').onclick=()=>globalThis.GridClubDailyJourney.statsBoard('zeroDown');$('gzBoardMode').onchange=()=>{boardMode=$('gzBoardMode').value;loadBoard();};$('gzBoardPeriod').onchange=()=>{period=$('gzBoardPeriod').value;loadBoard();};$('gzBoardRefresh').onclick=loadBoard;
 function openDaily(){home.hidden=true;root.hidden=false;cancelStart();invalidateRank();stop();save();route('daily');globalThis.GridZeroDaily.show();}
 function goHome(){if($('gzDifficultyPicker').open)$('gzDifficultyPicker').close();cancelStart();stop();save();route('menu');root.hidden=true;home.hidden=false;}
 $('gzDailyEntry').onclick=openDaily;restore();globalThis.GridZeroApp=Object.freeze({open,back,menu,home:goHome,openDaily});
