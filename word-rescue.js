@@ -155,12 +155,13 @@ function campaignMenu(level=null){globalThis.GridClubDailyJourney?.closeResult('
  if(rankStarting||state?.rankEligible&&!state.won){unrank();save();}
  stop();boardRequest++;screen='campaign';$('wrMenu').hidden=true;$('wrPlay').hidden=true;$('wrLeaderboard').hidden=true;$('wrStats').hidden=true;$('wrCampaign').hidden=false;$('wrInfo').hidden=true;$('wrRules').hidden=true;
  const p=campaignProgress(),list=$('wrCampaignList');list.replaceChildren();
- $('wrCampaignSummary').textContent=Object.keys(p).filter(k=>/^\d+:\d+$/.test(k)).length+' of 45 stages completed';
- $('wrCampaignTitle').textContent=level?'Level '+level+' · '+CAMPAIGN[level-1][0]:'Rescue Challenge';
+ $('wrCampaignSummary').textContent='';
+ $('wrCampaignTitle').textContent=level?'Level '+level:'Levels';
  $('wrCampaignBack').hidden=!level;campaignLevel=level;
  const add=(title,detail,enabled,action)=>{const b=document.createElement('button');b.type='button';b.className='wrMode';b.disabled=!enabled;const copy=document.createElement('span'),a=document.createElement('strong'),d=document.createElement('small'),mark=document.createElement('span');a.textContent=title;d.textContent=detail;copy.append(a,d);mark.textContent=enabled?'›':'🔒';b.append(copy,mark);b.onclick=action;list.append(b);};
- if(!level){$('wrWallet').textContent='◉ '+balance();CAMPAIGN.forEach(([name,mode],i)=>{const l=i+1,s=levelSummary(p,l);add('Level '+l+' · '+name,s.count+'/3 stages · '+(mode==='mixed'?'All rescue modes':modeName(mode)),stageUnlocked(p,l,1),()=>campaignMenu(l));});}
+ if(!level){$('wrWallet').textContent='◉ '+balance();globalThis.GridClubDailyJourney.levelGrid('wrCampaignList','word',CAMPAIGN.map((_,i)=>({done:levelSummary(p,i+1).complete,enabled:stageUnlocked(p,i+1,1),open:()=>campaignMenu(i+1)})));}
  else{
+   globalThis.GridClubDailyJourney.levelGrid('wrCampaignList','word',[],false);
    const s=levelSummary(p,level);$('wrWallet').textContent='◉ '+balance();
    $('wrCampaignSummary').textContent=s.count+'/3 stages · Score '+s.score+'/'+s.target+' · Bonus '+(s.bonus?'✓':'5+ letter word each stage');
    [1,2,3].forEach(t=>{const rec=p[stageKey(level,t)],spec=campaignSpec(level,t);add('Stage '+t,(rec?'Completed · Best '+rec.score+' · ':'')+modeName(spec.mode)+' · '+campaignDescription(spec),stageUnlocked(p,level,t),()=>begin(spec.mode,false,spec));});

@@ -279,16 +279,8 @@ function chooseRandomGoal(goal){
 function stageUnlocked(id){if(id===1)return true;const previous=e.STAGES[id-2];return !!progress.completed[previous.last]||!!progress.legacyUnlockedStages?.[id];}
 function canStartLevel(n){const group=e.stageOf(n);return !!group&&(n===1||!!progress.completed[n-1]||(n===group.first&&stageUnlocked(group.id)));}
 function stages(){saveCurrent();hub.hidden=true;root.hidden=false;route('stages');
- $('pipeCompletedCount').textContent=`${Object.values(progress.completed).filter(Boolean).length} stages complete`;
- const list=$('pipeStageList');list.replaceChildren();
- for(const s of e.STAGES){const count=Array.from({length:e.stageCount(s)},(_,i)=>s.first+i).filter(n=>progress.completed[n]).length;
-   const enabled=stageUnlocked(s.id);const b=document.createElement('button');b.className='pipeStage';b.dataset.stage=s.id;
-   b.disabled=!enabled;const number=document.createElement('span');number.className='pipeStageNum';number.textContent=s.id;
-   const text=document.createElement('span');text.className='pipeStageContent';const strong=document.createElement('strong');strong.textContent=`Level ${s.id}`;
-   const small=document.createElement('small');small.textContent=`${count} stage${count===1?'':'s'} complete`;text.append(strong,small);
-   const arrow=document.createElement('span');arrow.className='pipeChevron';arrow.textContent=!enabled?'🔒':count===e.stageCount(s)?'✓':'›';
-   b.append(number,text,arrow);b.onclick=()=>stageMenu(s.id);list.append(b);
- }
+ $('pipeCompletedCount').hidden=true;
+ globalThis.GridClubDailyJourney.levelGrid('pipeStageList','pipe',e.STAGES.map(s=>({done:Array.from({length:e.stageCount(s)},(_,i)=>s.first+i).every(n=>progress.completed[n]),enabled:stageUnlocked(s.id),open:()=>stageMenu(s.id)})));
 }
 function stageMenu(id){const s=e.STAGES.find(x=>x.id===id);if(!s||!stageUnlocked(id))return;
  saveCurrent();stage=id;hub.hidden=true;root.hidden=false;route('levels');

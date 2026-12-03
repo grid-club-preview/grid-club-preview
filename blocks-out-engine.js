@@ -169,5 +169,5 @@ function dragPlan(p,s,d,x,y,finish=false){
 
 function unlockedAfter(unlocked,mode){const modes=Object.keys(dimensions),i=modes.indexOf(mode);return i===unlocked?Math.min(modes.length-1,i+1):unlocked;}
 function progress(s,history){const mass=v=>v.reduce((n,b)=>n+(b?.target?(b.weight||1):0),0);let out=0;for(let i=0;i<history.length;i++){if(mass(history[i])>mass(history[i+1]||s))out++;}const left=s.filter(b=>b?.target).length;return {out,total:out+left,left};}
-root.BlocksOutEngine=Object.freeze({puzzleId,familyId,choosePuzzle,recordPuzzle,pairNeedsOther,width,height,validStart,unlockedAfter,rotationArea,motorContact,progress,search,dragPlan,dimensions,bank,resolve,generate,copy,actions,rotate,apply,won,valid,solve,cells,key});
+root.BlocksOutEngine=Object.freeze({puzzleId,familyId,choosePuzzle,recordPuzzle,pairNeedsOther,width,height,validStart,unlockedAfter,rotationArea,motorContact,progress,search,dragPlan,dimensions,bank,resolve,generate,transform,copy,actions,rotate,apply,won,valid,solve,cells,key});
 })(globalThis);

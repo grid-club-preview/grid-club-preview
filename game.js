@@ -265,7 +265,7 @@
     $('freeStartText').textContent = 'Dot Trails';
     const progress=loadLevelState();
     const finished=Object.keys(progress.completed).filter(id=>progress.completed[id]).length;
-    if($('levelsSubtitle'))$('levelsSubtitle').textContent=finished?`${finished}/75 complete`:'Complete levels';
+    if($('levelsSubtitle'))$('levelsSubtitle').textContent=finished?`${finished} puzzles complete`:'Play game levels';
   }
   function saveDifficulty() { try { (globalThis.GridPlayerStorage||localStorage).setItem(DIFFICULTY_KEY,String(size)); } catch (_) {} }
   function loadDifficulty() {
@@ -542,28 +542,17 @@
   function renderLevelBrowser(){
     const progress=loadLevelState();
     $('levelsWallet').textContent=`◉ ${progress.credits}`;
-    if(!saveWarningShown)showLevelSaveStatus(Object.keys(progress.completed).length?`Saved on this device · ${Object.keys(progress.completed).length}/75 puzzles complete`:'No completed levels found in this app’s local storage.');
+    if(!saveWarningShown)showLevelSaveStatus('Progress saved on this device.');
     const list=$('stageList'),detail=$('stageDetail');
     const hasStage=!!selectedStage;
     list.hidden=hasStage;detail.hidden=!hasStage;
     if(!hasStage){
-      list.replaceChildren();
-      for(let stage=1;stage<=15;stage++){
-        const items=levelCore.stageItems(stage),first=items[0];
-        const done=items.filter(x=>progress.completed[x.id]).length;
-        const allowed=levelCore.unlocked(progress,first.id);
-        const btn=document.createElement('button');btn.type='button';btn.className='stageCard';btn.disabled=!allowed;btn.dataset.stage=String(stage);
-        const left=document.createElement('span'),title=document.createElement('strong'),desc=document.createElement('small');
-        title.textContent=`Level ${stage} · ${labels[first.size]}`;
-        desc.textContent=`${done}/5 puzzles complete · ${first.size}×${first.size}`;
-        left.append(title,desc);
-        const tag=document.createElement('span');tag.className='tag';tag.textContent=done===5?'✓ Complete':allowed?'Play →':'🔒 Locked';
-        btn.append(left,tag);btn.onclick=()=>showLevelBrowser(stage);list.append(btn);
-      }
+      globalThis.GridClubDailyJourney.levelGrid('stageList','dot',Array.from({length:15},(_,i)=>{const stage=i+1,items=levelCore.stageItems(stage);return {done:items.every(x=>progress.completed[x.id]),enabled:levelCore.unlocked(progress,items[0].id),open:()=>showLevelBrowser(stage)};}));
     }else{
+      globalThis.GridClubDailyJourney.levelGrid('stageList','dot',[],false);
       const items=levelCore.stageItems(selectedStage),first=items[0];
       detail.dataset.stage=String(selectedStage);
-      $('stageHeading').textContent=`Level ${selectedStage} · ${labels[first.size]}`;
+      $('stageHeading').textContent=`Level ${selectedStage}`;
       $('stageSubheading').textContent='All five puzzles timed · Puzzle 1 has a generous countdown'+(items.some(item=>item.blocked?.length)?' · ■ Blocked squares':'');
       const list=$('stagePuzzles');list.replaceChildren();
       for(const item of items){

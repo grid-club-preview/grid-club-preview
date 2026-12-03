@@ -83,5 +83,7 @@
   }
   return Object.freeze({quote,enter,ownsCar,unlockCar});
 })(load,save);
- root.GridClubCredits=Object.freeze({balance,award,awardLevel,spend,prototypeArcade});
+ function levelRewardsEarned(game){const prefixes={dot:'stage:',pipe:'club:pipe:v8:stage:',word:'club:word-campaign-v1:',zero:'club:zero-campaign-v1:',blocks:'club:blocks-level-v1:'};const prefix=prefixes[game];if(!prefix)return 0;return load().ledger.filter(e=>e.id?.startsWith(prefix)&&Number(e.amount)>0).reduce((sum,e)=>sum+Number(e.amount),0);}
+ function rewardReceipt(id){return Math.max(0,Number(load().ledger.find(e=>e.id===id)?.amount)||0);}
+ root.GridClubCredits=Object.freeze({balance,award,awardLevel,spend,prototypeArcade,levelRewardsEarned,rewardReceipt});
 })(globalThis);

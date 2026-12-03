@@ -25,12 +25,8 @@ function make(tag,klass,txt){const e=document.createElement(tag);if(klass)e.clas
 function reconcile(){if(data.pendingReward){wallet();return;}for(let l=1;l<=LEVELS.length;l++){if(STAGES.filter(s=>s.level===l).every(s=>data.done[s.id])){const a=root.GridClubCredits?.awardLevel?.('zero',l);if(a?.awarded&&!data.pendingReward){data.pendingReward={level:l,earned:a.awarded};save();break;}}}wallet();}
 function list(){
  proof=null;stop();active=null;puzzle=null;reconcile();panels('list');const next=available(),host=$('gzcRows');host.replaceChildren();
- $('gzcProgress').textContent=Object.keys(data.done).length+' stages complete';
- LEVELS.forEach(([name,ss],i)=>{const level=i+1,items=STAGES.filter(s=>s.level===level),count=items.filter(s=>data.done[s.id]).length,complete=count===items.length,open=next?.level===level;
- const card=make('button','pipeStage gzcLevelCard');card.type='button';card.dataset.stage=String(i%6+1);card.disabled=!open&&!complete;card.setAttribute('aria-label','Level '+level+' · '+name+' · '+count+' of '+items.length+' stages complete'+(complete?' · Completed':open?'':' · Locked'));
- if(complete)card.setAttribute('aria-disabled','true');
- const number=make('span','pipeStageNum',level),copy=make('span','pipeStageContent'),title=make('strong','','Level '+level+' · '+name),small=make('small','',count+' of '+items.length+' stages complete'),arrow=make('span','pipeChevron',complete?'✓':open?'›':'🔒');copy.append(title,small);card.append(number,copy,arrow);
- if(open)card.onclick=()=>openStage(next.id);host.append(card);});
+ $('gzcProgress').hidden=true;
+ root.GridClubDailyJourney.levelGrid('gzcRows','zero',LEVELS.map((_,i)=>{const level=i+1,items=STAGES.filter(s=>s.level===level),done=items.every(s=>data.done[s.id]),open=next?.level===level;return {done,enabled:open,open:open?()=>openStage(next.id):null};}));
  if(data.pendingReward)showReward();
 }
 function show(){visible=true;wallet();list();}
@@ -75,7 +71,7 @@ function render(){
  $('gzcRestart').hidden=won;$('gzcRestart').textContent=(active.expired?'Try new puzzle':'↻ Restart')+cost;$('gzcRestartLive').textContent='↻ Restart'+cost;$('gzcNext').hidden=!won;$('gzcNext').textContent=available()?'Continue ›':'Finish ✓';if(waiting&&visible&&view==='play'){closeResult();$('gzcTimedLimit').textContent='Zero Down in '+s.seconds+'s or less';const intro=$('gzcTimedIntro');if(!intro.open)intro.showModal();}else{closeTimedIntro();if(finished&&visible&&view==='play'){if(!result.open)result.showModal();}else closeResult();}
 }
 function showReward(){stop();panels('reward');wallet();const p=data.pendingReward;$('gzcFinish').textContent=p.level===LEVELS.length?'View all levels ›':'Level Up ›';$('gzcRewardTitle').textContent='Level '+p.level+' complete!';$('gzcRewardText').textContent=LEVELS[p.level-1][1].length+' stages completed';root.GridClubVault?.show?.('gzcVault',{earned:p.collected?0:p.earned,balance:balance(),wallet:'gzWallet',getBalance:balance,primary:'gzcFinish',onCollected:()=>{p.collected=true;save();}});}
-function finishReward(){if(data.pendingReward&&!data.pendingReward.collected)return;data.pendingReward=null;save();list();}
+function finishReward(){if(data.pendingReward&&!data.pendingReward.collected)return;data.pendingReward=null;save();list();if(!data.pendingReward&&available())void openStage(available().id);}
 $('gzcTimedIntro').addEventListener('cancel',e=>{e.preventDefault();list();});$('gzcTimedStart').onclick=playTimed;$('gzcResult').addEventListener('cancel',e=>{e.preventDefault();list();});$('gzcRestartLive').onclick=()=>retry(false);$('gzcReturnLive').onclick=list;$('gzcRestart').onclick=()=>retry(!!active?.expired);$('gzcNext').onclick=()=>{const n=available();if(n&&n.level===spec()?.level)openStage(n.id);else list();};$('gzcReturn').onclick=list;$('gzcFinish').onclick=finishReward;
 document.addEventListener('visibilitychange',()=>{if(!visible)return;if(document.hidden){save();}else{if(view==='play'&&active)tick();run();}});window.addEventListener('pagehide',()=>{if(visible)stop();});
 root.GridZeroCampaign=Object.freeze({show,hide,back,puzzleFor,STAGES,LEVELS});
