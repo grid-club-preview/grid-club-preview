@@ -20,7 +20,13 @@
       const {user}=unwrap(await client().auth.getUser(s.access_token));
       if(!user||user.id!==s.user.id)throw Error('Session changed');
       const name=user.is_anonymous===false?String(user.user_metadata?.given_name||user.user_metadata?.full_name||user.user_metadata?.name||'').trim().split(/\s+/)[0].slice(0,32):'';
-      return {kind:user.is_anonymous===false?'account':'guest',playerId:user.id,firstName:name};
+      const registered=user.is_anonymous===false;
+      const google=registered&&Array.isArray(user.identities)?user.identities.find(i=>i.provider==='google'):null;
+      const apple=registered&&Array.isArray(user.identities)?user.identities.find(i=>i.provider==='apple'):null;
+      const provider=google?'google':apple?'apple':registered&&['google','apple'].includes(user.app_metadata?.provider)?user.app_metadata.provider:null;
+      const rawEmail=(google||apple)?.identity_data?.email||((provider&&user.email_confirmed_at)?user.email:'');
+      const accountEmail=registered&&typeof rawEmail==='string'?rawEmail.slice(0,254):'';
+      return {kind:registered?'account':'guest',playerId:user.id,firstName:name,provider,accountEmail};
     }
     async function start(provider,mode){
       if(!providers.has(provider)||!['link','sign-in'].includes(mode))throw Error('Invalid sign-in request');

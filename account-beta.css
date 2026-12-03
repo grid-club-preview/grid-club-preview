@@ -22,3 +22,8 @@
 .accountBeta .abUsernameBody{padding:0 18px 18px}
 .accountBeta .abUsernameAlias{font-weight:700;overflow-wrap:anywhere}
 .accountBeta #accountBetaNameStatus{margin:8px 0 0;overflow-wrap:anywhere}
+
+/* Quiet support information: full selectable UUID and actual build channel. */
+.accountBeta .abSupportInfo{margin:24px 0 4px;padding:0 4px;text-align:center;color:#a6c2ca;font-size:12px;line-height:1.5;overflow-wrap:anywhere}.accountBeta .abSupportInfo p{margin:0 0 8px}.accountBeta #accountBetaPlayer{display:block;font-variant-numeric:tabular-nums;user-select:text;-webkit-user-select:text}.accountBeta #accountBetaBuild{color:#a6c2ca}
+
+.accountBeta .abDangerOutline{background:transparent;color:#ffb8b8;border-color:#ac656b}.accountBeta .abDanger{background:#b63640;color:#fff;border-color:#e47b80}.accountBeta .abDeleteWarning{color:#ffcbcb}.accountBeta #accountBetaProviderAccount{overflow-wrap:anywhere}

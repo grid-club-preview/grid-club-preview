@@ -108,9 +108,16 @@ async function account(){
  if(!offline)beta.watch(who.playerId,()=>{if(!busy)lock();});else root.GridAccountBetaClient=null;
  const ready=offline?offlineShield(who):installResumeShield(who);
  $('accountBetaIdentity').textContent=who.kind==='guest'?'Playing as guest':greeting(who);
- $('accountBetaPlayer').textContent=who.playerId?'Player '+who.playerId.slice(0,8).toUpperCase():'Offline guest';
+ $('accountBetaPlayer').textContent=who.playerId||'Unavailable (offline guest)';
+ $('accountBetaBuild').textContent='You are using Griddi.-00 build: v'+config.version+' ('+(config.mode==='staging'?'WebStaging':'WebPreview')+')';
 
  show('accountBetaGuest',who.kind==='guest');show('accountBetaRegister',who.kind==='guest');show('accountBetaRegistered',who.kind==='account');
+ if(who.kind==='account'){
+  const provider=who.provider==='google'?'Google':who.provider==='apple'?'Apple':null;
+  $('accountBetaProvider').textContent=provider?'Signed in with '+provider:'Signed in';
+  $('accountBetaProviderAccount').textContent=who.accountEmail?'Account: '+who.accountEmail:'';
+  show('accountBetaProviderAccount',!!who.accountEmail);
+ }
  try{await loadScript('levels.js?v='+config.version);await loadScript('club-credits.js?v='+config.version);$('accountBetaCredits').textContent='◉ '+root.GridClubCredits.balance();}catch(_){$('accountBetaCredits').textContent='◉ —';}
  show('accountBetaPanel',true);if(!(await root.GridLaunchSplash.complete())||root.GridAccountBetaLocked)return;document.body.classList.remove('beta-gated');ready();
  if(offline){$('accountBetaAlias').textContent='Username unavailable offline.';message('Playing offline. Reconnect and reload to manage your account.');for(const b of document.querySelectorAll('#accountBetaPanel button'))b.disabled=true;return;}
@@ -120,6 +127,8 @@ async function account(){
    await oauthReady();beta.cancel();location.assign(await beta.startGoogle('existing'));
  });
  $('accountBetaSignOut').onclick=run(async()=>{await beta.signOutToGuest();location.replace('my-griddi.html');});
+ $('accountBetaDelete').onclick=()=>{if(!busy&&!root.GridAccountBetaLocked&&who.kind==='account')$('accountBetaDeleteDialog').showModal();};
+ $('accountBetaDeleteBack').onclick=()=>$('accountBetaDeleteDialog').close();
  if(callbackError?.code==='existing_account'&&who.kind==='guest'){
   const d=$('accountBetaDuplicate');
   if(d?.showModal){$('accountBetaDuplicateSignIn').onclick=()=>{d.close();$('accountBetaExisting').click();};$('accountBetaDuplicateCancel').onclick=()=>d.close();d.showModal();}
@@ -170,7 +179,7 @@ function confirmExisting(){
  });
 }
 let busy=false;
-function run(fn){return async()=>{if(busy)return;busy=true;document.querySelectorAll('button').forEach(x=>x.disabled=true);try{await fn();}catch(e){message(e?.message||'Account request failed');show('accountBetaRetry',true);}finally{busy=false;document.querySelectorAll('button').forEach(x=>x.disabled=false);}};}
+function run(fn){return async()=>{if(busy)return;busy=true;document.querySelectorAll('button').forEach(x=>x.disabled=true);try{await fn();}catch(e){message(e?.message||'Account request failed');show('accountBetaRetry',true);}finally{busy=false;document.querySelectorAll('button').forEach(x=>{if(x.id!=='accountBetaDeleteConfirm')x.disabled=false;});}};}
 (async()=>{
  try{
    if(!config)throw Error('Account beta configuration missing');
