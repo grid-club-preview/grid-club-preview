@@ -101,3 +101,10 @@ body.sg-racing{overflow:hidden;overscroll-behavior:none;touch-action:none;-webki
 #friendsScreen{border:1px solid #805163;background:#321d28;border-radius:16px;padding:18px;text-align:center}
 #friendsScreen h2{margin:0 0 8px;font-size:20px}#friendsScreen p{margin:6px 0;color:#e0b9c4}#friendsScreen .friendsNotice{margin-top:18px;color:#f2cd87;font-weight:700}
 .sg-setup .status:empty{display:none}
+
+/* Align qualification and unlock at the foot of the respective catalogue columns. */
+.sg-setup .setup{align-items:stretch}
+.setupChoices{display:flex;flex-direction:column}
+#menu .setupChoices .catalogFooter{margin-top:auto;margin-bottom:0}
+#menu .setupChoices #circuitAvailability{min-height:42px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:4px 3px;line-height:1.25}
+#menu .setupChoices #circuitAvailability[hidden]{display:none}

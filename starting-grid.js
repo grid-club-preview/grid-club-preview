@@ -69,8 +69,9 @@
       for(let j=0;j<items.length;j++){const dot=doc.createElement('span');dot.classList.toggle('selected',i===j);dots.append(dot);}
     }
     const i=Catalog.circuits.findIndex(x=>x.id===trackId),prior=Catalog.circuits[i-1];
-    $('circuitAvailability').textContent=unlocked(trackId)?'Available':'🔒 Qualify on '+prior.name.replace(/ Circuit$/i,'')+' · '+fmt(prior.qualify);
-    $('carAvailability').textContent=C.ownsCar(carId)?'Owned':'🔒 Locked';
+    const qualified=unlocked(trackId);
+    $('circuitAvailability').hidden=qualified;
+    $('circuitAvailability').textContent=qualified?'':'🔒 Qualify on '+prior.name.replace(/ Circuit$/i,'')+' · '+fmt(prior.qualify);
     $('circuitInfo').textContent=E.laps+' lap'+(E.laps===1?'':'s')+' · '+E.circuit.description+(E.circuit.qualify?' · Qualifying lap: '+fmt(E.circuit.qualify)+' or faster':' · Final circuit');
     $('carInfo').textContent=E.vehicle.description;
     $('carSpeed').textContent=E.gears[E.maxGear-1];
