@@ -71,3 +71,33 @@ body.sg-racing{overflow:hidden;overscroll-behavior:none;touch-action:none;-webki
 #creditsDialog h2{margin:0 0 18px;font-size:20px}
 
 .testCreditNote{font-size:11px;color:#e0b9c4;text-align:center;margin-top:-4px}
+
+/* Browse each catalogue independently, retaining vertical page scrolling. */
+.pickerLabel{font-size:12px;color:#e0b9c4;font-weight:750;text-align:center}
+.catalogPicker{min-width:0;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;border-radius:10px}
+.catalogPicker canvas{touch-action:pan-y}
+.catalogPicker:focus-visible{outline:2px solid #f7c5d1;outline-offset:2px}
+.pickerName{display:block;text-align:center;font-size:14px;margin-top:5px;line-height:1.25;overflow-wrap:anywhere}
+.pickerNav{display:grid;grid-template-columns:32px minmax(0,1fr) 32px;align-items:center;gap:2px}
+.pickerNav button{min-height:44px;padding:0;font-size:25px;background:#623447;border-color:transparent;color:#f3e7e9;touch-action:manipulation}
+.pickerNav button:disabled{opacity:.28}
+.pickerDots{display:flex;justify-content:center;gap:3px;align-items:center}
+.pickerDots span{width:5px;height:5px;border-radius:50%;background:#986475;flex:none}
+.pickerDots span.selected{background:#f2c4ce;width:7px;height:7px}
+#menu .pickerAvailability{font-size:11px;color:#f2cd87;text-align:center;margin:0;min-height:28px}
+.startSignal.flag-phase{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;background:transparent}
+.startSignal.finish-phase{background:rgba(36,21,30,.38)}
+#flagText{font-size:clamp(36px,12vw,68px);font-weight:950;line-height:1;letter-spacing:.04em;color:#fff6f7;text-shadow:0 3px 12px #24151e,0 0 16px #24151e}
+.startSignal.go-phase #startFlag{width:min(40%,135px)}
+.startSignal.finish-phase #startFlag{width:min(48%,170px)}
+@media(max-width:350px){.pickerNav{grid-template-columns:24px minmax(0,1fr) 24px}.pickerDots{gap:2px}.pickerDots span{width:4px;height:4px}.pickerName{font-size:12px}}
+
+/* Arcade play-mode navigation, isolated from the race viewport. */
+.playModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.playModes button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;padding:9px 4px;background:#42232f;border-color:#805163;color:#f3e7e9}
+.playModes button strong{font-size:15px}.playModes button small{font-size:11px;font-weight:500;color:#e0b9c4;line-height:1.25}
+.playModes button[aria-pressed="true"]{background:#a84b5c;border-color:#c47787;color:white}
+.playModes button[aria-pressed="true"] small{color:#fff6f7}
+#friendsScreen{border:1px solid #805163;background:#321d28;border-radius:16px;padding:18px;text-align:center}
+#friendsScreen h2{margin:0 0 8px;font-size:20px}#friendsScreen p{margin:6px 0;color:#e0b9c4}#friendsScreen .friendsNotice{margin-top:18px;color:#f2cd87;font-weight:700}
+.sg-setup .status:empty{display:none}
