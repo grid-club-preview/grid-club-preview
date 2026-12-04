@@ -416,10 +416,19 @@
     $('result').append(line,penalty);
     $('splits').replaceChildren();
     const fastestIndex=newBest?race.splits.findIndex(l=>l.score===record.score):-1;
+    const comparison=!learn&&best?best.score:null;
+    $('lapDeltaNote').hidden=comparison===null;
     for(const [i,l] of race.splits.entries()){
       const li=doc.createElement('li'),label=doc.createElement('span'),value=doc.createElement('strong');
       label.textContent='Lap '+(i+1);value.textContent=fmt(l.score);li.append(label,value);
       if(i===fastestIndex){const mark=doc.createElement('strong');mark.className='sgNewLap';mark.textContent='New fastest lap';li.append(mark);}
+      else if(comparison!==null){
+        const delta=l.score-comparison,mark=doc.createElement('span');
+        mark.className='sgLapDelta '+(delta>0?'sgLapSlower':delta===0?'sgLapMatched':'sgLapQuicker');
+        mark.textContent=(delta<0?'−':'+')+fmt(Math.abs(delta));
+        mark.setAttribute('aria-label',delta===0?'Matched personal best':fmt(Math.abs(delta))+(delta>0?' slower than personal best':' faster than saved personal best'));
+        li.append(mark);
+      }
       $('splits').append(li);
     }
     $('lastRaceBox').hidden=false;
@@ -444,7 +453,7 @@
       $('status').textContent='';
       mode='finish';hud();draw();showSignal('finish');flagUntil=previous+750;raf=requestAnimationFrame(tick);
     }else{
-      lastRace={track:trackId,car:carId};$('result').textContent=reason==='timeout'?'Time limit reached. No result recorded.':'Race abandoned. No result recorded.';$('splits').replaceChildren();
+      $('lapDeltaNote').hidden=true;lastRace={track:trackId,car:carId};$('result').textContent=reason==='timeout'?'Time limit reached. No result recorded.':'Race abandoned. No result recorded.';$('splits').replaceChildren();
       $('status').textContent=qualification;setRaceUI(false);hud();draw();quote();
     }
   }
@@ -487,7 +496,7 @@
       const receipt={balance:root.GridClubCredits.balance()};
       saveSelection();closePanel(true);if(!replay)qualification='';if(replay&&$('raceFinishDialog').open)$('raceFinishDialog').close();
       $('recordCircuit').value=trackId;
-      best=readBest();s=E.create();clearInput();lastRace=null;$('homeRaceRecords').hidden=true;$('lastRaceBox').hidden=true;$('result').replaceChildren();$('splits').replaceChildren();
+      best=readBest();s=E.create();clearInput();lastRace=null;$('lapDeltaNote').hidden=true;$('homeRaceRecords').hidden=true;$('lastRaceBox').hidden=true;$('result').replaceChildren();$('splits').replaceChildren();
       $('wallet').textContent='◉ '+receipt.balance;mode='countdown';setRaceUI(true);countdown=3000;previous=0;acc=0;flagUntil=0;leadX=leadY=0;hud();draw();showSignal(3);$('status').textContent='Get ready';
       if(doc.hidden){end('interrupted');return;}
       raf=requestAnimationFrame(tick);

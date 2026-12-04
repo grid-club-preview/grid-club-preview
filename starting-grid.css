@@ -212,3 +212,6 @@ html.sg-learn{background:#202020}body.sg-learn{background:linear-gradient(155deg
 /* Practice results and instructions are independent cards. The paid CTA is
    deliberately red, so do not desaturate the dock as a whole. */
 .sg-learn.sg-setup #menu{background:transparent;border:0;padding:0;filter:none;display:grid;gap:12px}.sg-learn #menu #lastRaceBox{margin:0;background:#2b2b2b;border-color:#5c5c5c;filter:grayscale(1)}.sg-learn #menu #practiceInstructions{background:#2b2b2b;border:1px solid #5c5c5c;border-radius:16px;padding:16px}.sg-learn .sgBottomDock{filter:none}.sg-learn .sgBottomDock #practiceRaceNow{background:#a84b5c;border-color:#c47787;color:#fff;min-height:54px;font-size:21px}.sg-learn.sg-practice-results.sg-setup .sg{padding-bottom:calc(154px + env(safe-area-inset-bottom,0px))}.sg-learn.sg-practice-results .sgBottomDock #raceNow{background:#424242;border-color:#858585;font-size:18px;min-height:48px}
+
+/* Penalty-inclusive lap deltas, measured against the saved best for this car/circuit. */
+#splits .sgLapDelta{text-align:right;white-space:nowrap;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}#splits .sgLapSlower{color:#d9a0a8}#splits .sgLapMatched,#splits .sgLapQuicker{color:#96d2aa}#menu .lapDeltaNote{font-size:11px;color:#bc9da7;text-align:right;margin:5px 0 0}
