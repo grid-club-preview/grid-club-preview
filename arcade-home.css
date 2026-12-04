@@ -1,0 +1,10 @@
+/* Arcade gateway; no game-specific layout or gameplay dependencies. */
+*{box-sizing:border-box}html{color-scheme:dark;background:#24151e}body{margin:0;background:linear-gradient(155deg,#42232f,#24151e 65%);color:#f3e7e9;font:16px/1.4 system-ui,-apple-system,BlinkMacSystemFont,sans-serif;min-height:100dvh}
+[hidden]{display:none!important}
+.arcadeShell{max-width:560px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+.arcadeHeader{display:flex;gap:12px;align-items:center}.arcadeBack{display:grid;place-items:center;min-width:44px;height:48px;border-radius:13px;background:#623447;color:#f3e7e9;font-size:34px;text-decoration:none;line-height:1}
+.arcadeHeading{flex:1;min-width:0}.arcadeHeading span{font-size:11px;letter-spacing:2.5px;color:#d4a3af;font-weight:800}.arcadeHeading h1{margin:0;font-size:34px;line-height:1.1}
+.arcadeWallet{color:#f2cd87;font-weight:750;text-decoration:none;white-space:nowrap}
+.arcadeGames{display:grid;gap:12px;margin-top:26px}.arcadeGame{display:flex;align-items:center;gap:14px;border:1px solid #986475;border-radius:18px;padding:16px;background:linear-gradient(145deg,#623447,#42232f);color:#f3e7e9;min-height:96px;text-decoration:none}.arcadeGame.planned{border-style:dashed;background:#42232f}.arcadeIcon{display:grid;place-items:center;flex:none;width:55px;height:55px;border-radius:14px;background:#321d28;color:#f2cd87;font-size:30px}.arcadeGameCopy{flex:1;display:grid;gap:4px;min-width:0}.arcadeGameCopy strong{font-size:20px}.arcadeGameCopy small{font-size:13px;color:#e0b9c4}.arcadeArrow{font-size:27px;color:#e0b9c4}
+.arcadeShell footer{display:grid;gap:14px;justify-items:center;margin:30px 0 0;color:#e0b9c4}.arcadeShell footer a{color:inherit}.arcadeShell footer small{font-size:11px}
+.arcadeShell a:focus-visible{outline:2px solid #f7c5d1;outline-offset:3px}.arcadeGame:active,.arcadeBack:active{background:#a84b5c}

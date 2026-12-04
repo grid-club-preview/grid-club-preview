@@ -10,7 +10,7 @@ function validate(c,origin,pathname){
  const u=new URL(c.supabaseUrl);
  const local=['localhost','127.0.0.1'].includes(u.hostname)&&u.protocol==='http:'&&u.port==='54321';
  if(c.mode==='preview'){
-   if(c.origin!=='https://grid-club-preview.github.io'||c.supabaseUrl!=='https://'+PROD+'.supabase.co'||!/^\/grid-club-preview\/(?:index\.html|starting-grid\.html|my-griddi\.html)?$/.test(pathname||''))throw Error('Invalid public preview location or project');
+   if(c.origin!=='https://grid-club-preview.github.io'||c.supabaseUrl!=='https://'+PROD+'.supabase.co'||!/^\/grid-club-preview\/(?:index\.html|arcade\.html|starting-grid\.html|my-griddi\.html)?$/.test(pathname||''))throw Error('Invalid public preview location or project');
  }else{
    if(c.mode&&c.mode!=='staging')throw Error('Unknown account environment');
    if(host.hostname==='grid-club-preview.github.io'||(!local&&!(u.protocol==='https:'&&/^[a-z0-9]+\.supabase\.co$/.test(u.hostname)&&u.hostname!==PROD+'.supabase.co')))throw Error('Use an isolated Supabase project, never production');
