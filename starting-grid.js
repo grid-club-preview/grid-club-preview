@@ -237,10 +237,10 @@
   }
   function renderBoard(){
     const table=$('boardRows');table.replaceChildren();
-    const filter=$('carFilter').value;
+    const circuit=Catalog.circuits.find(t=>t.id===$('recordCircuit').value)?.id||trackId;
     const race=$('recordType').value==='race';
-    const rows=Catalog.cars.filter(c=>filter==='all'||filter===c.id).map(c=>({c,b:race?readRace(trackId,c.id):readBest(trackId,c.id)})).filter(x=>x.b).sort((a,b)=>a.b.score-b.b.score||a.b.bumps-b.b.bumps);
-    for(const [i,{c,b}] of rows.entries()){const tr=doc.createElement('tr');for(const v of [i+1,c.name,fmt(b.score),'+'+fmt(b.bumps*E.PENALTY)]){const td=doc.createElement('td');td.textContent=v;tr.append(td);}table.append(tr);}
+    const rows=Catalog.cars.map(c=>({c,b:race?readRace(circuit,c.id):readBest(circuit,c.id)})).filter(x=>x.b).sort((a,b)=>a.b.score-b.b.score||a.b.bumps-b.b.bumps);
+    for(const {c,b} of rows){const tr=doc.createElement('tr');const penalty=Catalog.createRaceFor(circuit,c.id).PENALTY;for(const v of [c.name,fmt(b.score),'+'+fmt(b.bumps*penalty)]){const td=doc.createElement('td');td.textContent=v;tr.append(td);}table.append(tr);}
     $('noRecords').hidden=rows.length>0;
   }
   function selectRace(kind,delta){
@@ -456,8 +456,8 @@
   root.addEventListener('pagehide',interrupt);
   root.addEventListener('pageshow',()=>{best=readBest()||best;quote();});
   root.addEventListener('storage',()=>{if(!active()){best=readBest()||best;quote();}});
-  for(const c of Catalog.cars)option($('carFilter'),c.id,c.name);
-  $('recordType').addEventListener('change',renderBoard);$('carFilter').addEventListener('change',renderBoard);bindPicker('circuit');bindPicker('car');$('buyCar').addEventListener('click',buy);
+  for(const t of Catalog.circuits)option($('recordCircuit'),t.id,t.name);
+  $('recordType').addEventListener('change',renderBoard);$('recordCircuit').addEventListener('change',renderBoard);bindPicker('circuit');bindPicker('car');$('buyCar').addEventListener('click',buy);
   let rewarding=false;
   $('watchAd').addEventListener('click',async()=>{
     if(busy()||panel!=='car'||playMode!=='solo'||$('earn').hidden)return;
@@ -483,6 +483,6 @@
   $('setupBack').addEventListener('click',backPanel);
   $('setupClose').addEventListener('click',()=>{if(!busy()){closePanel();quote();}});
   $('setupDialog').addEventListener('cancel',ev=>{ev.preventDefault();if(!busy()){closePanel();quote();}});
-  loadSelection();setRaceUI(false);best=readBest();quote();hud();draw();
+  loadSelection();$('recordCircuit').value=trackId;setRaceUI(false);best=readBest();quote();hud();draw();
 
 })(globalThis,document);

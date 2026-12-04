@@ -13,11 +13,11 @@
   <link rel="apple-touch-icon" href="./icons/griddi-touch.png">
   <title>Griddi · Puzzle Deck</title>
   <link rel="stylesheet" href="pipe-shift.css?v=0.9.92">
-  <link rel="stylesheet" href="vault-reward.css?v=0.10.24">
+  <link rel="stylesheet" href="vault-reward.css?v=0.10.25">
   <link rel="stylesheet" href="dot-daily.css?v=0.9.25">
-  <link rel="stylesheet" href="home-roadmap.css?v=0.10.24">
-  <link rel="stylesheet" href="word-rescue.css?v=0.10.24">
-  <link rel="stylesheet" href="grid-zero.css?v=0.10.24">
+  <link rel="stylesheet" href="home-roadmap.css?v=0.10.25">
+  <link rel="stylesheet" href="word-rescue.css?v=0.10.25">
+  <link rel="stylesheet" href="grid-zero.css?v=0.10.25">
   <link rel="stylesheet" href="blocks-out.css?v=0.9.109">
   <style>
     :root { color-scheme: dark; --bg:#0e1424; --surface:#1a243a; --tile:#253147; --muted:#9daabe; --mint:#7be3d4; --purple:#a178ff; }
@@ -345,7 +345,7 @@
 
 .gcLevelGrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:420px;margin:16px auto}.gcLevelGrid[hidden]{display:none!important}.gcLevelTile{aspect-ratio:1.15;border-radius:13px;border:1px solid #344654;background:#182637;color:#a1a9b8;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;font:700 22px/1 system-ui;padding:8px}.gcLevelTile[data-state=current]{background:#91dbcf;border-color:#b1eee3;color:#142f32}.gcLevelTile[data-state=done]{background:#28594f;border-color:#438576;color:#a7e6d4}.gcLevelTile[data-state=locked]{background:#374151;color:#b0b7c5}.gcLevelTile[data-state=gold]{background:#d6b562;border-color:#f4d78c;color:#493715}.gcLevelTile:disabled{opacity:1}.gcLevelTile[data-state=empty]{opacity:.6}.gcLevelTick{font-size:12px}.gcLevelRewards{text-align:center;color:#f4d58c;margin:12px 0 18px;font-weight:600}.gcLevelMastered{text-align:center;color:#f4d58c;font-weight:700}.gcLevelRewards[hidden],.gcLevelMastered[hidden]{display:none!important}
 </style>
-<link rel="stylesheet" href="account-beta.css?v=0.10.24"><meta name="referrer" content="no-referrer"><style id="griddiLaunchStyle">
+<link rel="stylesheet" href="account-beta.css?v=0.10.25"><meta name="referrer" content="no-referrer"><style id="griddiLaunchStyle">
 #accountBetaGate{position:fixed;inset:0;z-index:99999;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#0b1428;color:#f7fbff;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));gap:0;text-align:center;font:16px/1.4 system-ui,sans-serif}
 #accountBetaGate[hidden],#accountBetaGate [hidden]{display:none!important}
 body.beta-gated>:not(#accountBetaGate):not(script){visibility:hidden}
@@ -486,7 +486,7 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
         <p id="backendCheckMessage" role="status" aria-live="polite">Checking configuration…</p>
         <button id="testBackend" type="button">Test connection</button>
       </details>
-      <nav class="abFooter"><a href="my-griddi.html">My Griddi</a></nav><footer class="homeVersion" id="homeVersion">Griddi · v0.10.24 beta</footer>
+      <nav class="abFooter"><a href="my-griddi.html">My Griddi</a></nav><footer class="homeVersion" id="homeVersion">Griddi · v0.10.25 beta</footer>
     </section>
     <section id="blocksOutScreen" hidden>
 <div class="wrHeader"><button class="back" id="boBack" type="button" aria-label="Back">‹</button><div class="wrHeading"><div class="eyebrow">GRIDDI · PUZZLE DECK</div><h2>Blocks Out</h2></div><span class="clubWalletBadge" id="boWallet" aria-label="Club Credits balance">◉ 0</span></div>
@@ -1045,7 +1045,7 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
       </div>
       
       <div class="adSlot" id="adSlot" aria-hidden="true" hidden></div>
-      <footer>Griddi · v0.10.24 beta</footer>
+      <footer>Griddi · v0.10.25 beta</footer>
     </section>
   </main>
   <dialog id="gcDailyResult" class="gzcResultDialog" aria-labelledby="gcDailyTitle">
@@ -1110,5 +1110,5 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
   
   
   
-<script>window.GRIDDI_BETA_GAME_SCRIPTS=["ranked.js?v=0.10.24","stats-utils.js?v=0.10.24","puzzle.js?v=0.10.24","levels.js?v=0.10.24","win-messages.js?v=0.10.24","daily-journey.js?v=0.10.24","club-credits.js?v=0.10.24","game-prepare.js?v=0.10.24","game.js?v=0.10.24","pipe-engine.js?v=0.10.24","vault-reward.js?v=0.10.24","pipe-shift.js?v=0.10.24","word-rescue-lexicon.js?v=0.10.24","word-rescue-engine.js?v=0.10.24","word-rescue.js?v=0.10.24","grid-zero-engine.js?v=0.10.24","zero-campaign-rules.js?v=0.10.24","zero-down-levels.js?v=0.10.24","zero-down-daily-rules.js?v=0.10.24","zero-down-daily.js?v=0.10.24","grid-zero.js?v=0.10.24","blocks-out-engine.js?v=0.10.24","blocks-out-daily-rules.js?v=0.10.24","blocks-out-daily-bank.js?v=0.10.24","blocks-out-daily.js?v=0.10.24","blocks-out.js?v=0.10.24","edge-navigation.js?v=0.10.24"]</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script><script src="backend-config.js?v=0.10.24" defer></script><script src="account-beta-config.js?v=0.10.24" defer></script><script src="player-storage.js?v=0.10.24" defer></script><script src="preview-migration.js?v=0.10.24" defer></script><script src="accounts-credits.js?v=0.10.24" defer></script><script src="account-beta-core.js?v=0.10.24" defer></script><script src="account-beta-runtime.js?v=0.10.24" defer></script></body>
+<script>window.GRIDDI_BETA_GAME_SCRIPTS=["ranked.js?v=0.10.25","stats-utils.js?v=0.10.25","puzzle.js?v=0.10.25","levels.js?v=0.10.25","win-messages.js?v=0.10.25","daily-journey.js?v=0.10.25","club-credits.js?v=0.10.25","game-prepare.js?v=0.10.25","game.js?v=0.10.25","pipe-engine.js?v=0.10.25","vault-reward.js?v=0.10.25","pipe-shift.js?v=0.10.25","word-rescue-lexicon.js?v=0.10.25","word-rescue-engine.js?v=0.10.25","word-rescue.js?v=0.10.25","grid-zero-engine.js?v=0.10.25","zero-campaign-rules.js?v=0.10.25","zero-down-levels.js?v=0.10.25","zero-down-daily-rules.js?v=0.10.25","zero-down-daily.js?v=0.10.25","grid-zero.js?v=0.10.25","blocks-out-engine.js?v=0.10.25","blocks-out-daily-rules.js?v=0.10.25","blocks-out-daily-bank.js?v=0.10.25","blocks-out-daily.js?v=0.10.25","blocks-out.js?v=0.10.25","edge-navigation.js?v=0.10.25"]</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script><script src="backend-config.js?v=0.10.25" defer></script><script src="account-beta-config.js?v=0.10.25" defer></script><script src="player-storage.js?v=0.10.25" defer></script><script src="preview-migration.js?v=0.10.25" defer></script><script src="accounts-credits.js?v=0.10.25" defer></script><script src="account-beta-core.js?v=0.10.25" defer></script><script src="account-beta-runtime.js?v=0.10.25" defer></script></body>
 </html>
