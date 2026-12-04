@@ -28,7 +28,12 @@
     doc.body.classList.toggle('sg-learn',learn);
     doc.documentElement?.classList.toggle('sg-learn',learn);
     $('myStats').hidden=learn;$('normalHowToPlay').hidden=learn;$('practiceInstructions').hidden=!learn;
-    $('raceNowLabel').textContent=learn?'Practise Now':'Race Now';
+    const practiceResults=learn&&mode==='result'&&!!lastRace?.completed;
+    doc.body.classList.toggle('sg-practice-results',practiceResults);
+    $('practiceRaceNow').hidden=!practiceResults||racing;
+    $('raceNowLabel').textContent=learn?(practiceResults?'Practise again':'Practise Now'):'Race Now';
+    $('raceNowFlag').hidden=practiceResults;
+    $('raceAgain').textContent=learn?'Practise again':'Play same race again ›';
     $('justPlayMode').setAttribute('aria-pressed',String(solo));$('headToHeadMode').setAttribute('aria-pressed',String(head));$('friendsMode').setAttribute('aria-pressed',String(friends));
     $('menu').hidden=racing||!solo;$('menu').inert=racing||!solo;
     $('friendsScreen').hidden=racing||!friends;$('friendsScreen').inert=racing||!friends;
@@ -530,6 +535,7 @@
   $('myStats').addEventListener('toggle',()=>{if($('myStats').open)renderBoard();});
   $('justPlayMode').addEventListener('click',()=>setPlayMode('solo'));$('headToHeadMode').addEventListener('click',()=>setPlayMode('head'));$('friendsMode').addEventListener('click',()=>setPlayMode('friends'));
   $('raceNow').addEventListener('click',()=>learn?start():openPanel('circuit'));
+  $('practiceRaceNow').addEventListener('click',()=>{if(!learn||mode!=='result'||!lastRace?.completed||busy()||root.GridAccountBetaLocked)return;root.location.assign(T.read()>0?'./starting-grid.html?from=practice':'./arcade.html#time');});
   $('openGarage').addEventListener('click',()=>openPanel('garage'));
   $('chooseCar').addEventListener('click',()=>{if(panel==='circuit'&&unlocked(trackId))openPanel('car');});
   $('visitGarage').addEventListener('click',()=>{if(panel==='car')openPanel('garage');});
@@ -537,6 +543,7 @@
   $('setupClose').addEventListener('click',()=>{if(!busy()){closePanel();quote();}});
   $('setupDialog').addEventListener('cancel',ev=>{ev.preventDefault();if(!busy()){closePanel();quote();}});
   loadSelection();$('recordCircuit').value=trackId;$('myStats').open=!learn;setRaceUI(false);best=readBest();quote();hud();draw();
+  if(!learn&&root.location.search==='?from=practice')openPanel('circuit');
   setInterval(()=>{if(!active()&&!root.GridAccountBetaLocked){const ms=T.read();$('sgArcadeTime').textContent=learn?'Free practice':T.format(ms)+' left';$('setupWallet').textContent='◉ '+root.GridClubCredits.balance()+(learn?' · Free practice':' · '+T.format(ms)+' left');if(mode==='postrace'){$('raceAgain').disabled=starting||root.GridAccountBetaLocked||(!learn&&!T.canPlay(owner));$('finishAddTime').hidden=learn||T.canPlay(owner);$('finishTime').textContent=learn?'Free practice':'Arcade time remaining: '+T.format(ms);}if(panel==='car'&&!learn){$('price').textContent=ms>0?'Arcade time remaining: '+T.format(ms):'Arcade time has expired.';if(!T.canPlay(owner)){$('start').disabled=true;$('earn').hidden=false;}}}},1000);
 
 })(globalThis,document);
