@@ -9,8 +9,8 @@ const preview=config?.mode==='preview';
 const migration=root.GridPreviewMigration;
 let offline=false;
 function homeMessage(hour=new Date().getHours(),random=Math.random){
- const anytime=['Welcome back.','A little time for your brain.','Ready for a new challenge?','One more puzzle?'];
- const timed=hour<5?['A late-night brain stretch.']:hour<12?['Morning brain stretch, nice one.','Good morning, puzzle time.']:hour<18?['Good afternoon to you.','A little afternoon brain break.']:['Get those brain cells working before bed.','Time for an evening puzzle.'];
+ const anytime=['Welcome back.','A little time for your brain.','Ready for a new challenge?','One more puzzle?','Those brain cells need working.'];
+ const timed=hour<5?['A late-night brain stretch.']:hour<12?['Morning brain stretch, nice one.','Good morning, puzzle time.']:hour<18?['Good afternoon to you.','A little afternoon brain break.']:['Evening brain engagement. Nice!','Nice calming puzzle before bed.'];
  const options=anytime.concat(timed,timed);
  return options[Math.min(options.length-1,Math.max(0,Math.floor(random()*options.length)))];
 }
