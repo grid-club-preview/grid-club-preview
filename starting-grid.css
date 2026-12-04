@@ -108,3 +108,38 @@ body.sg-racing{overflow:hidden;overscroll-behavior:none;touch-action:none;-webki
 #menu .setupChoices .catalogFooter{margin-top:auto;margin-bottom:0}
 #menu .setupChoices #circuitAvailability{min-height:42px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:4px 3px;line-height:1.25}
 #menu .setupChoices #circuitAvailability[hidden]{display:none}
+
+/* Solo race preparation and garage, one large selector per modal step. */
+.sgHomeActions{display:grid;gap:10px}
+.sgHomeActions #raceNow{min-height:64px;font-size:22px}
+.sgHomeActions #raceNow span{margin-left:5px}
+.secondaryAction{background:#42232f;color:#f3e7e9;border-color:#805163;padding:10px;min-height:50px}
+#openGarage{display:grid;gap:3px;justify-items:center;font-size:17px}
+#openGarage small{font-size:12px;font-weight:500;color:#e0b9c4}
+#menu .homeSelection{text-align:center;font-size:13px;margin-top:16px}
+#setupDialog{width:min(440px,calc(100% - 24px));max-width:100%;max-height:90vh;max-height:90dvh;padding:0;border:1px solid #986475;border-radius:20px;background:#321d28;color:#f3e7e9;box-shadow:0 14px 60px #160b11a0;overflow:auto;overscroll-behavior:contain;margin:auto}
+#setupDialog::backdrop{background:#190e15c9}
+.setupDialogHead{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:center;gap:8px;position:sticky;top:0;z-index:3;background:#42232f;padding:10px 12px;border-bottom:1px solid #805163}
+.setupDialogHead h2{font-size:21px;text-align:center;margin:0;grid-column:2}
+.setupDialogHead #setupClose{grid-column:3}
+.setupDialogHead button{font-size:26px;background:#623447;border-color:#805163}
+.setupDialogBody{padding:12px 14px 16px}
+.setupWallet{text-align:right;color:#f2cd87;font-size:14px;font-weight:750;margin:0 0 7px}
+#circuitPanel,#carPanel,#raceCarDetails{display:grid;gap:8px}
+#setupDialog .catalogPicker{padding:0 2px}
+#setupDialog .courseThumb,#setupDialog .carThumb{width:min(100%,330px,41dvh);margin:auto}
+#setupDialog .pickerName{font-size:21px;margin:7px 0}
+#setupDialog .pickerNav{grid-template-columns:44px minmax(0,1fr) 44px;gap:10px}
+#setupDialog .pickerDots{gap:6px}
+#setupDialog .pickerDots span{width:7px;height:7px}
+#setupDialog .pickerDots span.selected{width:9px;height:9px;background:#f2cd87}
+#setupDialog p{line-height:1.4}
+#setupDialog #circuitInfo,#setupDialog #carInfo,#setupDialog #circuitAvailability{margin:0;text-align:center}
+#setupDialog #circuitInfo,#setupDialog #carInfo{font-size:14px;color:#e0b9c4}
+#setupDialog #circuitAvailability,#setupDialog .garageOwned{color:#f2cd87;text-align:center;font-size:13px;font-weight:650;margin:0}
+#setupDialog .carSpecs{font-size:14px}
+#setupDialog .carSpecs div{padding:6px 10px}
+#setupDialog .best{font-size:13px}
+#setupDialog #chooseCar,#setupDialog #start,#setupDialog #buyCar{min-height:48px;font-size:16px}
+#setupDialog #price,#setupDialog .raceSelection,#setupStatus{text-align:center;margin:0;color:#e0b9c4;font-size:13px}
+#setupStatus{margin-top:9px;color:#f2cd87;font-weight:700}#setupStatus:empty{display:none}
