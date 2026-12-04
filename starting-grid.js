@@ -18,12 +18,13 @@
   function message(text){if(panel==='home')$('status').textContent=text;else $('setupStatus').textContent=text;}
   const active=()=>mode==='race'||mode==='countdown'||mode==='finish';
   function renderPlayMode(){
-    const racing=active(),friends=playMode==='friends';
+    const racing=active(),solo=playMode==='solo',friends=playMode==='friends',head=playMode==='head';
     $('playModes').hidden=racing;$('playModes').inert=racing;
-    $('justPlayMode').setAttribute('aria-pressed',String(!friends));$('friendsMode').setAttribute('aria-pressed',String(friends));
-    $('menu').hidden=racing||friends;$('menu').inert=racing||friends;
+    $('justPlayMode').setAttribute('aria-pressed',String(solo));$('headToHeadMode').setAttribute('aria-pressed',String(head));$('friendsMode').setAttribute('aria-pressed',String(friends));
+    $('menu').hidden=racing||!solo;$('menu').inert=racing||!solo;
     $('friendsScreen').hidden=racing||!friends;$('friendsScreen').inert=racing||!friends;
-    $('status').hidden=!racing&&friends;
+    $('headToHeadScreen').hidden=racing||!head;$('headToHeadScreen').inert=racing||!head;
+    $('status').hidden=!racing&&!solo;
   }
   function setPlayMode(next){if(panel!=='home'||busy())return;playMode=next;renderPlayMode();quote();}
   function setRaceUI(on){
@@ -32,7 +33,7 @@
     doc.body.classList.toggle('sg-racing',on);
     doc.body.classList.toggle('sg-setup',!on);
     $('raceBests').hidden=!on;
-    if(!on){flagUntil=0;showSignal(null);}
+    if(!on){flagUntil=0;showSignal(null);$('raceMiniMap').hidden=true;}
     $('raceHeader').hidden=on;
     renderPlayMode();
     $('controls').hidden=!on;
@@ -40,7 +41,7 @@
   function showSignal(phase){
     const layer=$('startSignal'),number=$('signalNumber'),flag=$('startFlag');
     layer.hidden=phase===null;
-    layer.classList.toggle('opaque',phase===3||phase===2);
+    layer.classList.toggle('opaque',false);
     const wave=phase==='go'||phase==='finish';
     layer.classList.toggle('flag-phase',wave);
     layer.classList.toggle('go-phase',phase==='go');
@@ -278,7 +279,7 @@
     $('setupWallet').textContent='◉ '+q.balance;
     $('raceNow').disabled=$('openGarage').disabled=busy();
     $('visitGarage').disabled=busy();
-    $('justPlayMode').disabled=$('friendsMode').disabled=starting||buying||active()||rewarding;
+    $('justPlayMode').disabled=$('headToHeadMode').disabled=$('friendsMode').disabled=starting||buying||active()||rewarding;
     $('start').disabled=busy()||panel!=='car'||playMode!=='solo'||!C.ownsCar(carId)||!unlocked(trackId)||(!q.free&&q.balance<q.cost);
     refreshCatalog();
     $('earn').hidden=panel!=='car'||q.free||q.balance>=q.cost;
@@ -313,12 +314,54 @@
     ctx.fillStyle='#24364a';ctx.fillRect(-3,-3,7,6);ctx.fillStyle='#b6c8ce';ctx.fillRect(-1,-2,3,4);
     ctx.fillStyle='#f2f8ff';ctx.fillRect(8,-4,2,2);ctx.fillRect(8,2,2,2);ctx.fillStyle='#e07769';ctx.fillRect(-11,-4,2,2);ctx.fillRect(-11,2,2,2);ctx.restore();
   }
-  function draw(){
-    ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(buildScene(),0,0,canvas.width,canvas.height);
-    ctx.setTransform(canvas.width/E.W,0,0,canvas.height/E.H,0,0);
-    const p=E.track[0],a=E.create().a;
-    if(s&&best&&mode==='race')car(E.ghost(best,s.ticks-s.lapStart),'#b0c4f9',.46);
-    car(s||{x:p.x,y:p.y,a},E.vehicle.color,1);
+  // Camera is display-only: simulation coordinates, steering and timing remain unchanged.
+  const mini=$('raceMiniMap'),miniCtx=mini.getContext('2d');
+  let leadX=0,leadY=0;
+  const reducedMotion=()=>!!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  // Uniform world-to-screen scale, with bounded view and a north-up orientation.
+  function cameraFrame(world,w,h,pose,progress,lx,ly){
+    const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+    const fit=Math.min(w/world.W,h/world.H);
+    const close=Math.max(fit,Math.min(w,h)/(world.HALF*6.5));
+    const t=clamp(progress,0,1),e=t*t*(3-2*t);
+    const scale=fit+(close-fit)*e;
+    const axis=(size,span,target)=>span>=size?size/2:clamp(target,span/2,size-span/2);
+    const cx=axis(world.W,w/scale,world.W/2+(pose.x+lx-world.W/2)*e);
+    const cy=axis(world.H,h/scale,world.H/2+(pose.y+ly-world.H/2)*e);
+    return {scale,x:w/2-cx*scale,y:h/2-cy*scale};
+  }
+  function resizeRaceCanvas(){
+    const rect=surface.getBoundingClientRect(),ratio=Math.max(1,Math.min(2,root.devicePixelRatio||1));
+    if(rect.width>0&&rect.height>0){
+      const w=Math.max(1,Math.round(rect.width*ratio)),h=Math.max(1,Math.round(rect.height*ratio));
+      if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
+    }
+  }
+  function drawMiniMap(scene,pose){
+    mini.hidden=!miniCtx||(mode==='countdown'&&countdown>1800);
+    if(mini.hidden)return;
+    const w=mini.width,h=mini.height,k=Math.min((w-12)/E.W,(h-12)/E.H),x=(w-E.W*k)/2,y=(h-E.H*k)/2;
+    miniCtx.setTransform(1,0,0,1,0,0);miniCtx.clearRect(0,0,w,h);
+    miniCtx.drawImage(scene,x,y,E.W*k,E.H*k);
+    miniCtx.beginPath();miniCtx.arc(x+pose.x*k,y+pose.y*k,5.5,0,Math.PI*2);
+    miniCtx.fillStyle=E.vehicle.color;miniCtx.fill();miniCtx.strokeStyle='#fff6f7';miniCtx.lineWidth=2;miniCtx.stroke();
+  }
+  function draw(dt=0){
+    if(!active()||!s){mini.hidden=true;return;}
+    resizeRaceCanvas();
+    const w=canvas.width,h=canvas.height,scene=buildScene(),pose=s;
+    const reduced=reducedMotion(),progress=mode==='countdown'?(reduced?(countdown<=1000?1:0):Math.max(0,Math.min(1,(2350-countdown)/2350))):1;
+    // Smooth only the look-ahead vector: the camera never lags behind the actual car position.
+    const distance=Math.min(E.HALF*1.18,pose.speed*.32);
+    const tx=Math.cos(pose.a)*distance,ty=Math.sin(pose.a)*distance;
+    const blend=reduced||dt<=0?1:1-Math.exp(-Math.min(dt,100)/120);
+    leadX+=(tx-leadX)*blend;leadY+=(ty-leadY)*blend;
+    const frame=cameraFrame(E,w,h,pose,progress,leadX,leadY);
+    ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#24151e';ctx.fillRect(0,0,w,h);
+    ctx.setTransform(frame.scale,0,0,frame.scale,frame.x,frame.y);
+    ctx.drawImage(scene,0,0,E.W,E.H);
+    if(best&&mode==='race')car(E.ghost(best,s.ticks-s.lapStart),'#b0c4f9',.46);
+    car(pose,E.vehicle.color,1);drawMiniMap(scene,pose);
   }
   function end(reason){
     cancelAnimationFrame(raf);raf=0;clearInput();mode='result';
@@ -353,12 +396,13 @@
       countdown-=dt;
       if(countdown>0){const phase=Math.ceil(countdown/1000);showSignal(phase);$('status').textContent='Get ready';}
       else{mode='race';gearHUD();showSignal('go');flagUntil=now+350;$('status').textContent='Race in progress';acc=0;}
+      draw(dt);
     }else{
       if(flagUntil&&now>=flagUntil){flagUntil=0;showSignal(null);}
       acc+=dt;const step=1000/E.HZ;
       while(acc>=step&&s.status==='racing'){E.step(s,steer());acc-=step;}
       if(s.status!=='racing'){end(s.status);return;}
-      hud();draw();
+      hud();draw(dt);
     }
     raf=requestAnimationFrame(tick);
   }
@@ -374,7 +418,7 @@
       if(!receipt.ok){message(receipt.reason==='insufficient'?'Not enough Club Credits.':'Could not start race. No entry confirmed.');return;}
       saveSelection();closePanel(true);
       best=readBest();s=E.create();clearInput();$('result').textContent='';$('splits').replaceChildren();
-      $('wallet').textContent='◉ '+receipt.balance;mode='countdown';setRaceUI(true);countdown=3000;previous=0;acc=0;flagUntil=0;hud();draw();showSignal(3);$('status').textContent='Get ready';
+      $('wallet').textContent='◉ '+receipt.balance;mode='countdown';setRaceUI(true);countdown=3000;previous=0;acc=0;flagUntil=0;leadX=leadY=0;hud();draw();showSignal(3);$('status').textContent='Get ready';
       if(doc.hidden){end('interrupted');return;}
       raf=requestAnimationFrame(tick);
     }catch(_){if(active())end('interrupted');message('Unable to start race. Check your balance before retrying.');}
@@ -431,7 +475,7 @@
     const dialog=$('creditsDialog');if(!dialog.open)dialog.showModal();
   });
   $('start').addEventListener('click',start);
-  $('justPlayMode').addEventListener('click',()=>setPlayMode('solo'));$('friendsMode').addEventListener('click',()=>setPlayMode('friends'));
+  $('justPlayMode').addEventListener('click',()=>setPlayMode('solo'));$('headToHeadMode').addEventListener('click',()=>setPlayMode('head'));$('friendsMode').addEventListener('click',()=>setPlayMode('friends'));
   $('raceNow').addEventListener('click',()=>openPanel('circuit'));
   $('openGarage').addEventListener('click',()=>openPanel('garage'));
   $('chooseCar').addEventListener('click',()=>{if(panel==='circuit'&&unlocked(trackId))openPanel('car');});

@@ -151,3 +151,17 @@ body.sg-racing{overflow:hidden;overscroll-behavior:none;touch-action:none;-webki
 #setupDialog .best{min-height:36px;gap:8px}
 #setupDialog .best strong{white-space:nowrap}
 @media(orientation:landscape) and (max-height:500px){#setupDialog{--sg-safe-top:max(12px,calc(env(safe-area-inset-top,0px) + 8px));--sg-safe-bottom:max(12px,calc(env(safe-area-inset-bottom,0px) + 8px))}}
+
+/* The camera viewport fills available race space; the preview canvases are unaffected. */
+.sg-racing #trackSurface{display:block;border-radius:13px;background:#24151e}
+.sg-racing #track{display:block;width:100%;height:100%;max-width:none;max-height:none;aspect-ratio:auto;object-fit:fill;border-radius:13px}
+.sg-racing #raceMiniMap{position:absolute;top:8px;right:8px;width:clamp(58px,19%,82px);height:auto;max-width:none;max-height:none;aspect-ratio:3/4;object-fit:contain;z-index:1;pointer-events:none;background:#24151ed9;border:1px solid #e0b9c488;border-radius:8px;opacity:.85}
+.sg-racing .startSignal:not(.flag-phase){background:rgba(36,21,30,.12)}
+.sg-racing #signalNumber{font-size:clamp(64px,24vw,128px);text-shadow:0 3px 12px #24151e,0 0 24px #24151e}
+@media(max-height:450px){.sg-racing #raceMiniMap{width:48px;top:4px;right:4px}}
+.playModes{grid-template-columns:1fr;gap:7px}
+.playModes button{min-height:58px;align-items:flex-start;text-align:left;padding:10px 15px;position:relative}
+.playModes button::after{content:'›';position:absolute;right:15px;top:50%;transform:translateY(-50%);font-size:23px;color:#e0b9c4}
+.playModes button strong{font-size:16px}.playModes button small{font-size:12px}
+.raceHolding{border:1px solid #805163;background:#321d28;border-radius:16px;padding:18px;text-align:center}
+.raceHolding h2{margin:0 0 8px;font-size:20px}.raceHolding p{margin:6px 0;color:#e0b9c4}.raceHolding .friendsNotice{margin-top:18px;color:#f2cd87;font-weight:700}
