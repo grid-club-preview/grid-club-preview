@@ -1,15 +1,18 @@
 /* Starting Grid: deterministic, DOM-independent rules. */
-(function(root){const cars=Object.freeze([{"id":"club","name":"Go Kart","speed":65,"turn":1.65,"color":"#75e6c4","price":0,"description":"Forgiving starter car"},{"id":"sport","name":"Sport","speed":78,"turn":1.85,"color":"#7ba9e9","price":40,"description":"Balanced speed and agility"},{"id":"gt","name":"GT","speed":92,"turn":2.05,"color":"#edaa66","price":70,"description":"Fast, more demanding"},{"id":"formula","name":"Formula","speed":110,"turn":2.4,"color":"#c1a0e9","price":100,"description":"Fastest, precise steering"}].map(Object.freeze)),circuits=Object.freeze([{"id":"beginner","name":"Beginner Circuit","half":32,"description":"Gentle corners","qualify":20000},{"id":"coastal","name":"Coastal Circuit","half":31,"description":"Beachside straights and sweeping bends","qualify":26000},{"id":"river-run","name":"River Run","half":31,"description":"Two hump bridges over a winding river","qualify":29000},{"id":"desert-ride","name":"Desert Ride","half":30,"description":"Fast desert straights and a narrowing bend","qualify":30000},{"id":"alpine","name":"Alpine Circuit","half":29,"description":"Mountain chicane and narrow passes","qualify":34000},{"id":"city-streets","name":"City Streets","half":30,"description":"Urban blocks, narrow roads and tight turns","qualify":36000},{"id":"grand-prix","name":"Grand Prix Circuit","half":32,"description":"Long main straight and technical infield","qualify":null}].map(Object.freeze));
+(function(root){const cars=Object.freeze([{"id":"club","name":"Go Kart","speed":65,"turn":1.65,"color":"#75e6c4","price":0,"description":"Forgiving starter car"},{"id":"sport","name":"Sport","speed":78,"turn":1.85,"color":"#7ba9e9","price":40,"description":"Balanced speed and agility"},{"id":"gt","name":"GT","speed":92,"turn":2.05,"color":"#edaa66","price":70,"description":"Fast, more demanding"},{"id":"formula","name":"Formula","speed":110,"turn":2.4,"color":"#c1a0e9","price":100,"description":"Fastest, precise steering"}].map(Object.freeze)),circuits=Object.freeze([{"id":"beginner","name":"Beginner Circuit","half":32,"description":"Gentle corners","qualify":20000},{"id":"coastal","name":"Coastal Circuit","half":31,"description":"Beachside straights and sweeping bends","qualify":26000},{"id":"river-run","name":"River Run","half":31,"description":"Two hump bridges over a winding river","qualify":29000},{"id":"desert-ride","name":"Dune Buggy","half":30,"description":"Desert hairpin and sweeping sand dunes","qualify":46000},{"id":"alpine","name":"Peak-a-Boo","half":29,"description":"Alpine switchbacks","qualify":55000},{"id":"city-streets","name":"Block Party","half":30,"description":"City blocks and right-angle turns","qualify":49000},{"id":"harbour","name":"Dock & Roll","half":31,"description":"Harbour quays and dockside dogleg","qualify":47000},{"id":"loop-under","name":"Double Take","half":30,"description":"Figure-eight flyover","qualify":53000},{"id":"volcano","name":"Lava Later","half":30,"description":"Volcanic crater and sweeping bends","qualify":48000},{"id":"grand-prix","name":"Grand Finale","half":32,"description":"Long straights and technical infield","qualify":null}].map(Object.freeze));
 const gearing=Object.freeze({club:Object.freeze([65]),sport:Object.freeze([70,95]),gt:Object.freeze([50,92,120]),formula:Object.freeze([55,110,150])});
 const startGears=Object.freeze({club:1,sport:1,gt:2,formula:2});
-const rulesFor=(id,circuit='beginner')=>circuit==='beginner'?(id==='club'?'starting-grid-1':'starting-grid-gears-1'):'starting-grid-scenic-1';
+const rulesFor=(id,circuit='beginner')=>circuit==='beginner'?(id==='club'?'starting-grid-1':'starting-grid-gears-1'):['coastal','river-run'].includes(circuit)?'starting-grid-scenic-1':'starting-grid-scenic-2';
 const layouts={
  coastal:{w:432,h:600,points:[[90,85],[340,85],[340,460],[265,515],[90,515]],cut:76,narrow:[]},
  'river-run':{w:468,h:650,points:[[95,95],[365,95],[375,310],[310,420],[375,550],[95,550],[85,300]],cut:75,narrow:[[.35,.48,3]],bridges:true},
- 'desert-ride':{w:468,h:650,points:[[100,90],[365,90],[375,365],[290,440],[330,550],[95,550],[85,280]],cut:77,narrow:[[.38,.57,4]]},
- alpine:{w:504,h:700,points:[[105,95],[395,95],[395,240],[315,335],[395,430],[390,600],[105,600],[95,340]],cut:82,narrow:[[.30,.54,4],[.77,.88,3]]},
- 'city-streets':{w:504,h:700,points:[[105,95],[400,95],[400,260],[320,345],[400,430],[400,600],[100,600],[100,340]],cut:80,narrow:[[.28,.54,4],[.70,.86,3]]},
- 'grand-prix':{w:576,h:800,points:[[105,95],[470,95],[470,285],[365,380],[470,475],[470,690],[100,690],[100,480],[190,385],[100,285]],cut:94,narrow:[[.25,.42,4],[.69,.86,3]]}
+"desert-ride":{"w":760,"h":820,"points":[[120,110],[615,110],[645,280],[390,280],[390,480],[640,480],[640,680],[115,680],[115,415],[230,315],[115,230]],"cut":82,"narrow":[[0.4,0.58,3]]},
+"alpine":{"w":820,"h":900,"points":[[120,115],[700,115],[700,300],[265,300],[265,495],[700,495],[700,755],[120,755]],"cut":100,"narrow":[[0.28,0.42,3],[0.55,0.65,3]]},
+"city-streets":{"w":880,"h":860,"points":[[110,110],[550,110],[550,275],[765,275],[765,690],[510,690],[510,525],[300,525],[300,750],[110,750]],"cut":75,"narrow":[[0.36,0.48,3]]},
+"harbour":{"w":920,"h":760,"points":[[110,110],[770,110],[790,315],[600,440],[780,610],[350,640],[110,510],[240,330],[110,220]],"cut":115,"narrow":[]},
+"loop-under":{"w":850,"h":950,"points":[[150,150],[700,150],[700,310],[150,710],[150,820],[700,820],[700,710],[150,310]],"cut":95,"narrow":[],"crossing":true},
+"volcano":{"w":1000,"h":900,"points":[[160,120],[570,100],[835,235],[780,425],[900,660],[665,785],[440,650],[230,785],[100,570],[285,415],[110,295]],"cut":95,"narrow":[[0.52,0.64,3]]},
+"grand-prix":{"w":1100,"h":980,"points":[[120,120],[940,120],[940,365],[700,365],[700,590],[920,590],[920,830],[535,830],[535,585],[350,585],[350,830],[120,830],[120,435],[300,435],[300,275],[120,275]],"cut":88,"narrow":[[0.45,0.6,3]]}
 };
 // Straight segments joined by quadratic, tangent-continuous corners; uniform arc-length samples.
 function roundedTrack(layout){
@@ -31,12 +34,15 @@ function makeEngine(circuit,vehicle,laps){
   const TAU=2*Math.PI, clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const track=Object.freeze((layout?roundedTrack(layout):Array.from({length:240},(_,i)=>{const t=TAU*i/240;return {x:180+112*Math.sin(t),y:250-168*Math.cos(t)};})).map(Object.freeze));
   const N=track.length;
+  // Independent route positions at the same physical crossing.
+  const overpass=layout?.crossing?Object.freeze({upper:track.reduce((b,v,i)=>i<N/2&&Math.hypot(v.x-W/2,v.y-510)<Math.hypot(track[b].x-W/2,track[b].y-510)?i:b,0),lower:track.reduce((b,v,i)=>i>=N/2&&Math.hypot(v.x-W/2,v.y-510)<Math.hypot(track[b].x-W/2,track[b].y-510)?i:b,Math.floor(N/2)),span:18}):null;
   const widthAt=p=>{let width=HALF;const f=((p%N+N)%N)/N;for(const [a,b,d] of layout?.narrow||[]){if(f>a&&f<b)width-=d*Math.sin(Math.PI*(f-a)/(b-a))**2;}return width;};
   const bridges=Object.freeze(layout?.bridges?track.map((p,i)=>({p,i})).filter(({p,i})=>{const q=track[(i+1)%N];return p.y<325&&q.y>=325||p.y>325&&q.y<=325;}).map(({i})=>i):[]);
   const terrainAt=(p,forward=true)=>{for(const i of bridges){let d=((p-i+N/2)%N+N)%N-N/2;if(!forward)d=-d;if(Math.abs(d)<12)return 1+(d<0?-.09:.06)*Math.sin(Math.PI*Math.abs(d)/12);}return 1;};
-  function nearest(x,y){
+  function nearest(x,y,hint){
     let best={d:Infinity};
-    for(let i=0;i<N;i++){
+    const local=layout?.crossing&&Number.isFinite(hint),offset=local?Math.floor(hint)-18:0,count=local?37:N;
+    for(let j=0;j<count;j++){const i=(offset+j+N)%N;
       const a=track[i],b=track[(i+1)%N],dx=b.x-a.x,dy=b.y-a.y;
       const t=clamp(((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy),0,1);
       const px=a.x+t*dx,py=a.y+t*dy,d=(x-px)**2+(y-py)**2;
@@ -60,9 +66,9 @@ function makeEngine(circuit,vehicle,laps){
     s.a=wrap(s.a+clamp(Number.isFinite(steer)?steer:0,-1,1)*TURN/HZ);
     const target=gears[s.gear-1],rate=target>s.speed?90:150;
     s.speed+=clamp(target-s.speed,-rate/HZ,rate/HZ);
-    const at=nearest(s.x,s.y),mult=terrainAt(at.p,Math.cos(s.a-at.heading)>=0);
+    const at=nearest(s.x,s.y,s.last),mult=terrainAt(at.p,Math.cos(s.a-at.heading)>=0);
     s.x+=Math.cos(s.a)*s.speed*mult/HZ;s.y+=Math.sin(s.a)*s.speed*mult/HZ;
-    let p=nearest(s.x,s.y);
+    let p=nearest(s.x,s.y,s.last);
     const half=widthAt(p.p);
     if(p.d>half-RADIUS){
       // Recover to a point just inside the road, tangent pointing in travel direction.
@@ -71,11 +77,11 @@ function makeEngine(circuit,vehicle,laps){
       s.a=Math.cos(s.a-p.heading)>=0?p.heading:wrap(p.heading+Math.PI);
       if(maxGear>1){s.gear=1;s.speed=gears[0];}
       if(!s.cooldown){s.bumps++;s.cooldown=18;}
-      p=nearest(s.x,s.y);
+      p=nearest(s.x,s.y,s.last);
     }
     let delta=p.p-s.last;
     if(delta>N/2)delta-=N;if(delta< -N/2)delta+=N;
-    // Continuous signed distance around a non-self-intersecting track: reversing
+    // Continuous signed distance along the ordered centreline (crossings use a local progress window): reversing
     // subtracts progress and crossing the start line early cannot finish a lap.
     if(Math.abs(delta)<=4)s.progress+=delta;
     s.last=p.p;
@@ -118,8 +124,8 @@ function makeEngine(circuit,vehicle,laps){
     if(!b.splits.every(l=>l&&Number.isInteger(l.raw)&&l.raw>=1000&&l.raw<=90000&&Number.isInteger(l.bumps)&&l.bumps>=0&&l.bumps<=LIMIT&&l.score===l.raw+l.bumps*PENALTY))return false;
     return b.splits.reduce((a,l)=>a+l.bumps,0)===b.bumps&&Math.abs(b.splits.reduce((a,l)=>a+l.raw,0)-b.raw)<=laps;
   }
-  return Object.freeze({RULES,W,H,N,HALF,HZ,PENALTY,LIMIT,RACE_LIMIT,laps,circuit,vehicle,gears,startGear,maxGear,track,widthAt,terrainAt,bridges,nearest,create,shift,step,elapsedMs,scoreMs,validBest,ghost,record,raceRecord,validRace});
+  return Object.freeze({RULES,W,H,N,HALF,HZ,PENALTY,LIMIT,RACE_LIMIT,laps,circuit,vehicle,gears,startGear,maxGear,track,widthAt,terrainAt,bridges,overpass,nearest,create,shift,step,elapsedMs,scoreMs,validBest,ghost,record,raceRecord,validRace});
 }
-const raceLaps=Object.freeze({beginner:1,coastal:2,'river-run':2,'desert-ride':3,alpine:3,'city-streets':3,'grand-prix':4});
+const raceLaps=Object.freeze({"beginner":1,"coastal":2,"river-run":2,"desert-ride":3,"alpine":3,"city-streets":3,"harbour":3,"loop-under":3,"volcano":3,"grand-prix":4});
 const createFor=(c,v,lapCount=1)=>{const circuit=circuits.find(x=>x.id===c),vehicle=cars.find(x=>x.id===v);if(!circuit||!vehicle)throw Error('Unknown race configuration');if(!Number.isInteger(lapCount)||lapCount<1||lapCount>4)throw Error('Invalid lap count');return makeEngine(circuit,vehicle,lapCount);};
 const api=Object.freeze({...createFor('beginner','club'),cars,circuits,createFor,raceLaps,gearing,rulesFor,createRaceFor:(c,v)=>createFor(c,v,raceLaps[c])});if(typeof module==='object'&&module.exports)module.exports=api;else root.StartingGridEngine=api;})(globalThis);

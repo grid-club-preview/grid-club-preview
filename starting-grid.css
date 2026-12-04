@@ -165,3 +165,18 @@ body.sg-racing{overflow:hidden;overscroll-behavior:none;touch-action:none;-webki
 .playModes button strong{font-size:16px}.playModes button small{font-size:12px}
 .raceHolding{border:1px solid #805163;background:#321d28;border-radius:16px;padding:18px;text-align:center}
 .raceHolding h2{margin:0 0 8px;font-size:20px}.raceHolding p{margin:6px 0;color:#e0b9c4}.raceHolding .friendsNotice{margin-top:18px;color:#f2cd87;font-weight:700}
+
+/* Edge-to-edge playable surface from countdown, overlay HUD, separate gear controls. */
+.sg-racing .sg{max-width:none;display:block;padding:0;isolation:isolate}
+.sg-racing #trackSurface{position:absolute;inset:0;width:100%;height:100%;border-radius:0;z-index:0}
+.sg-racing #track{border-radius:0}
+.sg-racing .selection,.sg-racing .stats,.sg-racing #raceBests,.sg-racing #status{position:absolute;z-index:3;pointer-events:none;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
+.sg-racing .selection{top:max(8px,env(safe-area-inset-top));text-shadow:0 2px 5px #17121a}
+.sg-racing .stats{top:calc(max(8px,env(safe-area-inset-top)) + 22px)}
+.sg-racing .stats div,.sg-racing .raceBests div{background:#24151edb;border-color:#805163aa}
+.sg-racing #raceBests{top:calc(max(8px,env(safe-area-inset-top)) + 72px)}
+.sg-racing #controls{position:absolute;z-index:4;bottom:max(10px,env(safe-area-inset-bottom));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));margin:0}
+.sg-racing .gearDisplay{background:#24151edb;border-radius:10px;padding:4px}
+.sg-racing #status{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 68px);text-shadow:0 2px 5px #24151e}
+.sg-racing #raceMiniMap{top:calc(max(8px,env(safe-area-inset-top)) + 110px);right:max(8px,env(safe-area-inset-right));width:clamp(62px,20%,90px);height:auto;opacity:.92;pointer-events:none}
+@media(max-height:450px){.sg-racing #raceMiniMap{top:calc(max(8px,env(safe-area-inset-top)) + 88px);width:50px}.sg-racing #status{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 48px)}.sg-racing #raceBests{top:calc(max(8px,env(safe-area-inset-top)) + 60px)}}
