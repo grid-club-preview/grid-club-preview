@@ -1,51 +1,85 @@
-/* Griddi v0.10.26 · Puzzle Deck and Arcade gateway */
-const CACHE='gridclub-pwa-v0.10.26';
+/* Griddi v0.10.27 · Canonical Puzzle Deck navigation */
+const CACHE='gridclub-pwa-v0.10.27';
 const APP_FILES=[
-  './','./index.html','./my-griddi.html','./account-beta.css?v=0.10.26',
-  './backend-config.js?v=0.10.26','./account-beta-config.js?v=0.10.26','./player-storage.js?v=0.10.26','./preview-migration.js?v=0.10.26','./accounts-credits.js?v=0.10.26','./account-beta-core.js?v=0.10.26','./account-beta-runtime.js?v=0.10.26',
-  './arcade.html','./arcade-home.css?v=0.10.26','./arcade-home.js?v=0.10.26',
-  './starting-grid.html','./starting-grid.css?v=0.10.26','./starting-grid-engine.js?v=0.10.26','./starting-grid.js?v=0.10.26',
-  './puzzle.js?v=0.10.26',
-  './levels.js?v=0.10.26',
-  './win-messages.js?v=0.10.26',
-  './daily-journey.js?v=0.10.26',
-  './club-credits.js?v=0.10.26',
-  './game-prepare.js?v=0.10.26',
-  './game.js?v=0.10.26',
+  './account-beta.css?v=0.10.27',
+  './backend-config.js?v=0.10.27','./account-beta-config.js?v=0.10.27','./player-storage.js?v=0.10.27','./preview-migration.js?v=0.10.27','./accounts-credits.js?v=0.10.27','./account-beta-core.js?v=0.10.27','./account-beta-runtime.js?v=0.10.27',
+  './arcade-home.css?v=0.10.27','./arcade-home.js?v=0.10.27',
+  './starting-grid.css?v=0.10.27','./starting-grid-engine.js?v=0.10.27','./starting-grid.js?v=0.10.27',
+  './puzzle.js?v=0.10.27',
+  './levels.js?v=0.10.27',
+  './win-messages.js?v=0.10.27',
+  './daily-journey.js?v=0.10.27',
+  './club-credits.js?v=0.10.27',
+  './game-prepare.js?v=0.10.27',
+  './game.js?v=0.10.27',
   './pipe-shift.css?v=0.9.92',
-  './vault-reward.css?v=0.10.26',
+  './vault-reward.css?v=0.10.27',
   './dot-daily.css?v=0.9.25',
-  './home-roadmap.css?v=0.10.26',
-  './word-rescue.css?v=0.10.26',
-  './word-rescue-lexicon.js?v=0.10.26',
-  './word-rescue-engine.js?v=0.10.26',
-  './word-rescue.js?v=0.10.26',
-  './grid-zero.css?v=0.10.26',
-  './grid-zero-engine.js?v=0.10.26',
-  './zero-campaign-rules.js?v=0.10.26',
-  './zero-down-levels.js?v=0.10.26',
-  './zero-down-daily-rules.js?v=0.10.26',
-  './zero-down-daily.js?v=0.10.26',
-  './grid-zero.js?v=0.10.26',
-  './edge-navigation.js?v=0.10.26',
-  './blocks-out-engine.js?v=0.10.26',
-  './blocks-out-daily-rules.js?v=0.10.26',
-  './blocks-out-daily-bank.js?v=0.10.26',
-  './blocks-out-daily.js?v=0.10.26',
-  './blocks-out.js?v=0.10.26',
+  './home-roadmap.css?v=0.10.27',
+  './word-rescue.css?v=0.10.27',
+  './word-rescue-lexicon.js?v=0.10.27',
+  './word-rescue-engine.js?v=0.10.27',
+  './word-rescue.js?v=0.10.27',
+  './grid-zero.css?v=0.10.27',
+  './grid-zero-engine.js?v=0.10.27',
+  './zero-campaign-rules.js?v=0.10.27',
+  './zero-down-levels.js?v=0.10.27',
+  './zero-down-daily-rules.js?v=0.10.27',
+  './zero-down-daily.js?v=0.10.27',
+  './grid-zero.js?v=0.10.27',
+  './edge-navigation.js?v=0.10.27',
+  './blocks-out-engine.js?v=0.10.27',
+  './blocks-out-daily-rules.js?v=0.10.27',
+  './blocks-out-daily-bank.js?v=0.10.27',
+  './blocks-out-daily.js?v=0.10.27',
+  './blocks-out.js?v=0.10.27',
   './blocks-out.css?v=0.9.109',
-  './vault-reward.js?v=0.10.26',
-  './pipe-engine.js?v=0.10.26',
-  './pipe-shift.js?v=0.10.26',
-  './stats-utils.js?v=0.10.26',
-  './ranked.js?v=0.10.26',
-  './backend-config.js?v=0.10.26',
+  './vault-reward.js?v=0.10.27',
+  './pipe-engine.js?v=0.10.27',
+  './pipe-shift.js?v=0.10.27',
+  './stats-utils.js?v=0.10.27',
+  './ranked.js?v=0.10.27',
+  './backend-config.js?v=0.10.27',
   './manifest.webmanifest',
   './icons/griddi-192.png','./icons/griddi-512.png','./icons/griddi-touch.png','./icons/griddi-mark.svg','./icons/griddi-concept2-mint.svg','./icons/griddi-icon.svg'
 ];
-self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(CACHE).then(c=>c.addAll([...new Set(APP_FILES)])).then(()=>self.skipWaiting()));
-});
+const VERSION=CACHE.split('-v')[1];
+const DOCUMENTS=['./','./my-griddi.html','./arcade.html','./starting-grid.html'];
+const scopeURL=()=>new URL(self.registration.scope);
+// Directory and index.html are aliases of one document, including release-test query strings.
+function documentKey(u){
+  const scope=scopeURL();
+  if(u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname))return null;
+  const name=u.pathname.slice(scope.pathname.length);
+  if(name!==''&&name!=='index.html'&&!DOCUMENTS.includes('./'+name))return null;
+  if(u.search&&(!/^\?v=\d+\.\d+\.\d+$/.test(u.search)||name==='my-griddi.html'))return null;
+  return new URL(name===''||name==='index.html'?'./':'./'+name,scope).href;
+}
+function releaseURL(key){
+  const u=new URL(key);u.searchParams.set('v',VERSION);return u.href;
+}
+async function documentVersion(response){
+  if(!response.ok)return null;
+  const html=await response.clone().text();
+  return html.match(/account-beta-config\.js\?v=(\d+\.\d+\.\d+)/)?.[1]||null;
+}
+function newer(version){
+  if(!version)return false;
+  const a=version.split('.').map(Number),b=VERSION.split('.').map(Number);
+  for(let i=0;i<3;i++)if(a[i]!==b[i])return a[i]>b[i];
+  return false;
+}
+async function install(){
+  const cache=await caches.open(CACHE);
+  await Promise.all(DOCUMENTS.map(async path=>{
+    const key=new URL(path,scopeURL()).href,response=await fetch(releaseURL(key),{cache:'no-store'});
+    if(await documentVersion(response)!==VERSION)throw Error('Griddi release not yet consistent');
+    await cache.put(key,response);
+  }));
+  await cache.addAll([...new Set(APP_FILES)].map(path=>new Request(new URL(path,scopeURL()).href,{cache:'reload'})));
+  await self.skipWaiting();
+}
+self.addEventListener('install',event=>event.waitUntil(install()));
 self.addEventListener('activate',event=>{
   event.waitUntil(caches.keys().then(names=>Promise.all(names.filter(n=>n!==CACHE).map(n=>caches.delete(n))))
     .then(()=>self.clients.claim()));
@@ -57,6 +91,22 @@ self.addEventListener('fetch',event=>{
   if(u.origin!==self.location.origin||!u.pathname.startsWith(new URL(self.registration.scope).pathname))return;
   // OAuth callbacks are never stored or served from cache.
   if(u.pathname.endsWith('/my-griddi.html')&&u.search){event.respondWith(fetch(event.request,{cache:'no-store'}));return;}
+  const key=event.request.mode==='navigate'?documentKey(u):null;
+  if(key){
+    event.respondWith((async()=>{
+      const cache=await caches.open(CACHE);
+      try{
+        const response=await fetch(releaseURL(key),{cache:'no-store'});
+        const version=await documentVersion(response);
+        if(version===VERSION){await cache.put(key,response.clone());return response;}
+        // A newer release may be served while this worker is being replaced.
+        // Never replace this worker's offline document with a different release.
+        if(newer(version))return response;
+      }catch(_){}
+      return (await cache.match(key))||Response.error();
+    })());
+    return;
+  }
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
     try{
