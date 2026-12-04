@@ -315,7 +315,6 @@
     $('best').textContent=best?fmt(best.score):'Not set';
     const race=readRace();$('bestRace').textContent=race?fmt(race.score):'Not set';
     $('liveBest').textContent=$('best').textContent;$('liveRace').textContent=$('bestRace').textContent;
-    $('selectedBest').textContent=$('best').textContent;$('selectedRace').textContent=$('bestRace').textContent;
     $('raceSelection').textContent=E.circuit.name+' · '+E.vehicle.name;
     if(panel==='home'){$('homeSelection').textContent=E.circuit.name+' · '+E.vehicle.name;const show=lastRace&&lastRace.track===trackId&&lastRace.car===carId;$('lastRaceBox').hidden=!show;}
     refreshPanel();
