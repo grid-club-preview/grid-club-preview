@@ -50,3 +50,9 @@
 #home .arcadeLaunchMark{display:block;width:94px;height:94px;flex:none;overflow:visible}
 #home .launchArcade:focus-visible{outline:2px solid #f7c5d1;outline-offset:3px}
 #home .launchArcade:active{background:#8f384c}
+
+/* Shared tear-off calendar: its numeral is the UTC challenge day, not local time. */
+.wrMode .gcCalendarIcon{background:transparent;border-radius:0;perspective:180px;overflow:visible;}
+.gcCalendarPaper{position:relative;display:grid;place-items:center;box-sizing:border-box;width:36px;height:39px;padding:5px 0 0;border-radius:3px 3px 5px 3px;border-top:5px solid #b6c8ce;background:linear-gradient(145deg,#fff 5%,#f5f6f3 72%,#e1e8e7);color:#203b4a;font-size:23px;font-weight:850;line-height:1;font-variant-numeric:tabular-nums;transform:rotate(-7deg) rotateY(-12deg) rotateX(8deg);box-shadow:1px 2px 0 #a6b7bb,3px 5px 5px #10232f99;}
+.gcCalendarPaper::after{content:"";position:absolute;right:0;bottom:0;width:7px;height:7px;background:linear-gradient(135deg,#d4dfdf 50%,#829a9f 51%);border-radius:2px 0 3px 0;}
+.gcBlocksMenuLinks{grid-template-columns:1fr;}

@@ -184,9 +184,10 @@
  function resultOpen(game){return result?.game===game&&!!el('gcDailyResult')?.open;}
  // Rollover is presentation-only: active puzzles retain their original challenge day.
  let displayedDay=date();
+ function updateCalendarIcons(day=displayedDay){const number=String(Number(day.slice(8,10)));for(const holder of document.querySelectorAll('[data-calendar-day]'))holder.textContent=number;}
  function populateIcons(){for(const holder of document.querySelectorAll('[data-daily-icon]')){if(holder.childElementCount)continue;const icon=el(icons[holder.dataset.dailyIcon])?.querySelector('.tileIcon')?.cloneNode(true);if(icon)holder.append(icon);}}
- function checkRollover(){if(document.hidden)return;const now=date();if(now===displayedDay)return;displayedDay=now;countRequests.clear();document.dispatchEvent(new Event('griddi-daily-rollover'));for(const [game,id] of Object.entries({dotTrails:'statsScreen',pipeShift:'pipe-stats',wordRescue:'wrStats',zeroDown:'gzStatsPanel',blocksOut:'boStats'})){const panel=el(id);if(panel&&!panel.hidden&&!panel.closest('[hidden]'))void statsBoard(game);}if(result?.collected)revealResultBoard(result);}
- populateIcons();
+ function checkRollover(){if(document.hidden)return;const now=date();if(now===displayedDay)return;displayedDay=now;updateCalendarIcons(now);countRequests.clear();document.dispatchEvent(new Event('griddi-daily-rollover'));for(const [game,id] of Object.entries({dotTrails:'statsScreen',pipeShift:'pipe-stats',wordRescue:'wrStats',zeroDown:'gzStatsPanel',blocksOut:'boStats'})){const panel=el(id);if(panel&&!panel.hidden&&!panel.closest('[hidden]'))void statsBoard(game);}if(result?.collected)revealResultBoard(result);}
+ populateIcons();updateCalendarIcons();
  document.addEventListener('visibilitychange',checkRollover);
  root.addEventListener('pageshow',checkRollover);root.addEventListener('focus',checkRollover);
  root.setInterval(checkRollover,1000);
