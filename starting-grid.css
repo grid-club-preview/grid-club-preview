@@ -215,3 +215,6 @@ html.sg-learn{background:#202020}body.sg-learn{background:linear-gradient(155deg
 
 /* Penalty-inclusive lap deltas, measured against the saved best for this car/circuit. */
 #splits .sgLapDelta{text-align:right;white-space:nowrap;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}#splits .sgLapSlower{color:#d9a0a8}#splits .sgLapMatched,#splits .sgLapQuicker{color:#96d2aa}#menu .lapDeltaNote{font-size:11px;color:#bc9da7;text-align:right;margin:5px 0 0}
+
+/* Qualification congratulations intentionally split over two lines. */
+.sg-setup #status{white-space:pre-line}

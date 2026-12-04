@@ -79,7 +79,21 @@
     return null;
   }
   function unlocked(t){return learn?t==='beginner':qualifiedCircuit(t);}
-  function qualifiedCircuit(t){const i=Catalog.circuits.findIndex(x=>x.id===t);if(i<0)return false;for(let j=0;j<i;j++){const p=Catalog.circuits[j];if(!Catalog.cars.some(c=>{const b=readBest(p.id,c.id);return b&&b.score<=p.qualify;}))return false;}return true;}
+  const qualificationMigrationKey='griddi-starting-grid-qualifying-v2';
+  const oldTargets=[20000,26000,29000,46000,55000,49000,47000,53000,48000];
+  function meetsTarget(circuit,target=circuit.qualify){return target!=null&&Catalog.cars.some(c=>{const b=readBest(circuit.id,c.id);return b&&b.score<=target;});}
+  function existingUnlocks(){
+    try{
+      const raw=storage().getItem(qualificationMigrationKey);
+      if(raw!==null){const n=JSON.parse(raw);return Number.isInteger(n)&&n>=0&&n<Catalog.circuits.length?n:0;}
+    }catch(_){}
+    let n=0;
+    while(n<oldTargets.length&&meetsTarget(Catalog.circuits[n],oldTargets[n]))n++;
+    try{storage().setItem(qualificationMigrationKey,JSON.stringify(n));}catch(_){}
+    return n;
+  }
+  const grandfathered=existingUnlocks();
+  function qualifiedCircuit(t){const i=Catalog.circuits.findIndex(x=>x.id===t);if(i<0)return false;for(let j=grandfathered;j<i;j++){if(!meetsTarget(Catalog.circuits[j]))return false;}return true;}
   function option(select,value,label,disabled=false){const o=doc.createElement('option');o.value=value;o.textContent=label;o.disabled=disabled;select.append(o);}
   function loadSelection(){if(learn)return;try{const v=JSON.parse(storage().getItem(selectionKey)||'null');if(v&&unlocked(v.track)&&Catalog.cars.some(c=>c.id===v.car&&C.ownsCar(c.id))){trackId=v.track;carId=v.car;E=Catalog.createRaceFor(trackId,carId);}}catch(_){}}
   function saveSelection(){if(learn)return;try{storage().setItem(selectionKey,JSON.stringify({track:trackId,car:carId}));}catch(_){}}
@@ -442,7 +456,7 @@
       if(newRace){try{storage().setItem(raceKey(trackId,carId),JSON.stringify(race));raceSaved=readRace()?.score===race.score;}catch(_){}}
       if(newBest){try{storage().setItem(key(trackId,carId),JSON.stringify(record));lapSaved=readBest()?.score===record.score;}catch(_){}}
       best=readBest()||oldBest;
-      if(!learn&&next&&!wasQualified&&qualifiedCircuit(next.id))qualification='Great driving. You’ve qualified for '+next.name+(next.name.endsWith('Circuit')?'':' circuit')+'.';
+      if(!learn&&next&&!wasQualified&&qualifiedCircuit(next.id))qualification='Great driving.\nYou’ve qualified for '+next.name+(next.name.endsWith('Circuit')?'':' circuit')+'.';
       lastRace={track:trackId,car:carId,completed:true};
       renderLastRace(race,record,newBest&&lapSaved);
       $('finishSelection').textContent=E.circuit.name+' · '+E.vehicle.name;
