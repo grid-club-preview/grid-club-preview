@@ -23,7 +23,9 @@
   const active=()=>mode==='race'||mode==='countdown'||mode==='finish';
   function renderPlayMode(){
     const racing=active()||mode==='postrace',solo=playMode==='solo',friends=playMode==='friends',head=playMode==='head';
+    $('sgBottomDock').hidden=racing;$('sgBottomDock').inert=racing;
     $('playModes').hidden=racing||learn;$('playModes').inert=racing||learn;
+    doc.body.classList.toggle('sg-learn',learn);
     $('justPlayMode').setAttribute('aria-pressed',String(solo));$('headToHeadMode').setAttribute('aria-pressed',String(head));$('friendsMode').setAttribute('aria-pressed',String(friends));
     $('menu').hidden=racing||!solo;$('menu').inert=racing||!solo;
     $('friendsScreen').hidden=racing||!friends;$('friendsScreen').inert=racing||!friends;
@@ -303,7 +305,7 @@
     $('price').textContent=learn?'Free practice':remaining>0?'Arcade time remaining: '+T.format(remaining):'Arcade time has expired.';
     $('start').textContent=learn?'Start race · Free':'Start race';
     $('setupWallet').textContent='◉ '+q.balance+(learn?' · Free practice':' · '+T.format(remaining)+' left');
-    $('raceNow').disabled=$('openGarage').disabled=busy();
+    $('raceNow').disabled=busy()||playMode!=='solo';$('openGarage').disabled=busy();
     $('raceAgain').disabled=mode!=='postrace'||starting||root.GridAccountBetaLocked||(!learn&&!T.canPlay(owner));
     $('finishAddTime').hidden=learn||T.canPlay(owner);
     $('finishTime').textContent=learn?'Free practice':'Arcade time remaining: '+T.format(remaining);
