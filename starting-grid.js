@@ -13,7 +13,7 @@
   const $=id=>doc.getElementById(id), canvas=$('track'), surface=$('trackSurface'), ctx=canvas.getContext('2d');
   if(!ctx){$('status').textContent='Your browser cannot draw this game.';return;}
   let best=null,s=null,mode='menu',raf=0,previous=0,acc=0,countdown=0,starting=false,flagUntil=0,qualification='',lastRace=null;
-  const held=new Map();let playMode='solo',panel='home',savedSelection=null,garageReturn=null;
+  const held=new Map();let abandonHold=null;let playMode='solo',panel='home',savedSelection=null,garageReturn=null;
   const selectionKey='griddi-starting-grid-selection-v1';
   const storage=()=>root.GridPlayerStorage||localStorage;
   const circuitChoices=()=>learn?Catalog.circuits.filter(t=>t.id==='beginner'):Catalog.circuits;
@@ -33,7 +33,9 @@
     $('practiceRaceNow').hidden=!practiceResults||racing;
     $('raceNowLabel').textContent=learn?(practiceResults?'Practise again':'Practise Now'):'Race Now';
     $('raceNowFlag').hidden=practiceResults;
-    $('raceAgain').textContent=learn?'Practise again':'Play same race again ›';
+    $('raceAgain').textContent=learn?'Practise again':lastRace?.abandoned?'Restart race 🏁':'Play same race again ›';
+    $('viewResults').textContent=lastRace?.abandoned?'Back to Starting Grid ›':'View results ›';
+    $('abandonRace').hidden=!(mode==='race'||mode==='countdown');
     $('justPlayMode').setAttribute('aria-pressed',String(solo));$('headToHeadMode').setAttribute('aria-pressed',String(head));$('friendsMode').setAttribute('aria-pressed',String(friends));
     $('menu').hidden=racing||!solo;$('menu').inert=racing||!solo;
     $('friendsScreen').hidden=racing||!friends;$('friendsScreen').inert=racing||!friends;
@@ -47,7 +49,7 @@
     doc.body.classList.toggle('sg-racing',on);
     doc.body.classList.toggle('sg-setup',!on);
     $('raceBests').hidden=!on;
-    if(!on){flagUntil=0;showSignal(null);$('raceMiniMap').hidden=true;}
+    if(!on){cancelAbandon();flagUntil=0;showSignal(null);$('raceMiniMap').hidden=true;}
     $('raceHeader').hidden=on;
     renderPlayMode();
     $('controls').hidden=!on;
@@ -222,11 +224,11 @@
     // Draw a continuous variable-width road from the same width function used by collision.
     const side=(i,sign,extra=0)=>{const v=E.track[i],a=E.track[(i+E.N-1)%E.N],b=E.track[(i+1)%E.N],d=Math.hypot(b.x-a.x,b.y-a.y),h=E.widthAt(i)+extra;return [v.x-sign*(b.y-a.y)*h/d,v.y+sign*(b.x-a.x)*h/d];};
     function ribbon(extra,color){p.beginPath();for(let i=0;i<E.N;i++){const v=side(i,1,extra);i?p.lineTo(...v):p.moveTo(...v);}p.closePath();for(let i=E.N-1;i>=0;i--){const v=side(i,-1,extra);i===E.N-1?p.moveTo(...v):p.lineTo(...v);}p.closePath();p.fillStyle=color;p.fill('evenodd');}
-    if(E.overpass){const pts=E.track.map(v=>[v.x,v.y]);pts.push(pts[0]);line(pts,'#b4c4bc',2*E.HALF+10);line(pts,'#3c4750',2*E.HALF);}else{ribbon(5,id==='desert-ride'?'#e7cfa1':'#b4c4bc');ribbon(0,id==='city-streets'?'#38434e':'#3c4750');}
-    // Kerbs are outside the legal road, with alternating red/white paint.
-    if(id!=='beginner')for(let i=0;i<E.N;i+=3){const j=(i+3)%E.N;for(const sign of [-1,1])line([side(i,sign,2),side(j,sign,2)],Math.floor(i/3)%2?'#e8e5dd':'#b84f45',3.5);}
+    if(E.overpass){const pts=E.track.map(v=>[v.x,v.y]);pts.push(pts[0]);line(pts,'#b4c4bc',2*(E.HALF+E.EDGE_MARGIN));line(pts,'#3c4750',2*E.HALF);}else{ribbon(E.EDGE_MARGIN,id==='desert-ride'?'#e7cfa1':'#b4c4bc');ribbon(0,id==='city-streets'?'#38434e':'#3c4750');}
+    // Painted kerbs span the legal shoulder up to the shared outer edge.
+    if(id!=='beginner')for(let i=0;i<E.N;i+=3){const j=(i+3)%E.N;for(const sign of [-1,1])line([side(i,sign,E.EDGE_MARGIN/2),side(j,sign,E.EDGE_MARGIN/2)],Math.floor(i/3)%2?'#e8e5dd':'#b84f45',E.EDGE_MARGIN);}
     p.beginPath();E.track.forEach((v,i)=>i?p.lineTo(v.x,v.y):p.moveTo(v.x,v.y));p.closePath();p.strokeStyle='#87959a';p.lineWidth=1.3;p.setLineDash([7,13]);p.stroke();p.setLineDash([]);
-    for(const b of E.bridges){for(const sign of [-1,1]){const pts=[];for(let k=-10;k<=10;k++)pts.push(side((b+k+E.N)%E.N,sign,4));line(pts,'#253d4b',6);line(pts,'#c8c8b5',3);for(let k=-9;k<=9;k+=4){const v=side((b+k+E.N)%E.N,sign,4);circle(...v,2.5,'#f0dfb9');}}
+    for(const b of E.bridges){for(const sign of [-1,1]){const pts=[];for(let k=-10;k<=10;k++)pts.push(side((b+k+E.N)%E.N,sign,E.EDGE_MARGIN+3));line(pts,'#253d4b',6);line(pts,'#c8c8b5',3);for(let k=-9;k<=9;k+=4){const v=side((b+k+E.N)%E.N,sign,E.EDGE_MARGIN+3);circle(...v,2.5,'#f0dfb9');}}
       const q=E.track[b];p.save();p.translate(q.x,q.y);p.rotate(Math.atan2(E.track[(b+1)%E.N].y-q.y,E.track[(b+1)%E.N].x-q.x));for(const d of [-29,29]){box(d-2,-E.widthAt(b),4,E.widthAt(b)*2,'#768996');}p.restore();
     }
     bridgeDeck=null;
@@ -235,7 +237,7 @@
       const center=E.overpass.upper,span=E.overpass.span;
       const stroke=(pts,color,width)=>{b.beginPath();pts.forEach((v,i)=>i?b.lineTo(...v):b.moveTo(...v));b.strokeStyle=color;b.lineWidth=width;b.lineCap='butt';b.lineJoin='round';b.stroke();};
       const pts=[];for(let k=-span;k<=span;k++){const v=E.track[(center+k+E.N)%E.N];pts.push([v.x,v.y]);}
-      stroke(pts,'#222932',2*E.HALF+16);stroke(pts,'#b4c4bc',2*E.HALF+8);stroke(pts,'#3c4750',2*E.HALF);
+      stroke(pts,'#222932',2*E.HALF+16);stroke(pts,'#b4c4bc',2*(E.HALF+E.EDGE_MARGIN));stroke(pts,'#3c4750',2*E.HALF);
       b.setLineDash([7,13]);stroke(pts,'#87959a',1.3);b.setLineDash([]);
       for(const sign of [-1,1]){const rail=[];for(let k=-span;k<=span;k++)rail.push(side((center+k+E.N)%E.N,sign,3));stroke(rail,'#d9d4c4',3);}
       p.save();p.setTransform(1,0,0,1,0,0);p.drawImage(deck,0,0);p.restore();bridgeDeck=deck;
@@ -358,6 +360,7 @@
     gearHUD();
     $('time').textContent=fmt(s?E.elapsedMs(s):0);
     $('penalty').textContent='+'+fmt(s?s.bumps*E.PENALTY:0);
+    $('penalty').classList.toggle('contactFlash',mode==='race'&&!!s?.cooldown);
     $('lap').textContent=(s?Math.min(E.laps,s.lapRecords.length+1):1)+'/'+E.laps;
     $('lapTime').textContent=fmt(s?(s.status==='finished'?s.lapRecords[s.lapRecords.length-1].raw:Math.round((s.ticks-s.lapStart)*1000/E.HZ)):0);
   }
@@ -448,7 +451,7 @@
     $('lastRaceBox').hidden=false;
   }
   function end(reason){
-    cancelAnimationFrame(raf);raf=0;clearInput();mode='result';
+    cancelAnimationFrame(raf);raf=0;cancelAbandon();clearInput();mode='result';$('abandonRace').hidden=true;
     if(reason==='finished'){
       const record=E.record(s),race=E.raceRecord(s),oldRace=readRace(),oldBest=readBest(),newRace=!oldRace||race.score<oldRace.score,newBest=!oldBest||record.score<oldBest.score;
       const next=Catalog.circuits[Catalog.circuits.findIndex(t=>t.id===trackId)+1],wasQualified=next&&qualifiedCircuit(next.id);
@@ -459,6 +462,7 @@
       if(!learn&&next&&!wasQualified&&qualifiedCircuit(next.id))qualification='Great driving.\nYou’ve qualified for '+next.name+(next.name.endsWith('Circuit')?'':' circuit')+'.';
       lastRace={track:trackId,car:carId,completed:true};
       renderLastRace(race,record,newBest&&lapSaved);
+      $('raceFinishTitle').textContent='Great race!';$('finishStats').hidden=false;$('finishAbandonNote').hidden=true;
       $('finishSelection').textContent=E.circuit.name+' · '+E.vehicle.name;
       $('finishRace').textContent=fmt(race.score);$('finishPenalty').textContent='(including '+fmt(race.bumps*E.PENALTY)+' penalties)';
       $('finishLap').textContent=fmt(record.score);
@@ -466,6 +470,10 @@
       $('finishNewBest').hidden=!$('finishNewBest').textContent;
       $('status').textContent='';
       mode='finish';hud();draw();showSignal('finish');flagUntil=previous+750;raf=requestAnimationFrame(tick);
+    }else if(reason==='abandoned'){
+      lastRace={track:trackId,car:carId,abandoned:true};$('lapDeltaNote').hidden=true;$('result').textContent='Race abandoned. No result recorded.';$('splits').replaceChildren();
+      $('raceFinishTitle').textContent='Race abandoned';$('finishSelection').textContent=E.circuit.name+' · '+E.vehicle.name;
+      $('finishStats').hidden=true;$('finishAbandonNote').hidden=false;$('finishNewBest').hidden=true;$('status').textContent='';revealResult();
     }else{
       $('lapDeltaNote').hidden=true;lastRace={track:trackId,car:carId};$('result').textContent=reason==='timeout'?'Time limit reached. No result recorded.':'Race abandoned. No result recorded.';$('splits').replaceChildren();
       $('status').textContent=qualification;setRaceUI(false);hud();draw();quote();
@@ -485,6 +493,7 @@
     if(mode!=='race'&&mode!=='countdown')return;
     const dt=previous?now-previous:0;previous=now;
     if(dt>500){end('interrupted');return;}
+    if(abandonHold){abandonHold.ms+=dt;if(abandonHold.ms>=1000){end('abandoned');return;}}
     if(mode==='countdown'){
       countdown-=dt;
       if(countdown>0){const phase=Math.ceil(countdown/1000);showSignal(phase);$('status').textContent='Get ready';}
@@ -517,6 +526,26 @@
     }catch(_){if(active())end('interrupted');message('Unable to start race. Check your balance before retrying.');}
     finally{starting=false;quote();}
   }
+  function cancelAbandon(){
+    abandonHold=null;$('abandonRace').classList.toggle('holding',false);
+  }
+  function beginAbandon(id){
+    if((mode!=='race'&&mode!=='countdown')||abandonHold)return;
+    abandonHold={id,ms:0};$('abandonRace').classList.toggle('holding',true);
+  }
+  const abandon=$('abandonRace');
+  abandon.addEventListener('pointerdown',ev=>{
+    if(ev.pointerType==='mouse'&&ev.button!==0)return;
+    ev.preventDefault();ev.stopImmediatePropagation();beginAbandon(ev.pointerId);
+    try{abandon.setPointerCapture(ev.pointerId);}catch(_){}
+  });
+  abandon.addEventListener('pointermove',ev=>{
+    if(abandonHold?.id!==ev.pointerId)return;
+    const r=abandon.getBoundingClientRect();
+    if(ev.clientX<r.left||ev.clientX>r.left+r.width||ev.clientY<r.top||ev.clientY>r.top+r.height)cancelAbandon();
+  });
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])abandon.addEventListener(name,ev=>{if(abandonHold?.id===ev.pointerId)cancelAbandon();});
+  abandon.addEventListener('click',ev=>ev.preventDefault());
   function bindSteering(el,directionAt){
     function release(ev){held.delete('p'+ev.pointerId);showInput();}
     el.addEventListener('pointerdown',ev=>{
@@ -539,11 +568,11 @@
   // Either half of the entire board steers. Drag across its centre to switch
   // direction without lifting; releasing/cancelling returns to straight.
   bindSteering(surface,ev=>{const r=surface.getBoundingClientRect();return ev.clientX-r.left<r.width/2?-1:1;});
-  root.addEventListener('pointerup',ev=>{held.delete('p'+ev.pointerId);showInput();});
-  root.addEventListener('pointercancel',ev=>{held.delete('p'+ev.pointerId);showInput();});
-  root.addEventListener('keydown',ev=>{if(active()&&['ArrowLeft','ArrowRight','a','d','A','D'].includes(ev.key)){ev.preventDefault();held.set('k'+ev.code,['ArrowLeft','a','A'].includes(ev.key)?-1:1);showInput();}else if(active()&&['ArrowUp','ArrowDown'].includes(ev.key)){ev.preventDefault();if(!ev.repeat)changeGear(ev.key==='ArrowUp'?1:-1);}else if(active()&&['Tab',' ','Enter','Escape','PageUp','PageDown','Home','End'].includes(ev.key))ev.preventDefault();});
-  root.addEventListener('keyup',ev=>{held.delete('k'+ev.code);showInput();});
-  root.addEventListener('blur',clearInput);
+  root.addEventListener('pointerup',ev=>{if(abandonHold?.id===ev.pointerId)cancelAbandon();held.delete('p'+ev.pointerId);showInput();});
+  root.addEventListener('pointercancel',ev=>{if(abandonHold?.id===ev.pointerId)cancelAbandon();held.delete('p'+ev.pointerId);showInput();});
+  root.addEventListener('keydown',ev=>{if(active()&&ev.key==='Escape'){ev.preventDefault();if(!ev.repeat)beginAbandon('keyboard');return;}if(active()&&['ArrowLeft','ArrowRight','a','d','A','D'].includes(ev.key)){ev.preventDefault();held.set('k'+ev.code,['ArrowLeft','a','A'].includes(ev.key)?-1:1);showInput();}else if(active()&&['ArrowUp','ArrowDown'].includes(ev.key)){ev.preventDefault();if(!ev.repeat)changeGear(ev.key==='ArrowUp'?1:-1);}else if(active()&&['Tab',' ','Enter','Escape','PageUp','PageDown','Home','End'].includes(ev.key))ev.preventDefault();});
+  root.addEventListener('keyup',ev=>{if(ev.key==='Escape'&&abandonHold?.id==='keyboard')cancelAbandon();held.delete('k'+ev.code);showInput();});
+  root.addEventListener('blur',()=>{cancelAbandon();clearInput();});
   function interrupt(){if(mode==='finish')revealResult();else if(active())end('interrupted');else clearInput();}
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)interrupt();else quote();});
   root.addEventListener('pagehide',()=>{interrupt();if(!learn)T.stop(owner);});

@@ -218,3 +218,6 @@ html.sg-learn{background:#202020}body.sg-learn{background:linear-gradient(155deg
 
 /* Qualification congratulations intentionally split over two lines. */
 .sg-setup #status{white-space:pre-line}
+
+/* Safe-area-aware abandon control opposite minimap, outside steering target. */
+.sg-racing #abandonRace{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 110px);left:max(8px,env(safe-area-inset-left));z-index:5;width:50px;min-height:48px;display:grid;justify-items:center;align-content:center;gap:0;padding:2px;background:#24151ee8;border-color:#e0b9c488;color:#fff6f7;touch-action:none;overflow:hidden}.sg-racing #abandonRace span{font-size:24px;line-height:23px}.sg-racing #abandonRace small{font-size:10px;line-height:12px;font-weight:600}.sg-racing #abandonRace.holding{background:#a84b5c;border-color:#f2cd87}.sg-racing #penalty.contactFlash{color:#ffb1a3;text-shadow:0 0 8px #ff735e}.sg-learn #abandonRace{filter:grayscale(1)}#finishAbandonNote{color:#e0b9c4;margin:16px 0}@media(max-height:450px){.sg-racing #abandonRace{top:calc(max(8px,env(safe-area-inset-top)) + 88px);width:44px;min-height:44px}}

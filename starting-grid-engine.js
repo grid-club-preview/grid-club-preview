@@ -28,7 +28,7 @@ function roundedTrack(layout){
 }
 function makeEngine(circuit,vehicle,laps){
   'use strict';
-  const layout=layouts[circuit.id], RULES=rulesFor(vehicle.id,circuit.id), W=layout?.w||360,H=layout?.h||500, HALF=circuit.half, RADIUS=11, HZ=60, SPEED=vehicle.speed, TURN=vehicle.turn, PENALTY=300, LIMIT=90*HZ, RACE_LIMIT=LIMIT*laps;
+  const layout=layouts[circuit.id], RULES=rulesFor(vehicle.id,circuit.id), W=layout?.w||360,H=layout?.h||500, HALF=circuit.half, EDGE_MARGIN=5, HZ=60, SPEED=vehicle.speed, TURN=vehicle.turn, PENALTY=300, LIMIT=90*HZ, RACE_LIMIT=LIMIT*laps;
   const gears=gearing[vehicle.id],startGear=startGears[vehicle.id],maxGear=gears.length;
   const legacy=circuit.id==='beginner'&&vehicle.id==='club';
   const TAU=2*Math.PI, clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -37,11 +37,15 @@ function makeEngine(circuit,vehicle,laps){
   // Independent route positions at the same physical crossing.
   const overpass=layout?.crossing?Object.freeze({upper:track.reduce((b,v,i)=>i<N/2&&Math.hypot(v.x-W/2,v.y-510)<Math.hypot(track[b].x-W/2,track[b].y-510)?i:b,0),lower:track.reduce((b,v,i)=>i>=N/2&&Math.hypot(v.x-W/2,v.y-510)<Math.hypot(track[b].x-W/2,track[b].y-510)?i:b,Math.floor(N/2)),span:18}):null;
   const widthAt=p=>{let width=HALF;const f=((p%N+N)%N)/N;for(const [a,b,d] of layout?.narrow||[]){if(f>a&&f<b)width-=d*Math.sin(Math.PI*(f-a)/(b-a))**2;}return width;};
+  // Shared visible outer shoulder; the rotated hull follows the drawn tyres/body.
+  const edgeAt=p=>widthAt(p)+EDGE_MARGIN;
+  const minEdge=HALF-(layout?.narrow||[]).reduce((n,r)=>n+r[2],0)+EDGE_MARGIN;
+  const footprint=Object.freeze([[-10,-8],[10,-8],[11,-3],[11,3],[10,8],[-10,8],[-11,3],[-11,-3]].map(Object.freeze));
   const bridges=Object.freeze(layout?.bridges?track.map((p,i)=>({p,i})).filter(({p,i})=>{const q=track[(i+1)%N];return p.y<325&&q.y>=325||p.y>325&&q.y<=325;}).map(({i})=>i):[]);
   const terrainAt=(p,forward=true)=>{for(const i of bridges){let d=((p-i+N/2)%N+N)%N-N/2;if(!forward)d=-d;if(Math.abs(d)<12)return 1+(d<0?-.09:.06)*Math.sin(Math.PI*Math.abs(d)/12);}return 1;};
-  function nearest(x,y,hint){
+  function nearest(x,y,hint,localOnly=false){
     let best={d:Infinity};
-    const local=layout?.crossing&&Number.isFinite(hint),offset=local?Math.floor(hint)-18:0,count=local?37:N;
+    const local=(localOnly||layout?.crossing)&&Number.isFinite(hint),offset=local?Math.floor(hint)-18:0,count=local?37:N;
     for(let j=0;j<count;j++){const i=(offset+j+N)%N;
       const a=track[i],b=track[(i+1)%N],dx=b.x-a.x,dy=b.y-a.y;
       const t=clamp(((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy),0,1);
@@ -49,6 +53,15 @@ function makeEngine(circuit,vehicle,laps){
       if(d<best.d)best={d,x:px,y:py,p:(i+t)%N,heading:Math.atan2(dy,dx)};
     }
     best.d=Math.sqrt(best.d);return best;
+  }
+  function contact(pose,center=nearest(pose.x,pose.y,pose.last)){
+    if(center.d+14<minEdge)return false;
+    const ca=Math.cos(pose.a),sa=Math.sin(pose.a);
+    for(const [x,y] of footprint){
+      const q=nearest(pose.x+x*ca-y*sa,pose.y+x*sa+y*ca,center.p,true);
+      if(q.d>=edgeAt(q.p)-1e-7)return true;
+    }
+    return false;
   }
   function create(){
     const p=track[0],a=legacy?0:Math.atan2(track[1].y-p.y,track[1].x-p.x);
@@ -69,10 +82,9 @@ function makeEngine(circuit,vehicle,laps){
     const at=nearest(s.x,s.y,s.last),mult=terrainAt(at.p,Math.cos(s.a-at.heading)>=0);
     s.x+=Math.cos(s.a)*s.speed*mult/HZ;s.y+=Math.sin(s.a)*s.speed*mult/HZ;
     let p=nearest(s.x,s.y,s.last);
-    const half=widthAt(p.p);
-    if(p.d>half-RADIUS){
-      // Recover to a point just inside the road, tangent pointing in travel direction.
-      const scale=(half-RADIUS-2)/p.d;
+    if(contact(s,p)){
+      // Recover just inside the visible edge, tangent in the direction of travel.
+      const scale=Math.min(1,(edgeAt(p.p)-10)/Math.max(p.d,1e-9));
       s.x=p.x+(s.x-p.x)*scale;s.y=p.y+(s.y-p.y)*scale;
       s.a=Math.cos(s.a-p.heading)>=0?p.heading:wrap(p.heading+Math.PI);
       if(maxGear>1){s.gear=1;s.speed=gears[0];}
@@ -124,7 +136,7 @@ function makeEngine(circuit,vehicle,laps){
     if(!b.splits.every(l=>l&&Number.isInteger(l.raw)&&l.raw>=1000&&l.raw<=90000&&Number.isInteger(l.bumps)&&l.bumps>=0&&l.bumps<=LIMIT&&l.score===l.raw+l.bumps*PENALTY))return false;
     return b.splits.reduce((a,l)=>a+l.bumps,0)===b.bumps&&Math.abs(b.splits.reduce((a,l)=>a+l.raw,0)-b.raw)<=laps;
   }
-  return Object.freeze({RULES,W,H,N,HALF,HZ,PENALTY,LIMIT,RACE_LIMIT,laps,circuit,vehicle,gears,startGear,maxGear,track,widthAt,terrainAt,bridges,overpass,nearest,create,shift,step,elapsedMs,scoreMs,validBest,ghost,record,raceRecord,validRace});
+  return Object.freeze({RULES,W,H,N,HALF,EDGE_MARGIN,HZ,PENALTY,LIMIT,RACE_LIMIT,laps,circuit,vehicle,gears,startGear,maxGear,track,widthAt,edgeAt,contact,footprint,terrainAt,bridges,overpass,nearest,create,shift,step,elapsedMs,scoreMs,validBest,ghost,record,raceRecord,validRace});
 }
 const raceLaps=Object.freeze({"beginner":1,"coastal":2,"river-run":2,"desert-ride":3,"alpine":3,"city-streets":3,"harbour":3,"loop-under":3,"volcano":3,"grand-prix":4});
 const createFor=(c,v,lapCount=1)=>{const circuit=circuits.find(x=>x.id===c),vehicle=cars.find(x=>x.id===v);if(!circuit||!vehicle)throw Error('Unknown race configuration');if(!Number.isInteger(lapCount)||lapCount<1||lapCount>4)throw Error('Invalid lap count');return makeEngine(circuit,vehicle,lapCount);};
