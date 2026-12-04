@@ -4,7 +4,8 @@
 const $=id=>doc.getElementById(id);
 const visible=id=>{const el=$(id);return !!el&&!el.hidden;};
 const current=()=>{
- if(doc.querySelector('dialog[open]'))return null;
+ if(doc.querySelector?.('dialog[open]'))return null;
+ if(doc.body?.classList.contains('arcadeHome'))return doc.body.classList.contains('beta-gated')?null:['arcade-home',root.GridArcadeHomeBack];
  // Gameplay is deliberately excluded: the explicit Back button remains available.
  const playing=[['blocksOutScreen','boPlay'],['gridZeroScreen','gzPlay'],['gridZeroScreen','gzCampaign','gzcPlay'],['gridZeroScreen','gzDaily','gzdPlay'],['wordRescueScreen','wrPlay'],['pipeShiftScreen','pipe-game'],['gameScreen']];
  if(playing.some(ids=>ids.every(visible)))return null;
@@ -26,6 +27,31 @@ const current=()=>{
  return null;
 };
 let touch=null,pointer=null;
+// Native iOS Back can bypass DOM edge gestures. Arm a same-document
+// entry when opening a puzzle so Back does not revisit the Arcade.
+const deck=$('home'),history=root.history,guardKey='griddiPuzzleBack';
+let lastCustomBack=0;
+function gameOpen(){return !!deck&&deck.hidden;}
+function arm(){
+ if(!history?.pushState||!gameOpen()||history.state?.[guardKey])return;
+ try{history.pushState({...history.state,[guardKey]:true},'');}catch(_){}
+}
+if(deck&&history?.pushState&&root.addEventListener){
+ doc.addEventListener('click',arm);
+ if(root.MutationObserver)new root.MutationObserver(arm).observe(deck,{attributes:true,attributeFilter:['hidden']});
+ root.addEventListener('popstate',()=>{
+   touch=pointer=null;
+   if(!gameOpen())return;
+   const route=current();
+   if(Date.now()-lastCustomBack>500){
+     const modal=doc.querySelector?.('dialog[open]');
+     if(modal)modal.close();
+     else if(route&&typeof route[1]==='function')route[1]();
+   }
+   arm();
+ });
+ arm();
+}
 function start(target,x,y,id){
  const route=current();
  if(!route||typeof route[1]!=='function'||x>20||x<0)return null;
@@ -48,6 +74,7 @@ function finish(g,x,y,ev){
  // Clear both recognisers before navigation, so we never go back twice.
  touch=pointer=null;
  if(ev.cancelable)ev.preventDefault();
+ lastCustomBack=Date.now();
  route[1]();
 }
 doc.addEventListener('touchstart',ev=>{

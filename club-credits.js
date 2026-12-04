@@ -83,7 +83,44 @@
   }
   return Object.freeze({quote,enter,ownsCar,unlockCar});
 })(load,save);
+ // Beta Arcade time is stored in the same player ledger snapshot as its debit.
+ // Never use this local adapter for real-money credits or verified ad rewards.
+ const arcadeTime=(function(){
+  const tiers=Object.freeze({5:20,15:50,30:90});
+  const now=()=>Date.now();
+  function state(r){const v=r.arcadeTime||{};return {ms:Number.isSafeInteger(v.ms)&&v.ms>=0?v.ms:0,started:Number.isSafeInteger(v.started)&&v.started>0?v.started:0,owner:typeof v.owner==='string'?v.owner:''};}
+  function remaining(v,t=now()){return Math.max(0,v.ms-(v.started?Math.max(0,t-v.started):0));}
+  function read(){return remaining(state(load()));}
+  function convert(minutes,id){
+   const cost=Number.isInteger(minutes)&&Object.prototype.hasOwnProperty.call(tiers,minutes)?tiers[minutes]:0;if(!cost||!/^[-a-zA-Z0-9]{8,100}$/.test(id||''))return {ok:false,reason:'invalid'};
+   const r=load(),key='arcade-time:'+id;
+   if(r.ledger.some(e=>e.id===key))return {ok:true,already:true};
+   if(r.credits<cost)return {ok:false,reason:'insufficient'};
+   const v=state(r),t=now(),ms=remaining(v,t)+minutes*60000;
+   if(!Number.isSafeInteger(ms))return {ok:false,reason:'invalid'};
+   r.arcadeTime={ms,started:v.started&&remaining(v,t)>0?t:0,owner:v.started&&remaining(v,t)>0?v.owner:''};
+   r.ledger.push({id:key,amount:-cost,type:'arcade-time',minutes,at:new Date(t).toISOString()});r.credits-=cost;
+   return save(r)?{ok:true}:{ok:false,reason:'storage'};
+  }
+  function begin(owner){
+   if(typeof owner!=='string'||!owner)return false;
+   const r=load(),v=state(r),t=now(),ms=remaining(v,t);
+   if(!ms)return false;
+   // One active timer for all Arcade games. A second tab cannot reset it.
+   if(v.started&&v.owner===owner)return true;
+   r.arcadeTime={ms,started:t,owner};
+   return save(r);
+  }
+  function canPlay(owner){const v=state(load());return v.owner===owner&&remaining(v)>0;}
+  function stop(owner){
+   const r=load(),v=state(r);
+   if(!v.started||v.owner!==owner)return true;
+   r.arcadeTime={ms:remaining(v),started:0,owner:''};return save(r);
+  }
+  function format(ms=read()){const n=Math.ceil(Math.max(0,ms)/1000);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
+  return Object.freeze({tiers,read,convert,begin,canPlay,stop,format});
+ })();
  function levelRewardsEarned(game){const prefixes={dot:'stage:',pipe:'club:pipe:v8:stage:',word:'club:word-campaign-v1:',zero:'club:zero-campaign-v1:',blocks:'club:blocks-level-v1:'};const prefix=prefixes[game];if(!prefix)return 0;return load().ledger.filter(e=>e.id?.startsWith(prefix)&&Number(e.amount)>0).reduce((sum,e)=>sum+Number(e.amount),0);}
  function rewardReceipt(id){return Math.max(0,Number(load().ledger.find(e=>e.id===id)?.amount)||0);}
- root.GridClubCredits=Object.freeze({balance,award,awardLevel,spend,prototypeArcade,levelRewardsEarned,rewardReceipt});
+ root.GridClubCredits=Object.freeze({balance,award,awardLevel,spend,prototypeArcade,arcadeTime,levelRewardsEarned,rewardReceipt});
 })(globalThis);
