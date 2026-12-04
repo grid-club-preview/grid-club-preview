@@ -78,6 +78,7 @@
   function syncSelection(){E=Catalog.createRaceFor(trackId,carId);best=readBest();}
   function refreshPanel(){
     const garage=panel==='garage',circuit=panel==='circuit';
+    $('setupAdvance').hidden=garage||panel==='home';$('chooseCar').hidden=!circuit;$('start').hidden=panel!=='car';
     $('setupTitle').textContent=garage?'Garage':circuit?'Choose circuit':'Choose car';
     $('circuitPanel').hidden=!circuit;$('carPanel').hidden=circuit||panel==='home';$('raceCarDetails').hidden=garage||panel!=='car';
     $('setupBack').hidden=panel==='home'||circuit||(garage&&!garageReturn);
@@ -90,8 +91,8 @@
     if(next==='garage'&&panel==='car'){garageReturn={track:trackId,car:carId};}
     panel=next;syncSelection();$('setupStatus').textContent='';refreshPanel();quote();
     const dialog=$('setupDialog');if(!dialog.open)dialog.showModal();
-    dialog.scrollTop=0;
     $('setupTitle').focus?.({preventScroll:true});
+    dialog.scrollTop=0;$('setupScroll').scrollTop=0;
   }
   function closePanel(commit=false){
     if(panel==='home')return;
@@ -124,6 +125,9 @@
     $('garageOwned').hidden=panel!=='garage'||!owned;
     $('chooseCar').disabled=busy()||!qualified;
     const lapBests=Catalog.cars.map(c=>readBest(trackId,c.id)).filter(Boolean),raceBests=Catalog.cars.map(c=>readRace(trackId,c.id)).filter(Boolean);
+    const targetMet=E.circuit.qualify!=null&&lapBests.some(b=>b.score<=E.circuit.qualify);
+    $('qualifyingRow').classList.toggle('targetMet',targetMet);
+    $('qualifyingRow').setAttribute('aria-label',E.circuit.qualify==null?'Qualifying lap time':`Qualifying lap time ${fmt(E.circuit.qualify)}${targetMet?' — achieved':' — not yet achieved'}`);
     $('circuitBest').textContent=lapBests.length?fmt(Math.min(...lapBests.map(b=>b.score))):'Not set';
     $('circuitRace').textContent=raceBests.length?fmt(Math.min(...raceBests.map(b=>b.score))):'Not set';
     $('buyCar').textContent='Unlock · ◉ '+E.vehicle.price;
@@ -303,7 +307,7 @@
     const remaining=T.read();
     $('sgArcadeTime').textContent=learn?'Free practice':T.format(remaining)+' left';
     $('price').textContent=learn?'Free practice':remaining>0?'Arcade time remaining: '+T.format(remaining):'Arcade time has expired.';
-    $('start').textContent=learn?'Start race · Free':'Start race';
+    $('start').textContent=learn?'Start race · Free 🏁':'Start race 🏁';
     $('setupWallet').textContent='◉ '+q.balance+(learn?' · Free practice':' · '+T.format(remaining)+' left');
     $('raceNow').disabled=busy()||playMode!=='solo';$('openGarage').disabled=busy();
     $('raceAgain').disabled=mode!=='postrace'||starting||root.GridAccountBetaLocked||(!learn&&!T.canPlay(owner));
@@ -318,7 +322,7 @@
     const race=readRace();$('bestRace').textContent=race?fmt(race.score):'Not set';
     $('liveBest').textContent=$('best').textContent;$('liveRace').textContent=$('bestRace').textContent;
     $('raceSelection').textContent=E.circuit.name+' · '+E.vehicle.name;
-    if(panel==='home'){$('homeSelection').textContent=E.circuit.name+' · '+E.vehicle.name;const show=lastRace&&lastRace.track===trackId&&lastRace.car===carId;$('lastRaceBox').hidden=!show;}
+    if(panel==='home'){$('homeSelection').textContent=E.circuit.name+' · '+E.vehicle.name;const show=lastRace&&lastRace.track===trackId&&lastRace.car===carId;$('homeRaceRecords').hidden=!(show&&lastRace.completed);$('lastRaceBox').hidden=!show;}
     refreshPanel();
   }
   function showInput(){surface.classList.toggle('steering-left',[...held.values()].includes(-1));surface.classList.toggle('steering-right',[...held.values()].includes(1));}
@@ -422,7 +426,7 @@
       if(newBest){try{storage().setItem(key(trackId,carId),JSON.stringify(record));lapSaved=readBest()?.score===record.score;}catch(_){}}
       best=readBest()||oldBest;
       if(next&&!wasQualified&&qualifiedCircuit(next.id))qualification='Great driving. You’ve qualified for '+next.name+(next.name.endsWith('Circuit')?'':' circuit')+'.';
-      lastRace={track:trackId,car:carId};
+      lastRace={track:trackId,car:carId,completed:true};
       renderLastRace(race,record,newBest&&lapSaved);
       $('finishSelection').textContent=E.circuit.name+' · '+E.vehicle.name;
       $('finishRace').textContent=fmt(race.score);$('finishPenalty').textContent='(including '+fmt(race.bumps*E.PENALTY)+' penalties)';
@@ -474,7 +478,7 @@
       const receipt={balance:root.GridClubCredits.balance()};
       saveSelection();closePanel(true);if(!replay)qualification='';if(replay&&$('raceFinishDialog').open)$('raceFinishDialog').close();
       $('recordCircuit').value=trackId;
-      best=readBest();s=E.create();clearInput();lastRace=null;$('lastRaceBox').hidden=true;$('result').replaceChildren();$('splits').replaceChildren();
+      best=readBest();s=E.create();clearInput();lastRace=null;$('homeRaceRecords').hidden=true;$('lastRaceBox').hidden=true;$('result').replaceChildren();$('splits').replaceChildren();
       $('wallet').textContent='◉ '+receipt.balance;mode='countdown';setRaceUI(true);countdown=3000;previous=0;acc=0;flagUntil=0;leadX=leadY=0;hud();draw();showSignal(3);$('status').textContent='Get ready';
       if(doc.hidden){end('interrupted');return;}
       raf=requestAnimationFrame(tick);
@@ -519,7 +523,7 @@
   $('raceAgain').addEventListener('click',()=>start(true));
   $('viewResults').addEventListener('click',viewResults);
   $('raceFinishDialog').addEventListener('cancel',ev=>{ev.preventDefault();viewResults();});
-  $('myStats').addEventListener('toggle',()=>{if($('myStats').open){$('recordCircuit').value=trackId;renderBoard();}});
+  $('myStats').addEventListener('toggle',()=>{if($('myStats').open)renderBoard();});
   $('justPlayMode').addEventListener('click',()=>setPlayMode('solo'));$('headToHeadMode').addEventListener('click',()=>setPlayMode('head'));$('friendsMode').addEventListener('click',()=>setPlayMode('friends'));
   $('raceNow').addEventListener('click',()=>openPanel('circuit'));
   $('openGarage').addEventListener('click',()=>openPanel('garage'));
@@ -528,7 +532,7 @@
   $('setupBack').addEventListener('click',backPanel);
   $('setupClose').addEventListener('click',()=>{if(!busy()){closePanel();quote();}});
   $('setupDialog').addEventListener('cancel',ev=>{ev.preventDefault();if(!busy()){closePanel();quote();}});
-  loadSelection();$('recordCircuit').value=trackId;setRaceUI(false);best=readBest();quote();hud();draw();
+  loadSelection();$('recordCircuit').value=trackId;$('myStats').open=true;setRaceUI(false);best=readBest();quote();hud();draw();
   setInterval(()=>{if(!active()&&!root.GridAccountBetaLocked){const ms=T.read();$('sgArcadeTime').textContent=learn?'Free practice':T.format(ms)+' left';$('setupWallet').textContent='◉ '+root.GridClubCredits.balance()+(learn?' · Free practice':' · '+T.format(ms)+' left');if(mode==='postrace'){$('raceAgain').disabled=starting||root.GridAccountBetaLocked||(!learn&&!T.canPlay(owner));$('finishAddTime').hidden=learn||T.canPlay(owner);$('finishTime').textContent=learn?'Free practice':'Arcade time remaining: '+T.format(ms);}if(panel==='car'&&!learn){$('price').textContent=ms>0?'Arcade time remaining: '+T.format(ms):'Arcade time has expired.';if(!T.canPlay(owner)){$('start').disabled=true;$('earn').hidden=false;}}}},1000);
 
 })(globalThis,document);
