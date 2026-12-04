@@ -82,7 +82,8 @@
     if(next==='garage'&&panel==='car'){garageReturn={track:trackId,car:carId};}
     panel=next;syncSelection();$('setupStatus').textContent='';refreshPanel();quote();
     const dialog=$('setupDialog');if(!dialog.open)dialog.showModal();
-    $(next==='circuit'?'circuitPicker':'carPicker').focus?.();
+    dialog.scrollTop=0;
+    $('setupTitle').focus?.({preventScroll:true});
   }
   function closePanel(commit=false){
     if(panel==='home')return;
@@ -103,7 +104,9 @@
     const qualified=unlocked(trackId);
     $('circuitAvailability').hidden=qualified;
     $('circuitAvailability').textContent=qualified?'':'🔒 Qualify on '+prior.name.replace(/ Circuit$/i,'')+' · '+fmt(prior.qualify);
-    $('circuitInfo').textContent=E.laps+' lap'+(E.laps===1?'':'s')+' · '+E.circuit.description+(E.circuit.qualify?' · Qualifying lap: '+fmt(E.circuit.qualify)+' or faster':' · Final circuit');
+    $('circuitLaps').textContent=String(E.laps);
+    $('qualifyingRow').hidden=E.circuit.qualify==null;
+    $('circuitQualifying').textContent=E.circuit.qualify==null?'':fmt(E.circuit.qualify);
     $('carInfo').textContent=E.vehicle.description;
     $('carSpeed').textContent=E.gears[E.maxGear-1];
     $('carGears').textContent=E.maxGear;

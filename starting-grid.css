@@ -143,3 +143,11 @@ body.sg-racing{overflow:hidden;overscroll-behavior:none;touch-action:none;-webki
 #setupDialog #chooseCar,#setupDialog #start,#setupDialog #buyCar{min-height:48px;font-size:16px}
 #setupDialog #price,#setupDialog .raceSelection,#setupStatus{text-align:center;margin:0;color:#e0b9c4;font-size:13px}
 #setupStatus{margin-top:9px;color:#f2cd87;font-weight:700}#setupStatus:empty{display:none}
+
+/* Keep the entire selection dialog below the iOS status-bar fade and above the home indicator. */
+#setupDialog{--sg-safe-top:max(68px,calc(env(safe-area-inset-top,0px) + 16px));--sg-safe-bottom:max(24px,calc(env(safe-area-inset-bottom,0px) + 12px));position:fixed;inset:var(--sg-safe-top) 0 var(--sg-safe-bottom);height:max-content;max-height:calc(100vh - var(--sg-safe-top) - var(--sg-safe-bottom));max-height:calc(100dvh - var(--sg-safe-top) - var(--sg-safe-bottom));margin:auto;scroll-padding-top:70px}
+#setupTitle:focus{outline:none}
+#setupDialog .courseThumb,#setupDialog .carThumb{width:min(100%,330px,34dvh)}
+#setupDialog .best{min-height:36px;gap:8px}
+#setupDialog .best strong{white-space:nowrap}
+@media(orientation:landscape) and (max-height:500px){#setupDialog{--sg-safe-top:max(12px,calc(env(safe-area-inset-top,0px) + 8px));--sg-safe-bottom:max(12px,calc(env(safe-area-inset-bottom,0px) + 8px))}}
