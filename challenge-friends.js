@@ -50,18 +50,25 @@ function mount(who,client){
    list.append(card);
   }
  }
+ const methods=[['cfMethodFriends','cfAddFriendsPanel'],['cfMethodUsername','cfAddUsernamePanel'],['cfMethodLink','cfAddLinkPanel']];
+ function selectMethod(id){
+  for(const [buttonId,panelId] of methods){const active=buttonId===id;$(buttonId).setAttribute('aria-pressed',String(active));$(panelId).hidden=!active;}
+  say('');
+ }
+ for(const [id] of methods)$(id).onclick=()=>selectMethod(id);
  function addParticipant(p){
-  if(participants.length>=7){say('A challenge can contain up to eight participants.');return;}
-  if(p.username&&participants.some(q=>q.username?.toLowerCase()===p.username.toLowerCase())){say('This player is already selected.');return;}
-  participants.push({...p,sponsor:true});say('');renderParticipants();update();
+  if(participants.length>=7){say('A challenge can contain up to eight participants.');return false;}
+  if(p.username&&participants.some(q=>q.username?.toLowerCase()===p.username.toLowerCase())){say('This player is already selected.');return false;}
+  participants.push({...p,sponsor:true});say('');renderParticipants();update();return true;
  }
  function renderParticipants(){
   const list=$('cfParticipants'),friends=$('cfFriendSelect');list.replaceChildren();friends.replaceChildren();
   const host=node('div',undefined,'cfParticipant');host.append(node('strong','You (Host)'),node('small','Host entry','abHint'));list.append(host);
   for(const p of participants){const r=node('div',undefined,'cfParticipant'),h=node('div',undefined,'cfGameHead');h.append(node('strong',p.username||'Invitation link seat'),button('Remove',()=>{participants.splice(participants.indexOf(p),1);renderParticipants();update();},'cfSmall'));r.append(h,choice('Entry payment',[['host','I’ll cover their entry'],['self','They cover their own entry']],p.sponsor?'host':'self',v=>{p.sponsor=v==='host';update();}));list.append(r);}
-  if(available.length){for(const p of available){const b=button(p.username+' +',()=>addParticipant({username:p.username,player_id:p.player_id}),'cfFriendPick');b.disabled=participants.length>=7||participants.some(q=>q.player_id===p.player_id||q.username?.toLowerCase()===p.username.toLowerCase());friends.append(b);}}else friends.append(node('small',registered?'No accepted friends loaded. You can enter a username.':'Sign in to load your Griddi Friends.','abHint'));
+  if(available.length){for(const p of available){const added=participants.some(q=>q.player_id===p.player_id||q.username?.toLowerCase()===p.username.toLowerCase());const b=button('',()=>addParticipant({username:p.username,player_id:p.player_id}),'cfFriendPick');const mark=node('span',added?'✓':'+','cfFriendMark');mark.setAttribute('aria-hidden','true');b.append(node('span',p.username,'cfFriendName'),mark);b.setAttribute('aria-label',p.username+(added?', already added':', add participant'));b.disabled=participants.length>=7||added;friends.append(b);}}else friends.append(node('small',registered?'No accepted friends loaded. Try By usernames or By share link.':'Sign in to load your Griddi Friends.','abHint'));
+  $('cfAddUsername').disabled=$('cfAddLink').disabled=participants.length>=7;
  }
- $('cfAddUsername').onclick=()=>{const field=$('cfUsername'),username=field.value.trim();if(!/^[A-Za-z][A-Za-z0-9]{2,23}$/.test(username)){say('Enter a valid Griddi username.');return;}addParticipant({username});field.value='';};
+ $('cfUsernameForm').onsubmit=e=>{e.preventDefault();const field=$('cfUsername'),username=field.value.trim();if(!/^[A-Za-z][A-Za-z0-9]{2,23}$/.test(username)){say('Enter a valid Griddi username.');return;}if(addParticipant({username}))field.value='';};
  $('cfAddLink').onclick=()=>addParticipant({link:true});
  name.addEventListener('input',update);duration.addEventListener('change',update);free.addEventListener('change',update);
  review.onclick=()=>{
@@ -72,7 +79,7 @@ function mount(who,client){
   const cost=costs();list.append(node('p','Estimated entry: you ◉ '+cost.host+' · other players ◉ '+cost.others));p.hidden=false;hub?.review({title:name.value.trim(),hours:Number(duration.value),free:free.checked,parent:rematch?.id,games:[...selected.values()],participants:participants.map(x=>({...x}))});p.scrollIntoView({block:'nearest',behavior:'smooth'});
  };
  function openComposer(previous,serverSettings){
-  settings=serverSettings;rematch=previous;selected.clear();participants.splice(0);name.value=previous?('Rematch: '+previous.title).slice(0,60):'';duration.value='72';free.checked=false;free.disabled=!!settings&&!settings.free_available;
+  settings=serverSettings;rematch=previous;selected.clear();participants.splice(0);$('cfUsername').value='';selectMethod('cfMethodFriends');name.value=previous?('Rematch: '+previous.title).slice(0,60):'';duration.value='72';free.checked=false;free.disabled=!!settings&&!settings.free_available;
   $('cfEntryPolicy').textContent=price()+' Club Credits per paid participant. '+(rematch?'Rematch uses the same games. ':'Rematches: '+(settings?.rematch_price??10)+' credits per paid participant. ')+'No prizes.';
   if(previous){for(const g of previous.games||[])selected.set(g.game,{game:g.game,difficulty:g.difficulty});for(const m of previous.members||[]){if(m.status==='accepted'&&m.id!==previous.member_id&&m.username&&participants.length<7)participants.push({username:m.username,sponsor:true});}}
   renderGames();renderParticipants();update();
