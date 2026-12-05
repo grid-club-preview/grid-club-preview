@@ -28,7 +28,7 @@ function loadScript(src){return new Promise((ok,bad)=>{const s=document.createEl
 function lock(){
  if(root.GridAccountBetaLocked)return;
  root.GridAccountBetaLocked=true;
- root.GridBetaWalletSession?.stop();
+ root.GridBetaWalletSession?.stop();root.GridAuthoritativeWalletSession?.stop();
  document.body.inert=true;
  // Hide existing game state immediately. Reload instead of changing namespace mid-game.
  document.documentElement.style.visibility='hidden';
@@ -59,6 +59,7 @@ function setIdentity(who){
 }
 async function initWallet(who){
  if(offline||who.kind!=='account')return;
+ try{const server=root.GridAuthoritativeWallet?.create(who,root.GridAccountBetaClient);if(server){root.GridAuthoritativeWalletSession=server;void server.profile().catch(()=>{});}}catch(_){}
  try{const wallet=root.GridBetaWallet?.attach(who,root.GridAccountBetaClient,root.GridPlayerStorage);if(wallet){root.GridPlayerStorage=wallet.store;root.GridBetaWalletSession=wallet;await wallet.initialize();}}catch(_){console.warn('Beta cloud wallet unavailable; device save preserved');}
 }
 let beta;

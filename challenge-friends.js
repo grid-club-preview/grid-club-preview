@@ -1,4 +1,4 @@
-/* Friends Challenge setup prototype: no challenge RPC, no wallet debit, no invitation send. */
+/* Friends Challenge composer. Submission is gated by the server portal. */
 (function(root){
 'use strict';
 const doc=root.document,$=id=>doc.getElementById(id);
@@ -19,23 +19,26 @@ const button=(text,fn,cls='abSecondary')=>{const n=node('button',text,cls);n.typ
 function choice(label,values,selected,onchange){
  const wrap=node('label',label,'cfField'),s=node('select');for(const item of values){const [value,text]=Array.isArray(item)?item:[item,item];const o=node('option',text);o.value=value;s.append(o);}s.value=String(selected);s.addEventListener('change',()=>onchange(s.value));wrap.append(s);return wrap;
 }
-function pricing(participants,free){let freeSeats=free?4:0,host=0,others=0;for(const p of [{sponsor:true},...participants]){if(freeSeats>0){freeSeats--;continue;}if(p.sponsor)host+=20;else others+=20;}return {host,others};}
+function pricing(participants,free,price=20,allowance=4){let freeSeats=free?allowance:0,host=0,others=0;for(const p of [{sponsor:true},...participants]){if(freeSeats>0){freeSeats--;continue;}if(p.sponsor)host+=price;else others+=price;}return {host,others};}
 function mount(who,client){
  if(!$('cfForm'))return;
- $('cfForm').hidden=false;
+ $('cfForm').hidden=true;
  const registered=who.kind==='account'&&!!client;
  $('cfGuest').hidden=registered;
- const selected=new Map(),participants=[],available=[];
+ const selected=new Map(),participants=[],available=[];let rematch=null,hub=null,settings=null;
  const status=$('cfStatus'),name=$('cfName'),duration=$('cfDuration'),free=$('cfFree'),review=$('cfReview');
  const say=t=>{status.textContent=t;status.hidden=!t;};
+ const price=()=>rematch?(settings?.rematch_price??10):(settings?.entry_price??20);
+ const costs=()=>pricing(participants,free.checked,price(),settings?.free_seats??4);
  function update(){
-  const {host,others}=pricing(participants,free.checked);$('cfHostCost').textContent='◉ '+host;$('cfOtherCost').textContent='◉ '+others;
+  const {host,others}=costs();$('cfHostCost').textContent='◉ '+host;$('cfOtherCost').textContent='◉ '+others;
   $('cfGameCount').textContent=selected.size+' of 4';$('cfParticipantCount').textContent=(participants.length+1)+' of 8';
   review.disabled=!selected.size||!participants.length||!name.value.trim();
-  $('cfReviewPanel').hidden=true;
+  $('cfReviewPanel').hidden=true;const create=$('cfCreate');if(create)create.disabled=true;
  }
  function renderGames(){
   const list=$('cfSelectedGames'),picker=$('cfGamePicker');list.replaceChildren();picker.replaceChildren();
+  if(rematch){for(const config of selected.values())list.append(node('p',(games.find(g=>g.id===config.game)?.name||config.game)+' · '+config.difficulty));picker.append(node('small','Rematch uses the same game configurations.','abHint'));return;}
   for(const g of games){const add=button(g.icon+'  '+g.name,()=>{if(selected.size>=4||selected.has(g.id))return;selected.set(g.id,{game:g.id,difficulty:g.choices[0],circuit:'beginner',car:'club',laps:2,corners:10,feature:'none',profile:'balanced',gearCount:2});renderGames();update();},'cfGamePick');add.disabled=selected.has(g.id)||selected.size>=4;picker.append(add);}
   if(!selected.size)list.append(node('p','Select up to four different games from Puzzle Deck or Arcade.','abHint'));
   for(const [id,config] of selected){const g=games.find(x=>x.id===id),card=node('div',undefined,'cfSelected'),head=node('div',undefined,'cfGameHead');head.append(node('strong',g.icon+'  '+g.name),button('Remove',()=>{selected.delete(id);renderGames();update();},'cfSmall'));card.append(head);
@@ -66,9 +69,16 @@ function mount(who,client){
   const p=$('cfReviewPanel'),list=$('cfReviewDetails');list.replaceChildren();
   list.append(node('strong',name.value.trim()),node('p',selected.size+' games · '+(participants.length+1)+' players · '+duration.options[duration.selectedIndex].textContent));
   for(const c of selected.values()){const g=games.find(x=>x.id===c.game);const text=c.game==='starting_grid'?(c.difficulty==='Custom circuit'?c.corners+' corners · '+c.laps+' laps · '+c.feature:c.circuit+' · '+c.car):c.difficulty;list.append(node('p',g.name+' · '+text));}
-  const cost=pricing(participants,free.checked);list.append(node('p','Estimated entry: you ◉ '+cost.host+' · other players ◉ '+cost.others));p.hidden=false;p.scrollIntoView({block:'nearest',behavior:'smooth'});
+  const cost=costs();list.append(node('p','Estimated entry: you ◉ '+cost.host+' · other players ◉ '+cost.others));p.hidden=false;hub?.review({title:name.value.trim(),hours:Number(duration.value),free:free.checked,parent:rematch?.id,games:[...selected.values()],participants:participants.map(x=>({...x}))});p.scrollIntoView({block:'nearest',behavior:'smooth'});
  };
- renderGames();renderParticipants();update();
+ function openComposer(previous,serverSettings){
+  settings=serverSettings;rematch=previous;selected.clear();participants.splice(0);name.value=previous?('Rematch: '+previous.title).slice(0,60):'';duration.value='72';free.checked=false;free.disabled=!!settings&&!settings.free_available;
+  $('cfEntryPolicy').textContent=price()+' Club Credits per paid participant. '+(rematch?'Rematch uses the same games. ':'Rematches: '+(settings?.rematch_price??10)+' credits per paid participant. ')+'No prizes.';
+  if(previous){for(const g of previous.games||[])selected.set(g.game,{game:g.game,difficulty:g.difficulty});for(const m of previous.members||[]){if(m.status==='accepted'&&m.id!==previous.member_id&&m.username&&participants.length<7)participants.push({username:m.username,sponsor:true});}}
+  renderGames();renderParticipants();update();
+ }
+ hub=root.GridChallengeHub?.mount(who,client,openComposer)||null;
+ if(!hub){$('cfForm').hidden=false;openComposer(null,null);}
  if(registered){void (async()=>{try{const {data,error}=await client.rpc('gc_social',{p_action:'list',p_args:{}});if(error||root.GridAccountBetaLocked||root.GridAccountPinnedPlayer!==who.playerId)return;available.push(...data.filter(p=>p.status==='accepted'));renderParticipants();}catch(_){say('Friends list unavailable; you can enter usernames manually.');}})();}
 }
 root.GridChallengeDraft=Object.freeze({mount,pricing});
