@@ -12,7 +12,7 @@ function rememberLink(){
 rememberLink();
 function mount(who,client){
  const panel=el('gcFriendsPanel'),inbox=el('gcSocialInbox'),home=el('accountBetaProfile'),arcade=doc.querySelector('.arcadeBrand');
- const status=el('gcFriendsStatus');
+ const status=el('gcFriendsStatus'),inboxStatus=el('gcInboxStatus');
  if(!panel&&!home&&!arcade)return;
  if(panel)panel.hidden=false;
  if(who.kind!=='account'||!client){
@@ -30,10 +30,10 @@ function mount(who,client){
   if(error)throw Error(error.message||'Friends unavailable.');
   return data;
  }
- const message=(s='')=>{if(status&&current()){status.textContent=s;status.hidden=!s;}};
- function action(label,fn){const b=make('button',label,'abSecondary gcSocialAction');b.type='button';b.addEventListener('click',()=>void run(fn));return b;}
- function row(parent,title,sub,buttons=[]){
-  const r=make('div',undefined,'gcSocialRow'),copy=make('div',undefined,'gcSocialCopy');copy.append(make('strong',title),make('small',sub));r.append(copy);
+ const message=(s='',notice=false)=>{const target=notice?inboxStatus:status;if(target&&current()){target.textContent=s;target.hidden=!s;}};
+ function action(label,fn,notice=false){const b=make('button',label,'abSecondary gcSocialAction');b.type='button';b.addEventListener('click',()=>void run(fn,notice));return b;}
+ function row(parent,title,sub,buttons=[],inline=false){
+  const r=make('div',undefined,inline?'gcSocialRow gcSocialFriendRow':'gcSocialRow'),copy=make('div',undefined,'gcSocialCopy');copy.append(make('strong',title),make('small',sub));r.append(copy);
   if(buttons.length){const a=make('div',undefined,'gcSocialActions');a.append(...buttons);r.append(a);}
   parent.append(r);
  }
@@ -45,13 +45,13 @@ function mount(who,client){
    const remove=action(p.status==='accepted'?'Remove':p.outgoing?'Cancel':'Decline',async()=>{if(p.status==='accepted'&&!root.confirm('Remove '+p.username+' from your friends?'))return;await rpc('remove',args(p));});
    const block=action('Block',async()=>{if(root.confirm('Block '+p.username+'?'))await rpc('block',args(p));});
    const buttons=p.status==='pending'&&!p.outgoing?[action('Accept',()=>rpc('accept',args(p))),remove,block]:[remove,block];
-   row(target,p.username,p.status==='accepted'?'Friend':p.outgoing?'Request sent':'Incoming request',buttons);
+   row(target,p.username,p.status==='accepted'?'Friend':p.outgoing?'Request sent':'Incoming request',buttons,p.status==='accepted');
   }
   if(!blocks.length)blocked.append(make('p','No blocked players.','abHint'));
   for(const p of blocks)row(blocked,p.username,'Blocked',[action('Unblock',()=>rpc('unblock',args(p)))]);
   el('gcFriendsCount').textContent=String(list.filter(p=>p.status==='accepted').length);
  }
- function renderNotices(list){
+ function renderNotices(list,friends=[]){
   const unread=list.filter(n=>!n.read_at).length;
   if(home){home.textContent=unread?'My Griddi · '+unread:'My Griddi';home.setAttribute('aria-label',unread?'My Griddi, '+unread+' unread notifications':'My Griddi');}
   if(arcade){arcade.classList.toggle('gcSocialUnread',unread>0);arcade.setAttribute('aria-label',unread?'My Griddi, '+unread+' unread notifications':'My Griddi');}
@@ -60,7 +60,18 @@ function mount(who,client){
   const target=el('gcInboxList');target.replaceChildren();
   if(!list.length)target.append(make('p','No notifications yet.','abHint'));
   const labels={friend_request:'Friend request',friend_accepted:'Friend request accepted',challenge_invite:'Challenge invitation',challenge_accepted:'Challenge accepted',challenge_complete:'Challenge completed',challenge_reminder:'Challenge reminder',duel_invite:'Duel invitation'};
-  for(const n of list){const buttons=n.read_at?[]:[action('Mark read',()=>rpc('mark_read',{id:n.id}))];row(target,n.username,labels[n.kind]||'Notification',buttons);}
+  for(const n of list){
+   const incoming=n.kind==='friend_request'&&friends.find(p=>p.player_id===n.actor&&p.status==='pending'&&!p.outgoing);
+   let buttons=[];
+   if(incoming){
+    buttons=[action('Accept',()=>rpc('accept',args(incoming)),true),action('Decline',async()=>{
+     const latest=await rpc('list');
+     if(!latest.some(p=>p.player_id===incoming.player_id&&p.status==='pending'&&!p.outgoing))return;
+     await rpc('remove',args(incoming));
+    },true)];
+   }else if(!n.read_at)buttons=[action('Mark read',()=>rpc('mark_read',{id:n.id}),true)];
+   row(target,n.username,labels[n.kind]||'Notification',buttons);
+  }
  }
  async function refresh(force=false){
   if(!current()||doc.hidden||(!force&&pending))return;
@@ -70,15 +81,15 @@ function mount(who,client){
    try{
     const data=await Promise.all([rpc('notifications'),...(panel?[rpc('list'),rpc('blocked')]:[])]);
     if(!current()||k!==epoch)return;
-    renderNotices(data[0]);if(panel)renderFriends(data[1],data[2]);
+    renderNotices(data[0],data[1]||[]);if(panel)renderFriends(data[1],data[2]);
    }catch(e){if(panel)message('Friends unavailable. Reconnect and try again.');}
   })();
   try{await refreshing;}finally{refreshing=null;}
  }
- async function run(fn){
-  if(pending||!current())return;pending=true;message();
+ async function run(fn,notice=false){
+  if(pending||!current())return;pending=true;message('',notice);
   try{await fn();if(current())await refresh(true);}
-  catch(e){message(e.message||'Could not complete request.');}
+  catch(e){message(e.message||'Could not complete request.',notice);}
   finally{pending=false;}
  }
  if(panel){

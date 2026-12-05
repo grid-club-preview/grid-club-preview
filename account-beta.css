@@ -63,3 +63,10 @@
 .abMyGriddi #gcFriendsPanel .gcSocialBody details[open] > summary::after{transform:rotate(-90deg)}
 
 .accountBeta .abDestinationFriends{background:#26798e;border-color:#60b1c2;color:#f2fdff}.accountBeta .abDestinationFriends .abDestinationMark{background:#164a5d}.accountBeta .gcWalletSyncStatus{margin:10px 0 0;font-size:12px;overflow-wrap:anywhere}
+
+/* Keep accepted friend actions alongside the username; wrap long names safely. */
+.abMyGriddi .gcSocialFriendRow{grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}
+.abMyGriddi .gcSocialFriendRow .gcSocialCopy{min-width:0;overflow-wrap:anywhere}
+.abMyGriddi .gcSocialFriendRow .gcSocialActions{justify-content:flex-end}
+.abMyGriddi #gcInboxStatus{margin:0;padding:0 18px 18px}
+@media(max-width:340px){.abMyGriddi .gcSocialFriendRow .gcSocialAction{padding-inline:8px}}
