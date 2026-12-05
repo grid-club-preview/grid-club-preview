@@ -10,6 +10,13 @@ const reduced=()=>!!root.matchMedia?.('(prefers-reduced-motion: reduce)').matche
 const duration=w=>reduced()?120:(w.words||w.power?320:160),fallDuration=()=>reduced()?0:160;
 const board=$('towersBoard'),cells=Array.from({length:E.W*E.H},()=>{const el=doc.createElement('div');el.className='twCell';board.append(el);return el;});
 const mini=$('twMini'),miniCells=Array.from({length:E.W*E.H},()=>{const el=doc.createElement('div');el.className='twCell';mini.append(el);return el;});
+const inGame=()=>phase==='playing'||phase==='countdown';
+// Restrict gestures only during gameplay; menus and illustrated help retain normal zoom.
+let lastTouch=null;
+function blockGameGesture(ev){if(inGame()&&ev.cancelable)ev.preventDefault();}
+doc.addEventListener('dblclick',blockGameGesture,{passive:false});
+for(const type of ['gesturestart','gesturechange'])doc.addEventListener(type,blockGameGesture,{passive:false});
+doc.addEventListener('touchend',ev=>{if(!inGame()){lastTouch=null;return;}const t=ev.changedTouches?.[0];if(!t||ev.touches?.length)return;const now=performance.now(),interactive=!!ev.target?.closest?.('button,a,input,select,textarea,summary,[role="button"]');if(!interactive&&lastTouch&&now-lastTouch.at<350&&Math.hypot(t.clientX-lastTouch.x,t.clientY-lastTouch.y)<32&&ev.cancelable)ev.preventDefault();lastTouch=interactive?null:{at:now,x:t.clientX,y:t.clientY};},{passive:false});
 const ready=()=>!paused&&!doc.hidden&&!root.GridAccountBetaLocked&&T.read()>0;
 function clock(){const ms=T.read(),d=T.indicator(ms);$('twTime').textContent=T.format(ms);$('twPaused').hidden=phase==='playing'&&!paused&&ms>0;$('twDial').style.background='conic-gradient(from 0deg,#46383f '+((1-d.fraction)*360)+'deg,var(--'+d.tone+') 0deg)';return ms;}
 function tile(el,v,extra=''){const cls='twCell'+(v?' filled '+(v.stone?'stone':v.rainbow?'rainbow':'kind'+v.kind+(v.shuffle?' shuffleTile':v.charged?(v.spin?' spinning':' charged'):'')):'')+(extra?' '+extra:'');if(el.className!==cls)el.className=cls;const letter=v?(v.stone?'':E.LETTERS[v.kind]):'';if(el.textContent!==letter)el.textContent=letter;el.setAttribute('aria-label',v?v.stone?'Stone':letter+(v.rainbow?' rainbow':v.shuffle?' shuffle power tile':v.charged?(v.spin?' rotating power tile':' electrical power tile'):''):'Empty');}
@@ -18,6 +25,7 @@ function paintMini(now=performance.now()){
  const w=miniEffect?.waves[miniEffect.index],data=w?E.decode(w.b):E.decode(miniPacket.b);
  miniCells.forEach((el,i)=>{const v=data[Math.floor(i/E.W)][i%E.W],extra=w?(w.c.includes(i)?'spellClear':w.x.includes(i)?'blastClear':''):'';tile(el,v,extra);});
  $('twThreat').textContent=w?'GRIDDI!':miniPacket.a?'Attack ×'+miniPacket.a:miniPacket.h?'GRIDDI chance!':'';
+ mini.classList?.toggle('twExplosionActive',inGame()&&miniPacket.a>0);
  mini.setAttribute('aria-label','Opponent tower, '+miniPacket.g+' GRIDDI, '+miniPacket.a+' attack moves');
 }
 function queueMini(p,now){miniPacket=p;if(p.w?.length){miniQueue.push(...p.w);if(!miniEffect){miniEffect={waves:miniQueue.splice(0),index:0,until:now+320};}}paintMini(now);}
@@ -53,6 +61,8 @@ function sync(now){
  if(events.length)paint();
 }
 function paint(){
+ doc.documentElement?.classList.toggle('twGameActive',inGame());if(!inGame())lastTouch=null;
+ board.classList?.toggle('twExplosionActive',inGame()&&!!state?.attack);mini.classList?.toggle('twExplosionActive',inGame()&&!!duel&&duel.players[1].attack>0);
  const ms=clock();$('twTitle').textContent=phase==='menu'?'Towers':names[mode];$('twScore').textContent=state?.score||0;$('twBest').textContent=duel?duel.players[1].words:best;$('twBestLabel').textContent=duel?'Opponent GRIDDI':'Best';$('twMenuBest').textContent=bestFor('towers');$('twPowerBest').textContent=bestFor('power');$('twWords').textContent=state?.words||0;
  $('twMenu').hidden=phase!=='menu';$('twGame').hidden=phase==='menu';$('twResult').hidden=phase!=='over';$('twControls').hidden=phase!=='playing';$('twEnd').hidden=phase!=='playing';$('twCountdown').hidden=phase!=='countdown'&&performance.now()>=goUntil;
  $('twOpponent').hidden=!duel;$('twPowersPanel').hidden=mode==='towers';$('twPower').hidden=mode==='towers';$('twGame').className=duel?'twDuel':mode==='towers'?'twClassic':'';

@@ -77,3 +77,14 @@ body.towers-page .twShell{width:100%;max-width:none;height:100vh;height:100dvh;m
 @media(prefers-reduced-motion:reduce){.twCell.colourClear::after{animation:none;opacity:.25}}
 
 @media(orientation:landscape) and (max-height:550px){.twDuel .twShuffleTargets{grid-column:1;grid-row:2}.twDuel .twShuffleTargets button{min-height:23px!important}}
+
+/* Only the live play surface suppresses double-tap/pinch gestures. Keep quick button taps intact. */
+html.twGameActive,html.twGameActive body.towers-page,html.twGameActive .twShell{touch-action:none;overscroll-behavior:none}
+html.twGameActive .twShell *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* GRIDDI attack/bonus window: warm ember perimeter, no extra board space or obstructed tiles. */
+.twBoard.twExplosionActive,.twMini.twExplosionActive{border-color:#ffb04c;box-shadow:0 0 0 2px #f77728,0 0 10px 3px #ff692b80,inset 0 0 5px #ffad5070;animation:twEmber 1.25s ease-in-out infinite alternate}
+.twMini.twExplosionActive{box-shadow:0 0 0 1px #f77728,0 0 5px #ff692b90;animation:none}
+@keyframes twEmber{0%{box-shadow:0 0 0 2px #f77728,0 0 8px 2px #ff692b70,inset 0 0 4px #ffad5050}100%{box-shadow:0 0 0 2px #ffc05a,0 0 14px 4px #ff692b90,inset 0 0 6px #ffad5070}}
+/* Incoming power outline remains distinct from the persistent fire border. */
+.twBoard.twExplosionActive.twUnderAttack,.twMini.twExplosionActive.twUnderAttack{outline:2px solid var(--attack-color,#fff1bc);outline-offset:4px}
+@media(prefers-reduced-motion:reduce){.twBoard.twExplosionActive{animation:none}}
