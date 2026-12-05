@@ -7,7 +7,7 @@ const tile=(kind,charged=false,spin=false)=>({kind,charged:!!charged,spin:!!char
 const snapshot=board=>board.map(row=>row.map(v=>v?{...v}:null));
 const letter=v=>v&&!v.stone?LETTERS[v.kind]:null;
 function random(s,key='seed'){s[key]=(Math.imul(s[key],1664525)+1013904223)>>>0;return s[key]/4294967296;}
-function piece(s){return Array.from({length:3},()=>{const kind=Math.floor(random(s,'pieceSeed')*6),roll=random(s,'pieceSeed');if(s.mode==='towers')return tile(kind);if(roll<.004)return {...tile(0),rainbow:true};return tile(kind,roll<.074,s.mode==='power'||roll<.039);});}
+function piece(s){return Array.from({length:3},()=>{const kind=Math.floor(random(s,'pieceSeed')*6),roll=random(s,'pieceSeed');if(s.mode==='towers')return tile(kind);if(roll<.004)return {...tile(0),rainbow:true};if(roll<.004+1/150)return {...tile(kind),shuffle:true};return tile(kind,roll<.074+1/150,s.mode==='power'||roll<.039+1/150);});}
 function pushPower(s,p){s.vault.push(p);if(s.vault.length>MAX_POWERS)s.vault.shift();}
 function matches(board){
  const cells=new Set(),wordCells=new Set();let words=0;
@@ -29,7 +29,7 @@ function matches(board){
  return {cells:[...cells].sort((a,b)=>a-b),wordCells:[...wordCells],words};
 }
 function gravity(board){const moves=[];for(let c=0;c<W;c++){let target=H-1;for(let r=H-1;r>=0;r--)if(board[r][c]){const v=board[r][c];board[r][c]=null;board[target][c]=v;if(target!==r)moves.push({from:r*W+c,to:target*W+c,rows:target-r});target--;}while(target>=0)board[target--][c]=null;}return moves;}
-function collect(s,v){if(s.mode==='towers'||v.stone)return;if(v.rainbow)pushPower(s,{type:'rainbow',kind:0});else if(v.charged)pushPower(s,{type:v.spin||s.mode==='power'?'defensive':'offensive',kind:v.kind});}
+function collect(s,v){if(s.mode==='towers'||v.stone)return;if(v.rainbow)pushPower(s,{type:'rainbow',kind:0});else if(v.shuffle)pushPower(s,{type:'shuffle',kind:v.kind});else if(v.charged)pushPower(s,{type:v.spin||s.mode==='power'?'defensive':'offensive',kind:v.kind});}
 function resolve(s,source='manual'){
  const waves=[],startedActive=s.attack>0;while(true){const m=matches(s.board);if(!m.cells.length)break;
   const before=snapshot(s.board),explosionCells=[],excluded=new Set(m.cells),wordSet=new Set(m.wordCells),ordinary=m.cells.filter(i=>!wordSet.has(i)),active=s.attack>0;
@@ -74,23 +74,27 @@ function clusterPlan(s,kind){
   const cost=missing.length*100+target.reduce((sum,i)=>sum+Math.min(...own.map(j=>Math.abs(i%W-j%W)+Math.abs(Math.floor(i/W)-Math.floor(j/W)))),0);if(!best||cost<best.cost)best={missing,donors,cost};
  }if(best)return best;}return null;
 }
-function canPower(s,opponent=null){if(s.status!=='playing'||!s.vault.length)return false;const p=s.vault.at(-1);
+function canShuffle(s){return !!s&&s.status==='playing'&&new Set(coords(s,v=>!v.stone).map(i=>at(s,i).kind)).size>=2;}
+function shuffleBoard(s,source='power'){if(!canShuffle(s))return false;const indices=coords(s,v=>!v.stone),tiles=indices.map(i=>at(s,i)),original=tiles.slice();for(let i=tiles.length-1;i>0;i--){const j=Math.floor(random(s)*(i+1));[tiles[i],tiles[j]]=[tiles[j],tiles[i]];}if(tiles.every((v,i)=>v.kind===original[i].kind)){const k=tiles.findIndex(v=>v.kind!==tiles[0].kind);[tiles[0],tiles[k]]=[tiles[k],tiles[0]];}indices.forEach((i,k)=>put(s,i,tiles[k]));resolve(s,source);protectActive(s);return true;}
+function canPower(s,opponent=null,target='self'){if(s.status!=='playing'||!s.vault.length)return false;const p=s.vault.at(-1);
+ if(p.type==='shuffle')return canShuffle(target==='opponent'?opponent:s);
  if(p.type==='rainbow')return s.board[H-1].some(Boolean);
  if(p.type==='offensive')return !!opponent&&coords(opponent,v=>!v.stone&&v.kind===p.kind).length>0;
  return p.type==='defensive'&&!!clusterPlan(s,p.kind);
 }
 function petrify(s,kind){if(s.status!=='playing')return -1;const a=coords(s,v=>!v.stone&&v.kind===kind);if(!a.length)return -1;const i=a[Math.floor(random(s)*a.length)];put(s,i,{kind:0,stone:true});s.waves=[];return i;}
-function usePower(s,opponent=null){
- if(!canPower(s,opponent))return false;const p=s.vault.pop();s.waves=[];
+function usePower(s,opponent=null,target='self'){
+ if(!canPower(s,opponent,target))return false;const p=s.vault.pop();s.waves=[];
  if(p.type==='offensive')return {type:'stone',kind:p.kind};
+ if(p.type==='shuffle'){if(target==='opponent')return {type:'shuffleAttack',kind:p.kind};shuffleBoard(s);return {type:'shuffle',kind:p.kind};}
  if(p.type==='rainbow'){const before=snapshot(s.board),cells=[];for(let c=0;c<W;c++)if(s.board[H-1][c]){cells.push((H-1)*W+c);s.board[H-1][c]=null;}s.score+=cells.length*10;s.cleared+=cells.length;const moves=gravity(s.board),wave={count:cells.length,words:0,power:true,cells,wordCells:cells,explosionCells:[],before,after:snapshot(s.board),moves};resolve(s,'power');s.waves.unshift(wave);}
  else{const plan=clusterPlan(s,p.kind);for(let k=0;k<plan.missing.length;k++){const to=plan.missing[k],from=plan.donors[k],v=at(s,to);put(s,to,at(s,from));put(s,from,v);}resolve(s,'power');}
  protectActive(s);return {type:p.type,kind:p.kind};
 }
-const interval=s=>Math.max(95,850-65*Math.floor(s.elapsed/15000));
-const ALPHABET='.012345abcdefABCDEF#*';
-function encode(b){return b.flat().map(v=>!v?'.':v.stone?'#':v.rainbow?'*':v.charged?(v.spin?'ABCDEF':'abcdef')[v.kind]:String(v.kind)).join('');}
-function decode(code){if(typeof code!=='string'||code.length!==W*H||[...code].some(c=>!ALPHABET.includes(c)))throw Error('Invalid tower snapshot');return Array.from({length:H},(_,r)=>Array.from({length:W},(_,c)=>{const v=code[r*W+c];return v==='.'?null:v==='#'?{kind:0,stone:true}:v==='*'?{...tile(0),rainbow:true}:/[A-F]/.test(v)?tile(v.charCodeAt(0)-65,true,true):/[a-f]/.test(v)?tile(v.charCodeAt(0)-97,true):tile(Number(v));}));}
+const interval=s=>Math.max(300,850-50*Math.floor(s.elapsed/20000));
+const ALPHABET='.012345abcdefABCDEF#*ghijkl';
+function encode(b){return b.flat().map(v=>!v?'.':v.stone?'#':v.rainbow?'*':v.shuffle?'ghijkl'[v.kind]:v.charged?(v.spin?'ABCDEF':'abcdef')[v.kind]:String(v.kind)).join('');}
+function decode(code){if(typeof code!=='string'||code.length!==W*H||[...code].some(c=>!ALPHABET.includes(c)))throw Error('Invalid tower snapshot');return Array.from({length:H},(_,r)=>Array.from({length:W},(_,c)=>{const v=code[r*W+c];return v==='.'?null:v==='#'?{kind:0,stone:true}:v==='*'?{...tile(0),rainbow:true}:/[g-l]/.test(v)?{...tile(v.charCodeAt(0)-103),shuffle:true}:/[A-F]/.test(v)?tile(v.charCodeAt(0)-65,true,true):/[a-f]/.test(v)?tile(v.charCodeAt(0)-97,true):tile(Number(v));}));}
 function nearWord(board){for(let r=0;r<H;r++)for(let c=0;c<W;c++)for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){let hits=0,holes=0;for(let i=0;i<6;i++){const y=r+i*dr,x=c+i*dc;if(!valid(y,x)){hits=-99;break;}const v=board[y][x];if(!v)holes++;else if(letter(v)==='GRIDDI'[i])hits++;else{hits=-99;break;}}if(hits===5&&holes===1)return true;}return false;}
 function packet(s,seq=0){return {q:seq,b:encode(s.board),n:s.placed,a:s.attack,g:s.words,p:s.vault.length,o:s.status==='over'?1:0,w:s.waves.filter(w=>w.words).map(w=>({b:encode(w.before),c:w.wordCells,x:w.explosionCells,m:w.words})),h:nearWord(s.board)?1:0};}
 function createDuel(seed=Date.now()){return {players:[create(seed,'duel'),create(seed,'duel')],events:[],seq:0,pending:[],elapsed:0,result:null};}
@@ -98,14 +102,14 @@ function emit(d,i,type,extra={}){d.events.push({i,type,...packet(d.players[i],++
 function settle(d){if(d.result!==null)return;const a=d.players.map(s=>s.status==='over');if(a[0]||a[1])d.result=a[0]&&a[1]?'draw':a[0]?'loss':'win';}
 function dispatch(d,i,action,arg){
  if(d.result!==null)return false;const s=d.players[i],other=d.players[1-i],old=s.placed,status=s.status;let result;
- if(action==='power')result=usePower(s,other);else if(action==='move')result=move(s,arg);else if(action==='rotate')result=rotate(s);else if(action==='step')result=step(s);else if(action==='drop')result=drop(s);else return false;
+ if(action==='power')result=usePower(s,other,arg);else if(action==='move')result=move(s,arg);else if(action==='rotate')result=rotate(s);else if(action==='step')result=step(s);else if(action==='drop')result=drop(s);else return false;
  if(action==='power'&&result||s.placed!==old||s.status!==status){
-  const attack=s.outgoing.splice(0);emit(d,i,action==='power'?'power':'placement',{t:attack,k:result?.type==='stone'?result.kind:undefined});
+  const attack=s.outgoing.splice(0);emit(d,i,action==='power'?'power':'placement',{t:attack,k:result?.type==='stone'?result.kind:undefined,sh:result?.type==='shuffleAttack'?1:undefined});
   if(attack.length&&other.status==='playing'){const landed=receive(other,attack);emit(d,1-i,'incoming',{landed});}
-  if(result?.type==='stone')d.pending.push({to:1-i,kind:result.kind,at:d.elapsed+800});settle(d);
+  if(result?.type==='stone'||result?.type==='shuffleAttack')d.pending.push({to:1-i,kind:result.kind,type:result.type,at:d.elapsed+800});settle(d);
  }return result;
 }
-function advanceDuel(d,ms){if(d.result!==null)return;d.elapsed+=Math.max(0,ms);d.players.forEach(s=>s.elapsed=d.elapsed);const ready=d.pending.filter(x=>x.at<=d.elapsed);d.pending=d.pending.filter(x=>x.at>d.elapsed);for(const p of ready){const i=petrify(d.players[p.to],p.kind);emit(d,p.to,'stone',{index:i,k:p.kind,w:[]});}settle(d);}
+function advanceDuel(d,ms){if(d.result!==null)return;d.elapsed+=Math.max(0,ms);d.players.forEach(s=>s.elapsed=d.elapsed);const ready=d.pending.filter(x=>x.at<=d.elapsed);d.pending=d.pending.filter(x=>x.at>d.elapsed);for(const p of ready){if(p.type==='shuffleAttack'){const ok=shuffleBoard(d.players[p.to],'incoming');emit(d,p.to,'shuffle',{ok});continue;}const i=petrify(d.players[p.to],p.kind);emit(d,p.to,'stone',{index:i,k:p.kind,w:[]});}settle(d);}
 function drain(d){return d.events.splice(0);}
 function chooseBot(s){
  if(s.status!=='playing')return null;let best=null;
@@ -117,6 +121,6 @@ function chooseBot(s){
   const value=(q.score-s.score)*.11+(q.words-s.words)*30+q.outgoing.length*3+pairs*2-Math.max(...heights)*3-heights.reduce((a,b)=>a+b*b,0)*.13+(nearWord(q.board)?8:0);if(!best||value>best.value)best={col,rot,value};
  }return best;
 }
-const api=Object.freeze({W,H,LETTERS:Object.freeze(LETTERS),COLORS:Object.freeze(COLORS),MAX_POWERS,empty,tile,create,move,rotate,step,drop,landing,gravity,matches,resolve,pushPower,canPower,usePower,interval,receive,petrify,encode,decode,packet,nearWord,createDuel,dispatch,advanceDuel,drain,chooseBot});
+const api=Object.freeze({W,H,LETTERS:Object.freeze(LETTERS),COLORS:Object.freeze(COLORS),MAX_POWERS,empty,tile,create,move,rotate,step,drop,landing,gravity,matches,resolve,pushPower,canPower,usePower,interval,receive,petrify,shuffleBoard,encode,decode,packet,nearWord,createDuel,dispatch,advanceDuel,drain,chooseBot});
 if(typeof module==='object'&&module.exports)module.exports=api;else root.TowersEngine=api;
 })(globalThis);

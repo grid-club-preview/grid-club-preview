@@ -59,3 +59,21 @@ body.towers-page .twShell{width:100%;max-width:none;height:100vh;height:100dvh;m
 @media(orientation:landscape) and (max-height:550px){.twDuel .twLayout{--rail:270px}.twDuel .twSide{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.twDuel .twOpponent{grid-column:2;grid-row:1/3}.twDuel .twControls{grid-column:3;grid-row:1/3}.twControls{grid-template-rows:repeat(2,minmax(20px,5fr)) minmax(20px,3fr)}.twMini{width:min(100%,calc(var(--board-height)*.35))}.twDuel .twVault{height:min(22cqh,calc(var(--board-height)*.42),95px)}}
 
 @media(orientation:portrait) and (max-height:650px){.twDuel .twSide{gap:2px;--control-unit:min(7cqh,calc(var(--board-height)*.07),44px)}.twDuel .twInventory{gap:2px}.twDuel .twPreview,.twDuel .twPowers{gap:2px}.twDuel .twMini{width:min(100%,calc(var(--board-height)*.105))}.twDuel .twVault{height:min(16cqh,calc(var(--board-height)*.17),108px)}.twDuel .twThreat{font-size:9px}.twDuel .twSide #twPower{font-size:10px}}
+
+/* Calm playing surface: same 6×13 grid, 15% smaller visual board, full height control rail. */
+.twBoard{width:calc(var(--board-height)*6/13*.85);background:#141618;border-color:#41464a;gap:2px}
+.twBoard .twCell:not(.filled),.twMini .twCell:not(.filled){background:#191c1f;border-color:#ffffff09}
+.twMini{background:#141618;border-color:#41464a}.twMini .twCell.filled{color:#211d2980;background-image:none}.twMini .twCell.spellClear,.twMini .twCell.blastClear{color:#211d29}
+.twBoard .twCell.filled{font-size:clamp(12px,4.8cqw,21px);background-image:linear-gradient(150deg,#ffffff18,transparent 55%,#1b132512);box-shadow:inset 0 1px 0 #ffffff45,inset 0 -1px 0 #211d2925}
+.twBoard .twCell.stone{background:linear-gradient(35deg,transparent 42%,#41434a 43%,#41434a 46%,transparent 47%),linear-gradient(130deg,#929299,#5b5e66)}
+.twBoard .twCell.rainbow{background:linear-gradient(135deg,#a18ab9,#7e9dc8,#76b6ad,#d9b96b,#c07883)}
+.twBoard .twCell.charged{box-shadow:inset 0 0 3px #d9f5ff,0 0 2px #95dcff}.twCell.charged::after{filter:none;animation-duration:1.8s}
+.twBoard .twCell.spinning{box-shadow:inset 0 0 2px #fff3c7;animation-duration:2.2s}
+.twCell.colourClear::after{animation:twQuietPop 160ms ease-out both}@keyframes twQuietPop{0%{opacity:.15}40%{opacity:.3}100%{opacity:0}}
+.twFlying{box-shadow:none;opacity:.85}.twUnderAttack{outline-width:2px;box-shadow:0 0 5px var(--attack-color,#fff1bc)}.twThreat{color:#d7c5a7}
+.twCell.shuffleTile,.twPower.shuffleTile{outline:1px solid #e2ddd2;position:relative}.twCell.shuffleTile::after{content:'⇄';position:absolute;right:0;top:0;font-size:.48em;color:#302a38;background:#e2ddd2;border-radius:2px;padding:0 1px}
+.twShuffleTargets{display:grid;grid-template-columns:1fr;gap:3px;flex:none}.twShuffleTargets button{min-height:28px!important;font-size:10px;padding:2px}
+.twHelp{display:grid;gap:8px}.twHelpRow{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid #80516355}.twHelpRow p{margin:0;font-size:14px}.twHelpArt{display:flex;justify-content:center;align-items:center}.twHelpArt svg{width:100%;height:auto;max-height:125px}.twHelpArt .twCell{width:38px;height:38px;aspect-ratio:1;font-size:22px}.twHelpButton{display:grid;place-items:center;background:#a84b5c;border:1px solid #c47787;border-radius:8px;color:white;padding:9px;font-weight:750}.twHelp h3{font-size:16px;margin:10px 0 0}.twHelp>p{margin:0;font-size:14px}
+@media(prefers-reduced-motion:reduce){.twCell.colourClear::after{animation:none;opacity:.25}}
+
+@media(orientation:landscape) and (max-height:550px){.twDuel .twShuffleTargets{grid-column:1;grid-row:2}.twDuel .twShuffleTargets button{min-height:23px!important}}
