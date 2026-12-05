@@ -2,10 +2,10 @@
 (function(root,doc){'use strict';
 const E=root.TowersEngine,T=root.GridClubCredits.arcadeTime,$=id=>doc.getElementById(id);
 const owner=root.crypto.randomUUID?root.crypto.randomUUID():Array.from(root.crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
-const storage=()=>root.GridPlayerStorage||localStorage,key='griddi-towers-best-v1';
+const storage=()=>root.GridPlayerStorage||localStorage,key='griddi-towers-best-v2';
 let state=null,phase='menu',paused=!!doc.hidden,last=0,best=0,effect=null;
 const reduced=()=>!!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const duration=w=>reduced()?120:(w.words||w.power?240:160);
+const duration=w=>reduced()?120:(w.words?320:160);
 const fallDuration=()=>reduced()?0:160;
 try{best=Math.max(0,Number(storage().getItem(key))||0);}catch(_){}
 if(!paused&&!T.begin(owner)){root.location.replace('./arcade.html#time-towers');return;}
@@ -21,11 +21,11 @@ function paint(){
  $('twReplay').hidden=phase==='expired'||!T.canPlay(owner);$('twAdd').hidden=T.canPlay(owner)&&phase!=='expired';
  if(!state)return;
  const landing=E.landing(state),wave=effect?.waves[effect.index],display=wave?(effect.stage==='flash'?wave.before:wave.after):state.board;
- cells.forEach((el,i)=>{const r=Math.floor(i/E.W),c=i%E.W,a=effect?null:state.active;let v=display[r][c],extra='';if(wave&&effect.stage==='flash'&&wave.cells.includes(i))extra=wave.wordCells.includes(i)?'spellClear':'colourClear';if(!v&&a&&c===a.col&&r>=landing&&r<landing+3){v=a.tiles[r-landing];extra='landing';}if(a&&c===a.col&&r>=a.row&&r<a.row+3){v=a.tiles[r-a.row];extra='falling';}tile(el,v,extra);});
+ cells.forEach((el,i)=>{const r=Math.floor(i/E.W),c=i%E.W,a=effect?null:state.active;let v=display[r][c],extra='';if(wave&&effect.stage==='flash'&&wave.cells.includes(i))extra=wave.wordCells.includes(i)?'spellClear':wave.explosionCells.includes(i)?'blastClear':'colourClear';if(!v&&a&&c===a.col&&r>=landing&&r<landing+3){v=a.tiles[r-landing];extra='landing';}if(a&&c===a.col&&r>=a.row&&r<a.row+3){v=a.tiles[r-a.row];extra='falling';}tile(el,v,extra);});
  $('twNext').replaceChildren();state.next.forEach(v=>{const e=doc.createElement('div');tile(e,v);$('twNext').append(e);});
- $('twVault').replaceChildren();for(let i=0;i<E.MAX_POWERS;i++){const el=doc.createElement('div'),p=state.vault[state.vault.length-1-i];el.className='twPower'+(p?(p.type==='griddi'?' griddi':' kind'+p.kind):' vacant')+(p&&i===0?' available':'');el.textContent=p?(p.type==='griddi'?'G':'⚡'+E.LETTERS[p.kind]):'·';if(p)el.setAttribute('aria-label',p.type==='griddi'?'GRIDDI row clear':'Electric '+E.LETTERS[p.kind]);$('twVault').append(el);}
+ $('twVault').replaceChildren();for(let i=0;i<E.MAX_POWERS;i++){const el=doc.createElement('div'),p=state.vault[state.vault.length-1-i];el.className='twPower'+(p?(' kind'+p.kind):' vacant')+(p&&i===0?' available':'');el.textContent=p?('⚡'+E.LETTERS[p.kind]):'·';if(p)el.setAttribute('aria-label','Electric '+E.LETTERS[p.kind]);$('twVault').append(el);}
  $('twPower').disabled=phase!=='playing'||paused||!!effect||!E.canPower(state);
- const w=state.waves;$('twFeedback').textContent=wave?(effect.index>0?'Cascade ×'+(effect.index+1):wave.power?'GRIDDI power!':wave.words?'GRIDDI!':'Colour match!'):w.length?(w.length>1?'Cascade ×'+w.length:w[0].power?'GRIDDI power!':w[0].words?'GRIDDI!':'Colour match!'):'';
+ const w=state.waves;$('twFeedback').textContent=wave?(effect.index>0?'Cascade ×'+(effect.index+1):wave.words?'GRIDDI explosion!':'Colour match!'):w.length?(w.length>1?'Cascade ×'+w.length:w[0].words?'GRIDDI explosion!':'Colour match!'):'';
 }
 function finish(expired=false){if(phase!=='playing')return;phase=expired?'expired':'over';effect=null;state.active=null;
  if(state.score>best){try{storage().setItem(key,String(state.score));best=state.score;}catch(_){}}
