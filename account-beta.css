@@ -54,3 +54,10 @@
 /* Keep new Friends and inbox controls in the account palette. */
 .abMyGriddi .gcSocialBody input{background:#26213e;border-color:#8271a6;color:#f4f0ff}
 .abMyGriddi .gcSocialCount{color:#d0bdf4}
+
+/* Match expanded social panels to the 18px inset of the username/account cards. */
+.abMyGriddi #gcFriendsPanel > .gcSocialBody,.abMyGriddi #gcSocialInbox > .gcSocialBody{margin-top:4px;padding:0 18px 18px;box-sizing:border-box}
+.abMyGriddi #gcFriendsPanel > #gcFriendsGuest{padding:0 18px 18px;margin:0}
+.abMyGriddi #gcFriendsPanel .gcSocialBody details > summary{padding:10px 0;min-height:44px}
+.abMyGriddi #gcFriendsPanel .gcSocialBody details:not([open]) > summary::after{transform:rotate(90deg)}
+.abMyGriddi #gcFriendsPanel .gcSocialBody details[open] > summary::after{transform:rotate(-90deg)}

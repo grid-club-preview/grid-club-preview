@@ -27,12 +27,12 @@
   <link rel="apple-touch-icon" href="./icons/griddi-concept2-share.png">
   <title>Griddi · Puzzle Deck</title>
   <link rel="stylesheet" href="pipe-shift.css?v=0.9.92">
-  <link rel="stylesheet" href="vault-reward.css?v=0.10.61">
+  <link rel="stylesheet" href="vault-reward.css?v=0.10.62">
   <link rel="stylesheet" href="dot-daily.css?v=0.9.25">
-  <link rel="stylesheet" href="home-roadmap.css?v=0.10.61">
-  <link rel="stylesheet" href="word-rescue.css?v=0.10.61">
-  <link rel="stylesheet" href="grid-zero.css?v=0.10.61">
-  <link rel="stylesheet" href="blocks-out.css?v=0.10.61">
+  <link rel="stylesheet" href="home-roadmap.css?v=0.10.62">
+  <link rel="stylesheet" href="word-rescue.css?v=0.10.62">
+  <link rel="stylesheet" href="grid-zero.css?v=0.10.62">
+  <link rel="stylesheet" href="blocks-out.css?v=0.10.62">
   <style>
     :root { color-scheme: dark; --bg:#0e1424; --surface:#1a243a; --tile:#253147; --muted:#9daabe; --mint:#7be3d4; --purple:#a178ff; }
     * { box-sizing: border-box; }
@@ -359,7 +359,7 @@
 
 .gcLevelGrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:420px;margin:16px auto}.gcLevelGrid[hidden]{display:none!important}.gcLevelTile{aspect-ratio:1.15;border-radius:13px;border:1px solid #344654;background:#182637;color:#a1a9b8;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;font:700 22px/1 system-ui;padding:8px}.gcLevelTile[data-state=current]{background:#91dbcf;border-color:#b1eee3;color:#142f32}.gcLevelTile[data-state=done]{background:#28594f;border-color:#438576;color:#a7e6d4}.gcLevelTile[data-state=locked]{background:#374151;color:#b0b7c5}.gcLevelTile[data-state=gold]{background:#d6b562;border-color:#f4d78c;color:#493715}.gcLevelTile:disabled{opacity:1}.gcLevelTile[data-state=empty]{opacity:.6}.gcLevelTick{font-size:12px}.gcLevelRewards{text-align:center;color:#f4d58c;margin:12px 0 18px;font-weight:600}.gcLevelMastered{text-align:center;color:#f4d58c;font-weight:700}.gcLevelRewards[hidden],.gcLevelMastered[hidden]{display:none!important}
 </style>
-<link rel="stylesheet" href="account-beta.css?v=0.10.61"><meta name="referrer" content="no-referrer"><style id="griddiLaunchStyle">
+<link rel="stylesheet" href="account-beta.css?v=0.10.62"><meta name="referrer" content="no-referrer"><style id="griddiLaunchStyle">
 #accountBetaGate{position:fixed;inset:0;z-index:99999;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#0b1428;color:#f7fbff;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));gap:0;text-align:center;font:16px/1.4 system-ui,sans-serif}
 #accountBetaGate[hidden],#accountBetaGate [hidden]{display:none!important}
 body.beta-gated>:not(#accountBetaGate):not(script){visibility:hidden}
@@ -493,7 +493,7 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
 <path fill="url(#arcadeTileTeal)" stroke="#ad596d" d="M421 252V350C421 389 390 417 352 417H218V390Q218 381 227 385C248 392 267 374 266 355Q265 338 275 338H298C320 338 334 323 334 302V283C348 300 375 299 386 280C391 272 392 262 389 254Q387 246 395 246H415Q421 246 421 252Z M256 233H276V250Q275 250 275 259V270Q275 280 264 280H253C242 280 235 273 235 262V254C235 241 244 233 256 233Z"/>
 </g></svg><span>Launch Arcade</span></a>
       
-      <footer class="homeVersion" id="homeVersion">Griddi · v0.10.61 beta</footer>
+      <footer class="homeVersion" id="homeVersion">Griddi · v0.10.62 beta</footer>
     </section>
     <section id="blocksOutScreen" hidden>
 <div class="wrHeader"><button class="back" id="boBack" type="button" aria-label="Back">‹</button><div class="wrHeading"><div class="eyebrow">GRIDDI · PUZZLE DECK</div><h2>Blocks Out</h2></div><span class="clubWalletBadge" id="boWallet" aria-label="Club Credits balance">◉ 0</span></div>
@@ -1052,7 +1052,7 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
       </div>
       
       <div class="adSlot" id="adSlot" aria-hidden="true" hidden></div>
-      <footer>Griddi · v0.10.61 beta</footer>
+      <footer>Griddi · v0.10.62 beta</footer>
     </section>
   </main>
   <dialog id="gcDailyResult" class="gzcResultDialog" aria-labelledby="gcDailyTitle">
@@ -1117,5 +1117,5 @@ root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'})
   
   
   
-<script>window.GRIDDI_BETA_GAME_SCRIPTS=["ranked.js?v=0.10.61","stats-utils.js?v=0.10.61","puzzle.js?v=0.10.61","levels.js?v=0.10.61","win-messages.js?v=0.10.61","daily-journey.js?v=0.10.61","club-credits.js?v=0.10.61","game-prepare.js?v=0.10.61","game.js?v=0.10.61","pipe-engine.js?v=0.10.61","vault-reward.js?v=0.10.61","pipe-shift.js?v=0.10.61","word-rescue-lexicon.js?v=0.10.61","word-rescue-engine.js?v=0.10.61","word-rescue.js?v=0.10.61","grid-zero-engine.js?v=0.10.61","zero-campaign-rules.js?v=0.10.61","zero-down-levels.js?v=0.10.61","zero-down-daily-rules.js?v=0.10.61","zero-down-daily.js?v=0.10.61","grid-zero.js?v=0.10.61","blocks-out-engine.js?v=0.10.61","blocks-out-daily-rules.js?v=0.10.61","blocks-out-daily-bank.js?v=0.10.61","blocks-out-daily.js?v=0.10.61","blocks-out.js?v=0.10.61","edge-navigation.js?v=0.10.61"]</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script><script src="backend-config.js?v=0.10.61" defer></script><script src="account-beta-config.js?v=0.10.61" defer></script><script src="player-storage.js?v=0.10.61" defer></script><script src="preview-migration.js?v=0.10.61" defer></script><script src="accounts-credits.js?v=0.10.61" defer></script><script src="account-beta-core.js?v=0.10.61" defer></script><script src="friends.js?v=0.10.61" defer></script><script src="account-beta-runtime.js?v=0.10.61" defer></script></body>
+<script>window.GRIDDI_BETA_GAME_SCRIPTS=["ranked.js?v=0.10.62","stats-utils.js?v=0.10.62","puzzle.js?v=0.10.62","levels.js?v=0.10.62","win-messages.js?v=0.10.62","daily-journey.js?v=0.10.62","club-credits.js?v=0.10.62","game-prepare.js?v=0.10.62","game.js?v=0.10.62","pipe-engine.js?v=0.10.62","vault-reward.js?v=0.10.62","pipe-shift.js?v=0.10.62","word-rescue-lexicon.js?v=0.10.62","word-rescue-engine.js?v=0.10.62","word-rescue.js?v=0.10.62","grid-zero-engine.js?v=0.10.62","zero-campaign-rules.js?v=0.10.62","zero-down-levels.js?v=0.10.62","zero-down-daily-rules.js?v=0.10.62","zero-down-daily.js?v=0.10.62","grid-zero.js?v=0.10.62","blocks-out-engine.js?v=0.10.62","blocks-out-daily-rules.js?v=0.10.62","blocks-out-daily-bank.js?v=0.10.62","blocks-out-daily.js?v=0.10.62","blocks-out.js?v=0.10.62","edge-navigation.js?v=0.10.62"]</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script><script src="backend-config.js?v=0.10.62" defer></script><script src="account-beta-config.js?v=0.10.62" defer></script><script src="player-storage.js?v=0.10.62" defer></script><script src="preview-migration.js?v=0.10.62" defer></script><script src="accounts-credits.js?v=0.10.62" defer></script><script src="account-beta-core.js?v=0.10.62" defer></script><script src="friends.js?v=0.10.62" defer></script><script src="account-beta-runtime.js?v=0.10.62" defer></script></body>
 </html>
