@@ -44,7 +44,7 @@ function fits(s,col,row){return col>=0&&col<W&&row+2<H&&[0,1,2].every(i=>row+i<0
 function spawn(s){s.active={col:2,row:-3,tiles:s.next};s.next=piece(s);}
 function create(seed=Date.now()){const s={seed:seed>>>0,board:empty(),vault:[],score:0,words:0,cleared:0,placed:0,waves:[],status:'playing',active:null,next:null};s.next=piece(s);spawn(s);return s;}
 function move(s,dx){if(s.status!=='playing'||![-1,1].includes(dx)||!fits(s,s.active.col+dx,s.active.row))return false;s.active.col+=dx;return true;}
-function rotate(s){if(s.status!=='playing')return false;s.active.tiles.push(s.active.tiles.shift());return true;}
+function rotate(s){if(s.status!=='playing')return false;s.active.tiles.unshift(s.active.tiles.pop());return true;}
 function lock(s){const a=s.active;if(a.row<0){s.status='over';s.active=null;return false;}a.tiles.forEach((v,i)=>s.board[a.row+i][a.col]=v);s.placed++;resolve(s);spawn(s);return true;}
 function step(s){if(s.status!=='playing')return false;if(fits(s,s.active.col,s.active.row+1)){s.active.row++;return true;}return lock(s);}
 function drop(s){if(s.status!=='playing')return false;while(fits(s,s.active.col,s.active.row+1))s.active.row++;return lock(s);}
