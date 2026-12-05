@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#24151e"><title>Towers · Griddi Arcade</title><link rel="stylesheet" href="towers.css?v=0.10.44"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="account-beta.css?v=0.10.44"><meta name="referrer" content="no-referrer"><style id="griddiLaunchStyle">
+#accountBetaGate{position:fixed;inset:0;z-index:99999;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;background:radial-gradient(ellipse at center,#42232f,#24151e 75%);color:#f3e7e9;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)) ;gap:0;text-align:center;font:16px/1.4 system-ui,sans-serif}
+#accountBetaGate[hidden],#accountBetaGate [hidden]{display:none!important}
+body.beta-gated>:not(#accountBetaGate):not(script){visibility:hidden}
+#accountBetaGate .arcadeSpinStage{perspective:500px;width:min(190px,50vw,35vh);aspect-ratio:1;display:grid;place-items:center;flex:none}
+#arcadeSpinG{display:block;width:100%;height:100%;overflow:visible;transform-origin:center;backface-visibility:visible;will-change:transform}
+#accountBetaGate .arcadeLaunchLabel{color:#e0b9c4;font-size:13px;font-weight:750;letter-spacing:5px;margin-top:-15px}
+#accountBetaGate .griddiLaunchFeedback{min-height:92px;margin-top:15px;display:flex;align-items:center;flex-direction:column;gap:10px}
+#accountBetaGateStatus{margin:0;font-size:15px;color:#e0b9c4}
+#accountBetaGate #griddiLaunchRetry{background:#a84b5c;color:white;border:1px solid #c47787;border-radius:12px;padding:11px 26px;min-height:44px;font:700 16px system-ui,sans-serif;width:auto;cursor:pointer;margin:0}
+#accountBetaGate #griddiLaunchRetry:focus-visible{outline:3px solid #f7c5d1;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){#arcadeSpinG{transform:none!important;will-change:auto}}
+</style></head>
+<body class="beta-gated towers-page"><div id="accountBetaGate" aria-label="Griddi loading"><div class="arcadeSpinStage"><svg id="arcadeSpinG" viewBox="0 0 512 512" role="img" aria-label="Griddi four-piece puzzle G" xmlns="http://www.w3.org/2000/svg"><defs>
+
+<linearGradient id="launchMint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fda0ae"/><stop offset="1" stop-color="#df596e"/></linearGradient>
+<linearGradient id="launchBlue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e76672"/><stop offset="1" stop-color="#af3048"/></linearGradient>
+<linearGradient id="launchLavender" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c84c6b"/><stop offset="1" stop-color="#8f2946"/></linearGradient>
+<linearGradient id="launchTeal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a83e52"/><stop offset="1" stop-color="#672039"/></linearGradient></defs>
+
+<g stroke-linejoin="round" stroke-width="1.5">
+<path fill="url(#launchMint)" stroke="#f8a2ad" d="M91 237V159C91 122 122 92 159 92H248Q254 92 254 99V116Q254 131 268 128C289 117 306 134 303 153C300 175 280 184 263 176Q257 172 248 172H238C202 172 172 202 172 239V255C172 276 158 287 143 281C129 276 124 262 130 249Q133 241 123 240H97Q91 240 91 237Z"/>
+<path fill="url(#launchBlue)" stroke="#e78391" d="M261 92H351C389 92 421 123 421 160V235Q421 240 414 240H394Q382 240 386 254C393 273 378 287 361 285C345 284 333 272 337 258Q340 251 332 250H276V233H301Q312 233 312 224V154C311 129 289 114 267 124Q261 127 261 119Z"/>
+<path fill="url(#launchLavender)" stroke="#c84c6b" d="M91 252Q91 246 98 246H116Q127 246 123 258C116 280 143 298 163 283L172 276C178 311 206 337 239 338C259 338 267 357 254 372C246 382 232 384 224 379Q211 374 211 388V417H159C121 417 91 388 91 350Z"/>
+<path fill="url(#launchTeal)" stroke="#ad596d" d="M421 252V350C421 389 390 417 352 417H218V390Q218 381 227 385C248 392 267 374 266 355Q265 338 275 338H298C320 338 334 323 334 302V283C348 300 375 299 386 280C391 272 392 262 389 254Q387 246 395 246H415Q421 246 421 252Z M256 233H276V250Q275 250 275 259V270Q275 280 264 280H253C242 280 235 273 235 262V254C235 241 244 233 256 233Z"/>
+</g></svg></div><div class="arcadeLaunchLabel">ARCADE</div><div class="griddiLaunchFeedback"><p id="accountBetaGateStatus" role="status" aria-live="polite"></p><button id="griddiLaunchRetry" type="button" hidden>Try again</button></div></div><script id="griddiLaunchBoot">(function(root){
+'use strict';
+const gate=document.getElementById('accountBetaGate'),status=document.getElementById('accountBetaGateStatus'),retry=document.getElementById('griddiLaunchRetry'),logo=document.getElementById('arcadeSpinG');
+const now=()=>performance.now(),start=now(),deadline=10000,cycle=900;
+let state='starting',loadingTimer,timeoutTimer,finishTimer,settle=null,completion=null,spin=null;
+const rotate=a=>'rotateY('+a+'deg)';
+const reduced=()=>root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+function stop(){if(spin){spin.cancel();spin=null;}logo.style.transform=rotate(0);}
+function clear(){clearTimeout(loadingTimer);clearTimeout(timeoutTimer);clearTimeout(finishTimer);}
+function fail(){if(state==='finished'||state==='failed')return;state='failed';clear();stop();status.textContent='Something went wrong.';retry.hidden=false;if(settle){const done=settle;settle=null;done(false);}}
+function finish(){if(state==='failed'||state==='finished')return;if(now()-start>=deadline){fail();return;}state='finished';clear();stop();try{sessionStorage.setItem('griddi-launch-completed-v1','1');}catch(_){}gate.hidden=true;const done=settle;settle=null;if(done)done(true);}
+try{if(!reduced()&&logo.animate)spin=logo.animate([{transform:rotate(0),offset:0},{transform:rotate(-720),offset:400/cycle},{transform:rotate(-1080),offset:1}],{duration:cycle,iterations:Infinity,easing:'linear'});}catch(_){stop();}
+loadingTimer=setTimeout(()=>{if(state==='starting')status.textContent='Loading…';},2000);
+timeoutTimer=setTimeout(fail,deadline);
+retry.addEventListener('click',()=>{retry.disabled=true;location.reload();});
+function complete(){
+ if(state==='failed'||now()-start>=deadline){fail();return Promise.resolve(false);}
+ if(state==='finished')return Promise.resolve(true);
+ if(completion)return completion;
+ completion=new Promise(resolve=>{
+  settle=resolve;state='settling';
+  if(!spin||reduced()||!Number.isFinite(spin.currentTime)){finish();return;}
+  const t=((spin.currentTime%cycle)+cycle)%cycle;
+  const angle=t<=400?-720*t/400:-720-360*(t-400)/500;
+  const target=Math.floor(angle/360)*360,remaining=Math.abs(target-angle);
+  if(remaining<1||360-remaining<1){finish();return;}
+  // Finish only the current revolution, never impose a full cycle or minimum display time.
+  const ms=Math.min(180,Math.max(30,remaining/360*180));
+  if(now()-start+ms>=deadline){finish();return;}
+  stop();
+  try{spin=logo.animate([{transform:rotate(angle)},{transform:rotate(target)}],{duration:ms,easing:'ease-out',fill:'forwards'});finishTimer=setTimeout(finish,ms);}
+  catch(_){finish();}
+ });
+ return completion;
+}
+root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'});
+})(globalThis);</script><main class="twShell"><header><button id="twBack" class="twBack" type="button" aria-label="Back to Arcade">‹</button><div><small>GRIDDI · ARCADE</small><h1>Towers</h1></div><div class="twTime"><i id="twDial" aria-hidden="true"></i><span id="twTime">0:00</span></div><button id="twEnd" class="twEnd" type="button" hidden>End</button></header><section id="twMenu" class="twCard"><h2>Build, spell, clear</h2><div class="twLegend"><span class="kind0">G</span><span class="kind1">R</span><span class="kind2">I</span><span class="kind3">D</span><span class="kind4">D</span><span class="kind5">I</span></div><p>Move falling columns left or right and cycle their three letters. Spell GRIDDI in a straight line in any direction, or connect six or more tiles of the same colour.</p><p>Matching tiles disappear and the rest fall into the gaps. Chain matches to score more. Collect charged tiles and GRIDDI row-clear powers in your six-slot vault. Use the newest power first.</p><p>Best score: <strong id="twMenuBest">0</strong></p><button id="twStart" type="button">Play now ›</button><button id="twMenuAdd" type="button" hidden>Add Arcade Time ›</button></section><section id="twGame" hidden><div class="twScore"><div>Score<strong id="twScore">0</strong></div><div>Best<strong id="twBest">0</strong></div><div>GRIDDI<strong id="twWords">0</strong></div></div><div class="twLayout"><div id="towersBoard" class="twBoard" role="group" aria-label="Six column thirteen row Towers board"></div><aside class="twSide"><label>Next</label><div id="twNext" class="twNext"></div><label>Powers</label><div id="twVault" class="twVault"></div><button id="twPower" type="button" disabled>Use power</button></aside></div><p id="twFeedback" class="twFeedback" role="status"></p><div id="twControls" class="twControls"><button id="twLeft" type="button" aria-label="Move left">←</button><button id="twRotate" type="button">↻ Rotate</button><button id="twRight" type="button" aria-label="Move right">→</button><button id="twDown" type="button">↓ Step</button><button id="twDrop" class="wide" type="button">↓↓ Drop</button></div><div id="twResult" class="twResult" hidden><h2 id="twResultTitle"></h2><p id="twResultText"></p><button id="twReplay" type="button">Play again ›</button><button id="twAdd" type="button" hidden>Add Arcade Time ›</button></div></section></main><script>window.GRIDDI_BETA_GAME_SCRIPTS=["ranked.js?v=0.10.44","levels.js?v=0.10.44","club-credits.js?v=0.10.44","towers-engine.js?v=0.10.44","towers.js?v=0.10.44"]</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script><script src="backend-config.js?v=0.10.44" defer></script><script src="account-beta-config.js?v=0.10.44" defer></script><script src="player-storage.js?v=0.10.44" defer></script><script src="preview-migration.js?v=0.10.44" defer></script><script src="accounts-credits.js?v=0.10.44" defer></script><script src="account-beta-core.js?v=0.10.44" defer></script><script src="account-beta-runtime.js?v=0.10.44" defer></script></body></html>

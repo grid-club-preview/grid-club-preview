@@ -69,5 +69,5 @@ root.GridArcadeHomeBack=()=>{if(!dialog.open&&!playDialog.open&&!root.GridAccoun
 doc.querySelector('.arcadeDeck').addEventListener('click',ev=>{if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;ev.preventDefault();root.GridArcadeHomeBack();});
 refresh();root.addEventListener('storage',refresh);root.addEventListener('pageshow',refresh);doc.addEventListener('visibilitychange',()=>{if(doc.hidden)cancelAd('Advert interrupted. No Arcade Time added.');else refresh();});
 setInterval(refresh,1000);
-if(root.location.hash==='#time'){const ready=setInterval(()=>{if(root.GridAccountBetaLocked){clearInterval(ready);return;}if(!doc.body.classList.contains('beta-gated')){clearInterval(ready);open(games[0]||null);}},100);}
+if(['#time','#time-towers'].includes(root.location.hash)){const ready=setInterval(()=>{if(root.GridAccountBetaLocked){clearInterval(ready);return;}if(!doc.body.classList.contains('beta-gated')){clearInterval(ready);open(games.find(g=>g.dataset.arcadeGame===(root.location.hash==='#time-towers'?'Towers':'Starting Grid'))||null);}},100);}
 })(globalThis,document);
