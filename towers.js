@@ -64,8 +64,8 @@ function paint(){
  doc.documentElement?.classList.toggle('twGameActive',inGame());if(!inGame())lastTouch=null;
  board.classList?.toggle('twExplosionActive',inGame()&&!!state?.attack);mini.classList?.toggle('twExplosionActive',inGame()&&!!duel&&duel.players[1].attack>0);
  const ms=clock();$('twTitle').textContent=phase==='menu'?'Towers':names[mode];$('twScore').textContent=state?.score||0;$('twBest').textContent=duel?duel.players[1].words:best;$('twBestLabel').textContent=duel?'Opponent GRIDDI':'Best';$('twMenuBest').textContent=bestFor('towers');$('twPowerBest').textContent=bestFor('power');$('twWords').textContent=state?.words||0;
- $('twMenu').hidden=phase!=='menu';$('twGame').hidden=phase==='menu';$('twResult').hidden=phase!=='over';$('twControls').hidden=phase!=='playing';$('twEnd').hidden=phase!=='playing';$('twCountdown').hidden=phase!=='countdown'&&performance.now()>=goUntil;
- $('twOpponent').hidden=!duel;$('twPowersPanel').hidden=mode==='towers';$('twPower').hidden=mode==='towers';$('twGame').className=duel?'twDuel':mode==='towers'?'twClassic':'';
+ $('twMenu').hidden=phase!=='menu';$('twGame').hidden=phase==='menu';$('twResult').hidden=phase!=='over';$('twControls').hidden=!inGame();$('twEnd').hidden=phase!=='playing';$('twCountdown').hidden=phase!=='countdown'&&performance.now()>=goUntil;
+ $('twOpponent').hidden=!duel;$('twPowersPanel').hidden=mode==='towers';$('twGame').className=duel?'twDuel':mode==='towers'?'twClassic':'';
  for(const id of ['twStart','twPowerStart','twDuelStart','twAttackTest'])$(id).disabled=!ready();$('twMenuAdd').hidden=ms>0||paused;
  for(const id of ['twLeft','twRight','twRotate','twDrop'])$(id).disabled=!!effect||paused||phase!=='playing';
  $('twReplay').hidden=!ready();$('twAdd').hidden=ms>0;
@@ -74,8 +74,7 @@ function paint(){
  cells.forEach((el,i)=>{const r=Math.floor(i/E.W),c=i%E.W,a=effect?null:state.active;let v=display[r][c],extra='';if(wave&&effect.stage==='flash'&&wave.cells.includes(i))extra=wave.wordCells.includes(i)?'spellClear':wave.explosionCells.includes(i)?'blastClear':'colourClear';if(!v&&a&&c===a.col&&r>=landing&&r<landing+3){v=a.tiles[r-landing];extra='landing';}if(a&&c===a.col&&r>=a.row&&r<a.row+3){v=a.tiles[r-a.row];extra='falling';}tile(el,v,extra);});
  $('twNext').replaceChildren();state.next.forEach(v=>{const el=doc.createElement('div');tile(el,v);$('twNext').append(el);});
  $('twVault').replaceChildren();for(let i=0;i<E.MAX_POWERS;i++){const el=doc.createElement('div'),p=state.vault[state.vault.length-1-i];el.className='twPower'+(p?(p.type==='rainbow'?' rainbow':' kind'+p.kind+(p.type==='shuffle'?' shuffleTile':'')):' vacant')+(p&&i===0?' available':'');el.textContent=p?(p.type==='rainbow'?'★ G':(p.type==='shuffle'?'⇄':p.type==='offensive'?'⚡':'↻')+' '+E.LETTERS[p.kind]):'·';if(p)el.setAttribute('aria-label',p.type+' '+E.LETTERS[p.kind]);$('twVault').append(el);}
- const shuffle=state.vault.at(-1)?.type==='shuffle',locked=phase!=='playing'||paused||!!effect;
- $('twPower').hidden=mode==='towers'||(shuffle&&!!duel);$('twPower').textContent=shuffle?'Shuffle':'Use power';$('twPower').disabled=locked||!E.canPower(state,duel?.players[1]);$('twShuffleTargets').hidden=!(shuffle&&duel);$('twShuffleSelf').disabled=locked||!E.canPower(state,duel?.players[1],'self');$('twShuffleOther').disabled=locked||!E.canPower(state,duel?.players[1],'opponent');
+ $('twAttack').disabled=!canUse('opponent');$('twDefend').disabled=!canUse('self');
  const now=performance.now();$('twFeedback').textContent=(now<noticeUntil?notice:wave?(wave.words?'GRIDDI explosion!':wave.power?'Rainbow row clear!':''):'')+(state.attack?' · '+(duel?'Attack':'Bonus')+' ×'+state.attack:'');
 }
 function finish(reason=''){if(phase!=='playing'&&phase!=='countdown')return;phase='over';effect=null;hold=null;T.stop(owner);state.active=null;goUntil=0;
@@ -84,6 +83,8 @@ function finish(reason=''){if(phase!=='playing'&&phase!=='countdown')return;phas
  $('twResultText').textContent=duel?'Local simulation · '+state.words+' GRIDDI vs '+duel.players[1].words:'Score '+state.score+' · '+state.words+' GRIDDI';paint();
 }
 function permitted(){return phase==='playing'&&!paused&&!doc.hidden&&!root.GridAccountBetaLocked&&(T.read()===0||T.canPlay(owner));}
+function canUse(target){if(!state||!permitted()||effect||mode==='towers')return false;const p=state.vault.at(-1);if(!p)return false;if(target==='opponent')return !!duel&&['offensive','shuffle'].includes(p.type)&&E.canPower(state,duel.players[1],'opponent');return ['defensive','rainbow','shuffle'].includes(p.type)&&E.canPower(state,duel?.players[1],'self');}
+function activate(target){if(canUse(target))act('power',target);}
 function act(action,arg){if(!permitted()||effect)return false;const old=state.waves,placed=state.placed,now=performance.now();
  if(duel)E.dispatch(duel,0,action,arg);else if(action==='power')E.usePower(state,null,arg);else E[action](state,arg);
  if(state.waves!==old)beginEffect(state.waves,now);
@@ -107,15 +108,15 @@ function bot(now){
 function back(){T.stop(owner);root.location.assign('./arcade.html');}
 function add(){T.stop(owner);root.location.assign('./arcade.html#time-towers');}
 $('twStart').addEventListener('click',()=>begin('towers'));$('twPowerStart').addEventListener('click',()=>begin('power'));$('twDuelStart').addEventListener('click',()=>begin('duel'));$('twAttackTest').addEventListener('click',()=>begin('duel',true));$('twReplay').addEventListener('click',()=>begin(mode,trial));$('twModes').addEventListener('click',()=>{phase='menu';state=null;duel=null;mode='towers';effect=null;paint();});$('twBack').addEventListener('click',back);$('twAdd').addEventListener('click',add);$('twMenuAdd').addEventListener('click',add);
-for(const [id,action,arg] of [['twLeft','move',-1],['twRight','move',1],['twRotate','rotate'],['twPower','power']])$(id).addEventListener('click',()=>act(action,arg));
-$('twShuffleSelf').addEventListener('click',()=>act('power','self'));$('twShuffleOther').addEventListener('click',()=>act('power','opponent'));
+for(const [id,action,arg] of [['twLeft','move',-1],['twRight','move',1],['twRotate','rotate']])$(id).addEventListener('click',()=>act(action,arg));
+$('twAttack').addEventListener('click',()=>activate('opponent'));$('twDefend').addEventListener('click',()=>activate('self'));
 function release(){hold=null;}
 function press(id){if(!permitted()||effect||hold)return;const placed=state.placed;act('step');if(phase==='playing'&&state.placed===placed&&!effect){const now=performance.now();hold={id,since:now,next:now+E.interval(state)/3,placed};last=now;}}
 const dropButton=$('twDrop');let lastPointer=-Infinity;dropButton.addEventListener('pointerdown',ev=>{if(ev.button!==undefined&&ev.button!==0)return;ev.preventDefault();lastPointer=performance.now();dropButton.setPointerCapture?.(ev.pointerId);press(ev.pointerId);});
 for(const type of ['pointerup','pointercancel','lostpointercapture'])dropButton.addEventListener(type,release);
 dropButton.addEventListener('click',ev=>{if(ev.detail===0&&performance.now()-lastPointer>500)act('step');});
 $('twEnd').addEventListener('click',()=>finish());
-root.addEventListener('keydown',ev=>{if(ev.key==='ArrowDown'||ev.key===' '){ev.preventDefault();if(!ev.repeat)press('keyboard');return;}const actions={ArrowLeft:['move',-1],ArrowRight:['move',1],ArrowUp:['rotate'],p:['power']},a=actions[ev.key];if(a&&phase==='playing'){ev.preventDefault();act(...a);}});
+root.addEventListener('keydown',ev=>{if(ev.key==='ArrowDown'||ev.key===' '){ev.preventDefault();if(!ev.repeat)press('keyboard');return;}if(ev.key==='p'&&phase==='playing'){ev.preventDefault();activate(state.vault.at(-1)?.type==='offensive'?'opponent':'self');return;}const actions={ArrowLeft:['move',-1],ArrowRight:['move',1],ArrowUp:['rotate']},a=actions[ev.key];if(a&&phase==='playing'){ev.preventDefault();act(...a);}});
 root.addEventListener('keyup',ev=>{if(ev.key==='ArrowDown'||ev.key===' ')release();});root.addEventListener('pointerup',release);root.addEventListener('pointercancel',release);root.addEventListener('blur',release);
 function suspend(){release();if(!paused){paused=true;T.stop(owner);}last=0;}
 function resume(){if(doc.hidden||root.GridAccountBetaLocked)return;if(paused){paused=false;if(phase==='playing'&&T.read()>0)T.begin(owner);}const now=performance.now();last=lastTick=now;botDue=now+Math.max(1500,state?E.interval(state)*5:4250);if(phase==='countdown')countStart=now;if(effect)effect.until=now+(effect.stage==='flash'?duration(effect.waves[effect.index]):fallDuration());if(miniEffect)miniEffect.until=now+320;paint();}

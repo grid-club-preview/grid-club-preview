@@ -88,3 +88,29 @@ html.twGameActive .twShell *{touch-action:none;-webkit-user-select:none;user-sel
 /* Incoming power outline remains distinct from the persistent fire border. */
 .twBoard.twExplosionActive.twUnderAttack,.twMini.twExplosionActive.twUnderAttack{outline:2px solid var(--attack-color,#fff1bc);outline-offset:4px}
 @media(prefers-reduced-motion:reduce){.twBoard.twExplosionActive{animation:none}}
+
+/* Bottom control deck: the playfield starts directly beneath the score row. */
+#twGame{grid-template-rows:auto minmax(0,1fr) auto auto;gap:5px}
+.twLayout,.twDuel .twLayout{--rail:clamp(90px,27vw,145px);--board-height:min(100cqh,calc((100cqw - var(--rail) - 8px)*13/6*.85));grid-template-columns:calc(var(--board-height)*6/13) var(--rail);gap:8px;align-items:start;justify-content:center}
+.twBoard{width:100%;height:auto;align-self:start}
+.twSide,.twDuel .twSide{height:var(--board-height);min-height:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:5px;overflow:visible}
+.twSide .twPreview{display:grid;justify-items:center;gap:3px;flex:none}
+.twSide .twPreview .twNext{width:clamp(20px,5.5cqh,31px);margin:0 auto}
+.twSide .twPreview .twNext .twCell{height:auto;aspect-ratio:1;font-size:14px}
+.twSide .twOpponent{flex:1 1 0;min-height:0;display:grid;grid-template-rows:12px minmax(0,1fr) 13px;gap:3px;align-items:start;justify-items:center}
+.twSide .twMini,.twDuel .twSide .twMini{height:100%;width:auto;max-width:100%;aspect-ratio:6/13;min-height:0}
+.twSide .twPowers{margin-top:auto;display:grid;gap:4px;flex:none}
+.twSide .twVault,.twDuel .twSide .twVault{height:clamp(58px,calc(var(--board-height)*.26),138px);gap:2px}
+.twSide .twPower{font-size:12px}
+.twControls,.twDuel .twControls{display:grid;grid-template-columns:1fr;grid-template-rows:auto auto;gap:5px;margin:0;min-height:0;max-width:680px;width:100%;justify-self:center;align-self:end}
+.twSteer,.twActions{display:grid;gap:5px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.twSteer{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)}
+.twControls #twLeft,.twControls #twRotate,.twControls #twRight,.twControls #twDrop,.twControls #twAttack,.twControls #twDefend{grid-row:auto;grid-column:auto;min-height:clamp(38px,7.3dvh,58px);height:auto;line-height:1;padding:3px 4px}
+.twControls #twLeft,.twControls #twRotate,.twControls #twRight{font-size:25px}
+.twControls #twDrop,.twControls #twAttack,.twControls #twDefend{font-size:14px}
+.twControls #twAttack:disabled,.twControls #twDefend:disabled{background:#42232f;border-color:#805163;opacity:.48}
+.twControls #twAttack:not(:disabled){background:#a84b5c;border-color:#e2a4a1}
+.twControls #twDefend:not(:disabled){background:#42665c;border-color:#8cc2a9}
+.twFeedback{min-height:15px;line-height:15px}
+@media(max-height:650px){.twControls #twLeft,.twControls #twRotate,.twControls #twRight,.twControls #twDrop,.twControls #twAttack,.twControls #twDefend{min-height:clamp(30px,6.5dvh,43px)}.twSide,.twDuel .twSide{gap:3px}.twSide .twPreview .twNext{width:clamp(15px,4.6cqh,25px)}.twSide .twVault,.twDuel .twSide .twVault{height:clamp(45px,calc(var(--board-height)*.25),105px)}.twSide .twPower{font-size:10px}}
+@media(orientation:landscape) and (max-height:550px){#twGame{grid-template-columns:minmax(0,1fr) minmax(150px,32%);grid-template-rows:auto minmax(0,1fr) auto}#twGame .twScore{grid-column:1/-1}#twGame .twLayout{grid-column:1;grid-row:2;--rail:clamp(72px,18vw,125px)}#twGame .twControls{grid-column:2;grid-row:2;align-self:end}#twGame .twFeedback{grid-column:1/-1;grid-row:3}.twSide .twPreview .twNext{display:flex;width:auto;gap:2px}.twSide .twPreview .twNext .twCell{width:clamp(15px,4cqh,22px);height:auto;aspect-ratio:1;font-size:11px}.twSide .twVault,.twDuel .twSide .twVault{height:clamp(38px,calc(var(--board-height)*.31),88px)}.twSide .twPower{font-size:9px}.twSide .twOpponent{grid-template-rows:10px minmax(0,1fr) 10px;gap:2px}.twSide label,.twThreat{font-size:9px;line-height:10px}}
