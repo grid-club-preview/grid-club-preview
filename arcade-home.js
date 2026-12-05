@@ -12,7 +12,8 @@ function refresh(){
  const balance=credits.balance(),remaining=time.read();
  $('arcadeWallet').textContent='◉ '+balance;$('arcadeTime').textContent=time.format(remaining);
  const dial=time.indicator(remaining);$('arcadeTimeDial').style.background='conic-gradient(from 0deg, var(--arcade-empty) '+((1-dial.fraction)*360)+'deg, var(--arcade-'+ dial.tone+') 0deg)';
- $('arcadeDialogBalance').textContent='◉ '+balance+' Club Credits · '+time.format(remaining)+' remaining';
+ $('arcadeDialogBalance').textContent=time.format(remaining)+' remaining';
+ $('arcadeAvailableCredits').textContent='Available: ◉ '+balance;
  $('arcadePlayBalance').textContent=time.format(remaining);
  $('arcadePlayNow').disabled=locked||!playGame||remaining<=0;
  options.forEach(b=>b.disabled=locked||busy||balance<time.tiers[b.dataset.minutes]);$('arcadeAd').disabled=locked||busy;

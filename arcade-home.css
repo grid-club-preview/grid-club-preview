@@ -21,3 +21,6 @@
 .arcadeTimeReadout{--arcade-green:#9bd3a7;--arcade-amber:#f2c46b;--arcade-red:#ff8d8b;--arcade-empty:#694750;display:flex;align-items:center;justify-content:center;gap:6px;font-variant-numeric:tabular-nums}.arcadeTimeDial{display:inline-block;width:18px;height:18px;flex:0 0 18px;border-radius:50%;border:1px solid #e4b9c477;background:var(--arcade-empty)}.arcadeTimeDial[hidden]{display:none!important}
 
 #arcadeAdDialog{width:min(92vw,420px);border:1px solid #986475;border-radius:20px;background:#35202b;color:#f3e7e9;padding:18px}#arcadeAdDialog::backdrop{background:#160c15e8}.arcadeAdMock{min-height:240px;display:grid;align-content:center;justify-items:center;gap:12px;padding:22px 12px;text-align:center}.arcadeAdMock strong{font-size:23px}.arcadeAdMock progress{width:100%;height:12px;accent-color:#9bd3a7}.arcadeAdMock p{margin:0}.arcadeAdMock small{color:#dfbdc7}
+
+/* Keep the available credit balance aligned with the conversion prices. */
+.arcadeConvertHead{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;margin:18px 0 8px;padding-right:13px}#arcadeTimeDialog .arcadeConvertHead h3{margin:0}#arcadeAvailableCredits{font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums;margin-left:auto}
