@@ -28,6 +28,7 @@ function loadScript(src){return new Promise((ok,bad)=>{const s=document.createEl
 function lock(){
  if(root.GridAccountBetaLocked)return;
  root.GridAccountBetaLocked=true;
+ root.GridBetaWalletSession?.stop();
  document.body.inert=true;
  // Hide existing game state immediately. Reload instead of changing namespace mid-game.
  document.documentElement.style.visibility='hidden';
@@ -56,6 +57,10 @@ function setIdentity(who){
  root.GridPlayerStorage=who.legacy?migration.legacyStorage(local):root.GridPlayerStorageFactory.create(local,config.supabaseUrl,who.playerId);
  if(who.kind==='account')try{local.setItem(SEEN,'1');}catch(_){}
 }
+async function initWallet(who){
+ if(offline||who.kind!=='account')return;
+ try{const wallet=root.GridBetaWallet?.attach(who,root.GridAccountBetaClient,root.GridPlayerStorage);if(wallet){root.GridPlayerStorage=wallet.store;root.GridBetaWalletSession=wallet;await wallet.initialize();}}catch(_){console.warn('Beta cloud wallet unavailable; device save preserved');}
+}
 let beta;
 async function resolveIdentity(){
  if(preview&&navigator.onLine===false){const cached=migration.offlineIdentity(local);if(!cached)throw Error('Reconnect to confirm your player identity.');offline=true;return cached;}
@@ -83,6 +88,7 @@ async function game(){
  if(!offline)beta.watch(who.playerId,lock);else root.GridAccountBetaClient=null;
  // Check identity again on foreground to catch changes in suspended mobile tabs.
  const ready=offline?offlineShield(who):installResumeShield(who);
+ await initWallet(who);if(root.GridAccountBetaLocked)return;
  for(const src of root.GRIDDI_BETA_GAME_SCRIPTS){if(root.GridAccountBetaLocked||root.GridLaunchSplash.failed())return;await loadScript(src);}
  if(root.GridAccountBetaLocked)return;
  if(!offline){try{const check=await beta.who();if(check.playerId!==who.playerId){lock();return;}}catch(e){if(!(preview&&navigator.onLine===false&&migration.offlineIdentity(local)?.playerId===who.playerId))throw e;}}
@@ -94,6 +100,7 @@ async function game(){
  }
  if(!(await root.GridLaunchSplash.complete())||root.GridAccountBetaLocked)return;document.body.classList.remove('beta-gated');ready();
  try{root.GridSocial?.mount(who,offline?null:root.GridAccountBetaClient);}catch(e){console.warn('Friends unavailable');}
+ try{root.GridChallengeDraft?.mount(who,offline?null:root.GridAccountBetaClient);}catch(e){console.warn('Challenge setup unavailable');}
 }
 async function account(){
  const callback=new URL(location.href);
@@ -108,6 +115,7 @@ async function account(){
  setIdentity(who);
  if(!offline)beta.watch(who.playerId,()=>{if(!busy)lock();});else root.GridAccountBetaClient=null;
  const ready=offline?offlineShield(who):installResumeShield(who);
+ await initWallet(who);if(root.GridAccountBetaLocked)return;
  $('accountBetaIdentity').textContent=who.kind==='guest'?'Playing as guest':greeting(who);
  $('accountBetaPlayer').textContent=who.playerId||'Unavailable (offline guest)';
  $('accountBetaBuild').textContent='You are using Griddi.-00 build: v'+config.version+' ('+(config.mode==='staging'?'WebStaging':'WebPreview')+')';

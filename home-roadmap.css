@@ -56,3 +56,5 @@
 .gcCalendarPaper{position:relative;display:grid;place-items:center;box-sizing:border-box;width:36px;height:39px;padding:5px 0 0;border-radius:3px 3px 5px 3px;border-top:5px solid #b6c8ce;background:linear-gradient(145deg,#fff 5%,#f5f6f3 72%,#e1e8e7);color:#203b4a;font-size:23px;font-weight:850;line-height:1;font-variant-numeric:tabular-nums;transform:rotate(-7deg) rotateY(-12deg) rotateX(8deg);box-shadow:1px 2px 0 #a6b7bb,3px 5px 5px #10232f99;}
 .gcCalendarPaper::after{content:"";position:absolute;right:0;bottom:0;width:7px;height:7px;background:linear-gradient(135deg,#d4dfdf 50%,#829a9f 51%);border-radius:2px 0 3px 0;}
 .gcBlocksMenuLinks{grid-template-columns:1fr;}
+
+#home .challengeFriends{background:radial-gradient(ellipse at 50% 20%,#256d83,#1a4d64 55%,#153748);border-color:#5495a8;box-shadow:0 4px 14px #13374755}#home .challengeFriends:active{background:#26798e}

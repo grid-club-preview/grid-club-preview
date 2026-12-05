@@ -61,3 +61,5 @@
 .abMyGriddi #gcFriendsPanel .gcSocialBody details > summary{padding:10px 0;min-height:44px}
 .abMyGriddi #gcFriendsPanel .gcSocialBody details:not([open]) > summary::after{transform:rotate(90deg)}
 .abMyGriddi #gcFriendsPanel .gcSocialBody details[open] > summary::after{transform:rotate(-90deg)}
+
+.accountBeta .abDestinationFriends{background:#26798e;border-color:#60b1c2;color:#f2fdff}.accountBeta .abDestinationFriends .abDestinationMark{background:#164a5d}.accountBeta .gcWalletSyncStatus{margin:10px 0 0;font-size:12px;overflow-wrap:anywhere}

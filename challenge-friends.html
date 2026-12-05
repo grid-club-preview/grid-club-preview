@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#133747"><meta name="referrer" content="no-referrer"><title>Challenge Friends · Griddi</title><link rel="stylesheet" href="account-beta.css?v=0.10.63"><style id="griddiLaunchStyle">
+#accountBetaGate{position:fixed;inset:0;z-index:99999;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#0b1428;color:#f7fbff;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));gap:0;text-align:center;font:16px/1.4 system-ui,sans-serif}
+#accountBetaGate[hidden],#accountBetaGate [hidden]{display:none!important}
+body.beta-gated>:not(#accountBetaGate):not(script){visibility:hidden}
+#accountBetaGate svg{width:min(190px,50vw,35vh);height:auto;overflow:visible;flex:none}
+.griddiLaunchPiece{transform-box:fill-box;transform-origin:center;animation:griddiPieceIn .82s cubic-bezier(.19,.76,.25,1) both}
+.griddiLaunchPiece:nth-of-type(2){animation-delay:.08s}.griddiLaunchPiece:nth-of-type(3){animation-delay:.16s}.griddiLaunchPiece:nth-of-type(4){animation-delay:.24s}
+@keyframes griddiPieceIn{from{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}to{transform:translate(0,0) rotate(0);opacity:1}}
+#accountBetaGate .griddiLaunchWord{display:block;width:min(156px,48vw);height:auto;max-height:50px;margin:15px 0 0;animation:griddiWordIn .38s .72s both;flex:none}
+@keyframes griddiWordIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+#accountBetaGate .griddiLaunchFeedback{min-height:92px;margin-top:15px;display:flex;align-items:center;flex-direction:column;gap:10px}
+#accountBetaGateStatus{margin:0;font-size:15px;color:#d5e4ee}
+#accountBetaGate #griddiLaunchRetry{background:#9be5d0;color:#142c39;border:1px solid #64948f;border-radius:12px;padding:11px 26px;min-height:44px;font:700 16px system-ui,sans-serif;width:auto;cursor:pointer;margin:0}
+#accountBetaGate #griddiLaunchRetry:focus-visible{outline:3px solid #d8c3ff;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.griddiLaunchPiece,#accountBetaGate .griddiLaunchWord{animation:none!important}}
+
+#accountBetaGate[data-compact="true"] .griddiLaunchWord{display:none}
+#accountBetaGate[data-compact="true"] .griddiLaunchPiece{animation-duration:.48s}
+#accountBetaGate[data-compact="true"] .griddiLaunchPiece:nth-of-type(2){animation-delay:.06s}
+#accountBetaGate[data-compact="true"] .griddiLaunchPiece:nth-of-type(3){animation-delay:.12s}
+#accountBetaGate[data-compact="true"] .griddiLaunchPiece:nth-of-type(4){animation-delay:.18s}
+</style><link rel="stylesheet" href="challenge-friends.css?v=0.10.63"><link rel="manifest" href="./manifest.webmanifest"></head>
+<body class="accountBeta beta-gated abChallengePage"><div id="accountBetaGate" aria-label="Challenge Friends loading"><svg viewBox="0 0 512 512" role="img" aria-label="Griddi four-piece puzzle G" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="launchBG" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#203451"/><stop offset="1" stop-color="#10182e"/></linearGradient>
+<linearGradient id="launchMint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a3ffdc"/><stop offset="1" stop-color="#37d8b6"/></linearGradient>
+<linearGradient id="launchBlue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3db5c7"/><stop offset="1" stop-color="#17687f"/></linearGradient>
+<linearGradient id="launchLavender" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c6a6ff"/><stop offset="1" stop-color="#7964d9"/></linearGradient>
+<linearGradient id="launchTeal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#55e5c9"/><stop offset="1" stop-color="#167b8e"/></linearGradient></defs>
+<rect x="10" y="10" width="492" height="492" rx="132" fill="url(#launchBG)" stroke="#3b5679" stroke-width="2"/>
+<g stroke-linejoin="round" stroke-width="1.5">
+<path class="griddiLaunchPiece" style="--x:-125px;--y:-110px;--r:-18deg" fill="url(#launchMint)" stroke="#8df1d8" d="M91 237V159C91 122 122 92 159 92H248Q254 92 254 99V116Q254 131 268 128C289 117 306 134 303 153C300 175 280 184 263 176Q257 172 248 172H238C202 172 172 202 172 239V255C172 276 158 287 143 281C129 276 124 262 130 249Q133 241 123 240H97Q91 240 91 237Z"/>
+<path class="griddiLaunchPiece" style="--x:125px;--y:-110px;--r:16deg" fill="url(#launchBlue)" stroke="#4bb6c7" d="M261 92H351C389 92 421 123 421 160V235Q421 240 414 240H394Q382 240 386 254C393 273 378 287 361 285C345 284 333 272 337 258Q340 251 332 250H276V233H301Q312 233 312 224V154C311 129 289 114 267 124Q261 127 261 119Z"/>
+<path class="griddiLaunchPiece" style="--x:-125px;--y:110px;--r:19deg" fill="url(#launchLavender)" stroke="#c6a6ff" d="M91 252Q91 246 98 246H116Q127 246 123 258C116 280 143 298 163 283L172 276C178 311 206 337 239 338C259 338 267 357 254 372C246 382 232 384 224 379Q211 374 211 388V417H159C121 417 91 388 91 350Z"/>
+<path class="griddiLaunchPiece" style="--x:125px;--y:110px;--r:-17deg" fill="url(#launchTeal)" stroke="#66dbc7" d="M421 252V350C421 389 390 417 352 417H218V390Q218 381 227 385C248 392 267 374 266 355Q265 338 275 338H298C320 338 334 323 334 302V283C348 300 375 299 386 280C391 272 392 262 389 254Q387 246 395 246H415Q421 246 421 252Z M256 233H276V250Q275 250 275 259V270Q275 280 264 280H253C242 280 235 273 235 262V254C235 241 244 233 256 233Z"/>
+</g></svg><svg class="griddiLaunchWord" viewBox="0 -5 621 170" role="img" aria-label="Griddi" xmlns="http://www.w3.org/2000/svg"><path fill="#f7f8fc" fill-rule="evenodd" d="M76,7 61,9 46,14 33,21 21,32 12,44 5,59 2,74 2,93 5,107 12,123 26,140 41,150 51,154 73,159 84,159 87,157 107,154 122,147 143,129 144,78 141,74 81,74 79,76 80,99 113,100 116,103 116,115 100,127 90,130 69,130 51,122 42,113 34,96 33,77 39,58 50,46 57,41 71,36 87,36 102,41 119,53 138,35 129,24 112,14 97,9Z M234,44 227,44 217,47 211,51 201,63 198,61 198,47 169,47 170,155 198,154 199,96 203,86 211,78 222,74 235,73 236,47Z M260,2 253,11 253,21 255,25 263,31 276,31 281,29 286,22 286,10 283,5 276,0 263,0Z M257,46 255,47 255,154 283,155 284,47Z M422,5 394,6 394,57 392,59 382,50 374,46 366,44 350,44 331,51 317,64 308,84 306,106 308,118 313,131 320,141 330,150 343,156 362,158 381,152 392,142 394,144 395,155 423,154Z M355,71 375,71 382,75 392,87 394,93 394,109 387,122 377,130 370,132 360,132 354,130 342,120 337,111 336,97 340,84 349,74Z M559,5 533,5 531,7 531,57 529,59 523,53 511,46 503,44 487,44 468,52 452,69 445,88 445,113 453,134 459,142 471,152 484,157 507,157 519,152 530,142 532,144 533,155 560,154 561,8Z M493,71 506,70 517,73 526,81 531,90 532,107 530,114 526,121 515,130 508,132 497,132 491,130 480,121 474,108 474,94 480,81Z M596,0 589,5 586,11 586,21 595,31 609,31 613,29 620,20 620,12 609,0Z M590,46 588,48 588,153 590,155 616,155 617,47Z"/></svg><div class="griddiLaunchFeedback"><p id="accountBetaGateStatus" role="status" aria-live="polite"></p><button id="griddiLaunchRetry" type="button" hidden>Try again</button></div></div><script id="griddiLaunchBoot">(function(root){
+'use strict';
+const gate=document.getElementById('accountBetaGate'),status=document.getElementById('accountBetaGateStatus'),retry=document.getElementById('griddiLaunchRetry');
+// Session storage follows same-tab navigation and OAuth redirects, not permanent device history.
+const launchKey='griddi-launch-completed-v1';
+let compact=false;
+try{compact=sessionStorage.getItem(launchKey)==='1';}catch(_){}
+if(compact)gate.setAttribute('data-compact','true');
+const now=()=>performance.now(),start=now(),minimum=compact?800:1600,deadline=10000;
+let state='starting',loadingTimer,timeoutTimer,finishTimer,settle=null;
+function clear(){clearTimeout(loadingTimer);clearTimeout(timeoutTimer);clearTimeout(finishTimer);}
+function fail(){if(state==='finished'||state==='failed')return;state='failed';clear();status.textContent='Something went wrong.';retry.hidden=false;if(settle){const done=settle;settle=null;done(false);}}
+loadingTimer=setTimeout(()=>{if(state==='starting')status.textContent='Loading…';},2000);
+timeoutTimer=setTimeout(fail,deadline);
+retry.addEventListener('click',()=>{retry.disabled=true;location.reload();});
+function complete(){
+ if(state==='failed'||now()-start>=deadline){fail();return Promise.resolve(false);}
+ if(state==='finished')return Promise.resolve(true);
+ return new Promise(resolve=>{settle=resolve;finishTimer=setTimeout(()=>{if(state==='failed')return;if(now()-start>=deadline){fail();return;}state='finished';clear();settle=null;try{sessionStorage.setItem(launchKey,'1');}catch(_){}gate.hidden=true;resolve(true);},Math.max(0,minimum-(now()-start)));});
+}
+root.GridLaunchSplash=Object.freeze({complete,fail,failed:()=>state==='failed'});
+})(globalThis);</script><main class="cfMain"><header class="cfHeader"><a class="cfBack" href="./" aria-label="Back to Puzzle Deck">‹</a><div><small>GRIDDI · FRIENDS</small><h1>Challenge Friends</h1></div><a href="./my-griddi.html" class="cfProfile" aria-label="My Griddi"><img src="icons/griddi-concept2-colour.svg" width="44" height="44" alt=""></a></header>
+<div id="cfForm" hidden><p class="cfIntro">Choose your games, invite your friends and compete on one private leaderboard.</p>
+<p class="abNotice">Setup preview · No credits will be charged or invitations sent yet.</p>
+<div id="cfGuest" class="abCard" hidden><strong>Play with your Griddi account</strong><p>Sign in or create an account to invite friends. You can explore the setup below.</p><a class="abButton" href="./my-griddi.html">Go to My Griddi ›</a></div>
+<section class="abCard"><h2> Create a challenge</h2><label class="cfField">Challenge name<input id="cfName" maxlength="60" placeholder="e.g. The Weekend Showdown"></label><label class="cfField">Duration<select id="cfDuration"><option value="48">48 hours</option><option value="72" selected>72 hours</option><option value="168">7 days</option></select></label></section>
+<section class="abCard"><div class="cfSectionHead"><h2>Choose games</h2><span id="cfGameCount">0 of 4</span></div><div id="cfSelectedGames"></div><div id="cfGamePicker" class="cfPicker"></div></section>
+<section class="abCard"><div class="cfSectionHead"><h2>Participants</h2><span id="cfParticipantCount">1 of 8</span></div><div id="cfParticipants"></div><h3>My Friends</h3><div id="cfFriendSelect" class="cfPicker"></div><label class="cfField">Add by username<input id="cfUsername" maxlength="24" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Griddi username"></label><button id="cfAddUsername" class="abSecondary" type="button">Add participant</button><button id="cfAddLink" class="abSecondary" type="button">Add a share-link invitation seat ›</button></section>
+<section class="abCard"><h2>Entry cost</h2><label class="cfFree"><input type="checkbox" id="cfFree"> Use weekly free hosting allowance <small>Preview estimate · Up to four free entries, if available</small></label><div class="cfCost"><span>You cover</span><strong id="cfHostCost">◉ 20</strong><span>Other players cover</span><strong id="cfOtherCost">◉ 0</strong></div><small>20 Club Credits per paid participant. Rematches: 10 credits per paid participant. No prizes.</small></section>
+<p id="cfStatus" class="abNotice" role="status" aria-live="polite" hidden></p><button id="cfReview" type="button" disabled>Review challenge ›</button><section id="cfReviewPanel" class="abCard" hidden><h2>Your challenge preview</h2><div id="cfReviewDetails"></div><button type="button" disabled>Create Challenge · Coming soon</button><p class="abHint">No challenge has been created. Credits and invitations are unchanged.</p></section><nav class="abDestinations"><a class="abButton abSecondary" href="./">Back to Puzzle Deck</a><a class="abButton abSecondary" href="./my-griddi.html">My Griddi</a></nav></div></main><script>window.GRIDDI_BETA_GAME_SCRIPTS=["levels.js?v=0.10.63","club-credits.js?v=0.10.63","challenge-friends.js?v=0.10.63","edge-navigation.js?v=0.10.63"]</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script><script src="backend-config.js?v=0.10.63" defer></script><script src="account-beta-config.js?v=0.10.63" defer></script><script src="player-storage.js?v=0.10.63" defer></script><script src="preview-migration.js?v=0.10.63" defer></script><script src="accounts-credits.js?v=0.10.63" defer></script><script src="account-beta-core.js?v=0.10.63" defer></script><script src="friends.js?v=0.10.63" defer></script><script src="beta-wallet.js?v=0.10.63" defer></script><script src="account-beta-runtime.js?v=0.10.63" defer></script></body></html>
