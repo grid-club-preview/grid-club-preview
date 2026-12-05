@@ -2,7 +2,7 @@
 (function(root,doc){'use strict';
 const E=root.TowersEngine,T=root.GridClubCredits.arcadeTime,$=id=>doc.getElementById(id);
 const owner=root.crypto.randomUUID?root.crypto.randomUUID():Array.from(root.crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
-const storage=()=>root.GridPlayerStorage||localStorage,key='griddi-towers-best-v2';
+const storage=()=>root.GridPlayerStorage||localStorage,key='griddi-towers-best-v3';
 let state=null,phase='menu',paused=!!doc.hidden,last=0,best=0,effect=null;
 const reduced=()=>!!root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const duration=w=>reduced()?120:(w.words?320:160);

@@ -9,16 +9,21 @@ function random(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.se
 function piece(s){return Array.from({length:3},()=>{const kind=Math.floor(random(s)*6),roll=random(s);return tile(kind,roll<.07,roll<.035);});}
 function pushPower(s,p){s.vault.push(p);if(s.vault.length>MAX_POWERS)s.vault.shift();}
 function matches(board){
- const cells=new Set(),wordCells=new Set(),seen=new Set();let words=0;
+ const cells=new Set(),wordCells=new Set();let words=0;
  for(let r=0;r<H;r++)for(let c=0;c<W;c++){
   if(!board[r][c])continue;
   if(LETTERS[board[r][c].kind]==='G')for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
    const coords=Array.from({length:6},(_,i)=>[r+dr*i,c+dc*i]);
    if(coords.every(([y,x],i)=>valid(y,x)&&board[y][x]&&LETTERS[board[y][x].kind]==='GRIDDI'[i])){words++;for(const [y,x] of coords){cells.add(y*W+x);wordCells.add(y*W+x);}}
   }
-  const k=r*W+c;if(seen.has(k))continue;const group=[[r,c]],kind=board[r][c].kind;seen.add(k);
-  for(let i=0;i<group.length;i++){const [y,x]=group[i];for(const [dy,dx] of [[1,0],[-1,0],[0,1],[0,-1]]){const nr=y+dy,nc=x+dx,nk=nr*W+nc;if(valid(nr,nc)&&!seen.has(nk)&&board[nr][nc]?.kind===kind){seen.add(nk);group.push([nr,nc]);}}}
-  if(group.length>=3)for(const [y,x] of group)cells.add(y*W+x);
+  // Only maximal horizontal or vertical runs count; adjacent off-line tiles stay.
+  const kind=board[r][c].kind;
+  for(const [dr,dc] of [[0,1],[1,0]]){
+   if(valid(r-dr,c-dc)&&board[r-dr][c-dc]?.kind===kind)continue;
+   let n=1;
+   while(valid(r+n*dr,c+n*dc)&&board[r+n*dr][c+n*dc]?.kind===kind)n++;
+   if(n>=3)for(let i=0;i<n;i++)cells.add((r+i*dr)*W+c+i*dc);
+  }
  }
  return {cells:[...cells].sort((a,b)=>a-b),wordCells:[...wordCells],words};
 }
