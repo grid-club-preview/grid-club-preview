@@ -93,6 +93,7 @@ async function game(){
    show('accountBetaHome',true);
  }
  if(!(await root.GridLaunchSplash.complete())||root.GridAccountBetaLocked)return;document.body.classList.remove('beta-gated');ready();
+ try{root.GridSocial?.mount(who,offline?null:root.GridAccountBetaClient);}catch(e){console.warn('Friends unavailable');}
 }
 async function account(){
  const callback=new URL(location.href);
@@ -120,7 +121,7 @@ async function account(){
  }
  try{await loadScript('levels.js?v='+config.version);await loadScript('club-credits.js?v='+config.version);$('accountBetaCredits').textContent='◉ '+root.GridClubCredits.balance();}catch(_){$('accountBetaCredits').textContent='◉ —';}
  show('accountBetaPanel',true);if(!(await root.GridLaunchSplash.complete())||root.GridAccountBetaLocked)return;document.body.classList.remove('beta-gated');ready();
- if(offline){$('accountBetaAlias').textContent='Username unavailable offline.';message('Playing offline. Reconnect and reload to manage your account.');for(const b of document.querySelectorAll('#accountBetaPanel button'))b.disabled=true;return;}
+ if(offline){try{root.GridSocial?.mount(who,null);}catch(_){}$('accountBetaAlias').textContent='Username unavailable offline.';message('Playing offline. Reconnect and reload to manage your account.');for(const b of document.querySelectorAll('#accountBetaPanel button'))b.disabled=true;return;}
  $('accountBetaConvert').onclick=run(async()=>{await oauthReady();beta.cancel();location.assign(await beta.startGoogle('convert'));});
  $('accountBetaExisting').onclick=run(async()=>{
    if(root.GridPlayerStorage.hasSavedData?.()&&!(await confirmExisting()))return;
@@ -134,7 +135,7 @@ async function account(){
   if(d?.showModal){$('accountBetaDuplicateSignIn').onclick=()=>{d.close();$('accountBetaExisting').click();};$('accountBetaDuplicateCancel').onclick=()=>d.close();d.showModal();}
   else message(callbackError.message);
  }else if(callbackError)message(callbackError.message||'Google sign-in could not be completed.');
- void loadUsername(who);
+ void loadUsername(who).then(()=>{try{root.GridSocial?.mount(who,root.GridAccountBetaClient);}catch(e){console.warn('Friends unavailable');}});
 }
 async function loadUsername(who){
  const alias=$('accountBetaAlias'),status=$('accountBetaNameStatus'),retry=$('accountBetaNameRetry');
