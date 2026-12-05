@@ -126,3 +126,26 @@ html.twGameActive .twShell *{touch-action:none;-webkit-user-select:none;user-sel
 @media(prefers-reduced-motion:reduce){.twPowerLink.twEnergised::after{animation:none;transform:scaleX(1)}}
 
 .twMedusaFlying{background:#a2b79a;border-color:#d6e0cb;font-size:15px}
+
+/* Responsive fit: explicit measured grid dimensions avoid cqh resolving against the viewport
+   on the query container itself. Reserve the controls before measuring the playfield. */
+body.towers-page .twShell{height:var(--tw-visible-height,100dvh);grid-template-rows:auto minmax(0,1fr)}
+#twGame{height:100%;min-height:0;grid-template-rows:auto minmax(0,1fr) auto auto}
+#twGame .twLayout{height:100%;min-height:0;min-width:0;max-height:100%;padding:4px 0;box-sizing:border-box;grid-template-rows:minmax(0,1fr);grid-template-columns:var(--fit-width,0px) var(--fit-rail,90px);--board-height:var(--fit-height,0px);gap:8px;align-items:start;overflow:hidden}
+#twGame .twBoard{width:var(--fit-width,0px);height:var(--fit-height,0px);max-height:100%;min-width:0;min-height:0;aspect-ratio:auto;padding:3px;gap:2px;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(13,minmax(0,1fr));align-self:start}
+#twGame .twBoard .twCell{width:100%;height:100%;aspect-ratio:auto;font-size:clamp(1px,calc(var(--fit-cell,0px)*.55),21px);overflow:hidden}
+#twGame .twSide{height:var(--fit-height,0px);max-height:100%;min-height:0;min-width:0;gap:3px;overflow:hidden}
+#twGame .twSide .twPreview{flex:none;gap:2px}
+#twGame .twSide .twPreview .twNext{width:min(100%,clamp(0px,calc(var(--fit-height,0px)*.055),31px));gap:1px}
+#twGame .twSide .twPreview .twNext .twCell{font-size:clamp(1px,calc(var(--fit-height,0px)*.032),14px);min-height:0}
+#twGame .twSide .twPowers{margin-top:auto;gap:2px;flex:none;min-height:0}
+#twGame .twSide .twVault{height:min(138px,calc(var(--fit-height,0px)*.27));min-height:0;gap:2px;grid-template-rows:repeat(5,minmax(0,1fr))}
+#twGame .twSide .twPower{min-height:0;font-size:clamp(1px,calc(var(--fit-height,0px)*.043),25px);overflow:hidden}
+#twGame .twSide .twOpponent{min-height:0;flex:1 1 0;overflow:hidden;grid-template-rows:12px minmax(0,1fr) 13px}
+#twGame .twSide .twMini{max-height:100%;max-width:100%;min-height:0;min-width:0;overflow:hidden}
+#twGame .twControls{position:relative;z-index:4;align-self:end;min-width:0}
+#twGame .twFeedback{margin:0;height:17px;min-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#twGame .twPowerLink{right:100%;bottom:calc((100% - 14px - 8px)/10 - 2px)}
+/* Permit the link to cross the rail gap, but clip the playfield at its own allocated row. */
+#twGame .twSide{overflow:visible}
+@media(orientation:landscape) and (max-height:550px){#twGame{grid-template-rows:auto minmax(0,1fr) auto}#twGame .twSide .twPreview .twNext{width:auto;display:flex}#twGame .twSide .twPreview .twNext .twCell{width:clamp(0px,calc(var(--fit-height,0px)*.1),22px);font-size:clamp(1px,calc(var(--fit-height,0px)*.06),11px)}#twGame .twSide .twOpponent{grid-template-rows:10px minmax(0,1fr) 10px}}

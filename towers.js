@@ -17,6 +17,18 @@ function blockGameGesture(ev){if(inGame()&&ev.cancelable)ev.preventDefault();}
 doc.addEventListener('dblclick',blockGameGesture,{passive:false});
 for(const type of ['gesturestart','gesturechange'])doc.addEventListener(type,blockGameGesture,{passive:false});
 doc.addEventListener('touchend',ev=>{if(!inGame()){lastTouch=null;return;}const t=ev.changedTouches?.[0];if(!t||ev.touches?.length)return;const now=performance.now(),interactive=!!ev.target?.closest?.('button,a,input,select,textarea,summary,[role="button"]');if(!interactive&&lastTouch&&now-lastTouch.at<350&&Math.hypot(t.clientX-lastTouch.x,t.clientY-lastTouch.y)<32&&ev.cancelable)ev.preventDefault();lastTouch=interactive?null:{at:now,x:t.clientX,y:t.clientY};},{passive:false});
+// Measure the already allocated playfield, never the full viewport. CSS reserves the control rows first.
+const layout=$('twLayout'),shell=$('twShell');let lastFit='';
+function fitBoard(){if(phase==='menu')return;const width=layout.clientWidth,height=layout.clientHeight;if(!(width>0&&height>0))return;const landscape=!!root.matchMedia?.('(orientation:landscape) and (max-height:550px)').matches;
+ const rail=Math.min(landscape?125:145,Math.max(landscape?72:90,Math.floor(width*.27)),Math.floor(width*.42));
+ const availableWidth=Math.max(0,(width-rail-8)*.85),availableHeight=Math.max(0,height-8);
+ // 3px padding + 1px border per edge, 2px gaps between cells.
+ const cell=Math.max(0,Math.floor(Math.min((availableWidth-18)/6,(availableHeight-32)/13)));
+ const bw=cell*6+18,bh=cell*13+32,key=[bw,bh,rail,landscape].join(':');if(key===lastFit)return;lastFit=key;
+ for(const [name,value] of [['--fit-width',bw],['--fit-height',bh],['--fit-rail',rail],['--fit-cell',cell]])layout.style.setProperty(name,value+'px');
+}
+function resizeGame(){const v=root.visualViewport;if(v&&v.scale===1&&v.height>0&&inGame())shell.style.setProperty('--tw-visible-height',Math.floor(v.height)+'px');else shell.style.removeProperty?.('--tw-visible-height');fitBoard();}
+root.addEventListener('resize',resizeGame);root.addEventListener('orientationchange',resizeGame);root.visualViewport?.addEventListener('resize',resizeGame);if(root.ResizeObserver){const observer=new root.ResizeObserver(fitBoard);observer.observe(layout);}
 const ready=()=>!paused&&!doc.hidden&&!root.GridAccountBetaLocked&&T.read()>0;
 function clock(){const ms=T.read(),d=T.indicator(ms);$('twTime').textContent=T.format(ms);$('twPaused').hidden=phase==='playing'&&!paused&&ms>0;$('twDial').style.background='conic-gradient(from 0deg,#46383f '+((1-d.fraction)*360)+'deg,var(--'+d.tone+') 0deg)';return ms;}
 function tile(el,v,extra=''){const cls='twCell'+(v?' filled '+(v.stone?'stone':v.rainbow?'rainbow':'kind'+v.kind+(v.medusa?' medusaTile':v.shuffle?' shuffleTile':v.charged?(v.spin?' spinning':' charged'):'')):'')+(extra?' '+extra:'');if(el.className!==cls)el.className=cls;const letter=v?(v.stone?'':E.LETTERS[v.kind]):'';if(el.textContent!==letter)el.textContent=letter;el.setAttribute('aria-label',v?v.stone?'Stone':letter+(v.rainbow?' rainbow':v.medusa?' Medusa power tile':v.shuffle?' shuffle power tile':v.charged?(v.spin?' rotating power tile':' electrical power tile'):''):'Empty');}
@@ -67,7 +79,7 @@ function paint(){
  board.classList?.toggle('twExplosionActive',inGame()&&!!state?.attack);mini.classList?.toggle('twExplosionActive',inGame()&&!!duel&&duel.players[1].attack>0);
  const ms=clock();$('twTitle').textContent=phase==='menu'?'Towers':names[mode];$('twScore').textContent=state?.score||0;$('twBest').textContent=duel?duel.players[1].words:best;$('twBestLabel').textContent=duel?'Opponent GRIDDI':'Best';$('twMenuBest').textContent=bestFor('towers');$('twPowerBest').textContent=bestFor('power');$('twWords').textContent=state?.words||0;
  $('twMenu').hidden=phase!=='menu';$('twGame').hidden=phase==='menu';$('twResult').hidden=phase!=='over';$('twControls').hidden=!inGame();$('twEnd').hidden=phase!=='playing';$('twCountdown').hidden=phase!=='countdown'&&performance.now()>=goUntil;
- $('twOpponent').hidden=!duel;$('twPowersPanel').hidden=mode==='towers';$('twGame').className=duel?'twDuel':mode==='towers'?'twClassic':'';
+ $('twOpponent').hidden=!duel;$('twPowersPanel').hidden=mode==='towers';$('twGame').className=duel?'twDuel':mode==='towers'?'twClassic':'';resizeGame();
  for(const id of ['twStart','twPowerStart','twDuelStart','twAttackTest'])$(id).disabled=!ready();$('twMenuAdd').hidden=ms>0||paused;
  for(const id of ['twLeft','twRight','twRotate','twDrop'])$(id).disabled=!!effect||!!powerTravel||paused||phase!=='playing';
  $('twReplay').hidden=!ready();$('twAdd').hidden=ms>0;
