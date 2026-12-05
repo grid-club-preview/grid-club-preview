@@ -114,3 +114,15 @@ html.twGameActive .twShell *{touch-action:none;-webkit-user-select:none;user-sel
 .twFeedback{min-height:15px;line-height:15px}
 @media(max-height:650px){.twControls #twLeft,.twControls #twRotate,.twControls #twRight,.twControls #twDrop,.twControls #twAttack,.twControls #twDefend{min-height:clamp(30px,6.5dvh,43px)}.twSide,.twDuel .twSide{gap:3px}.twSide .twPreview .twNext{width:clamp(15px,4.6cqh,25px)}.twSide .twVault,.twDuel .twSide .twVault{height:clamp(45px,calc(var(--board-height)*.25),105px)}.twSide .twPower{font-size:10px}}
 @media(orientation:landscape) and (max-height:550px){#twGame{grid-template-columns:minmax(0,1fr) minmax(150px,32%);grid-template-rows:auto minmax(0,1fr) auto}#twGame .twScore{grid-column:1/-1}#twGame .twLayout{grid-column:1;grid-row:2;--rail:clamp(72px,18vw,125px)}#twGame .twControls{grid-column:2;grid-row:2;align-self:end}#twGame .twFeedback{grid-column:1/-1;grid-row:3}.twSide .twPreview .twNext{display:flex;width:auto;gap:2px}.twSide .twPreview .twNext .twCell{width:clamp(15px,4cqh,22px);height:auto;aspect-ratio:1;font-size:11px}.twSide .twVault,.twDuel .twSide .twVault{height:clamp(38px,calc(var(--board-height)*.31),88px)}.twSide .twPower{font-size:9px}.twSide .twOpponent{grid-template-rows:10px minmax(0,1fr) 10px;gap:2px}.twSide label,.twThreat{font-size:9px;line-height:10px}}
+
+/* Five-slot power bank, newest at bottom. Conduit crosses the rail gap into the board. */
+.twSide .twPowers{position:relative}.twSide .twVault,.twDuel .twSide .twVault{grid-template-rows:repeat(5,minmax(0,1fr));--vault-gap:2px;gap:var(--vault-gap)}
+.twSide .twPower{font-size:clamp(16px,3.2cqh,25px);line-height:1}.twSide .twPower:not(.available):not(.vacant){opacity:.75}.twSide .twPower.available{outline:2px solid #f2cd87;box-shadow:0 0 5px #f2cd8760}
+.twPowerLink{position:absolute;right:100%;width:8px;height:4px;bottom:calc((100% - 16px - 8px)/10 - 2px);background:#68545a;border-radius:2px;pointer-events:none;overflow:hidden}
+.twPowerLink::after{content:'';position:absolute;inset:0;background:var(--power-color,#f2cd87);transform:scaleX(0);transform-origin:right center}
+.twPowerLink.twEnergised::after{animation:twPowerFlow 500ms linear forwards}
+@keyframes twPowerFlow{to{transform:scaleX(1)}}
+.twCell.medusaTile{outline:1px solid #b9d1a9;position:relative}.twCell.medusaTile::after{content:'🐍';position:absolute;right:0;top:0;font-size:.52em;line-height:1;background:#d6e0cb;border-radius:2px}.twMini .twCell.medusaTile::after{display:none}.twPower.medusaPower{border-color:#b9d1a9}
+@media(prefers-reduced-motion:reduce){.twPowerLink.twEnergised::after{animation:none;transform:scaleX(1)}}
+
+.twMedusaFlying{background:#a2b79a;border-color:#d6e0cb;font-size:15px}
