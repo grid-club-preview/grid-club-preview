@@ -30,3 +30,27 @@
 
 /* Social controls follow the My Griddi palette, with no overlay over gameplay. */
 .accountBeta .gcSocialBody{margin-top:14px}.accountBeta .gcSocialBody label{display:block;font-size:14px;margin:8px 0}.accountBeta .gcSocialBody input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #65918e;border-radius:10px;background:#152e3b;color:#edf9f5;font:inherit}.accountBeta .gcSocialCount{float:right;color:#a0e8d5;font-weight:700;font-variant-numeric:tabular-nums}.accountBeta .gcSocialRow{padding:10px 0;border-top:1px solid #ffffff25;display:grid;gap:6px;overflow-wrap:anywhere}.accountBeta .gcSocialCopy{display:grid;gap:2px}.accountBeta .gcSocialActions{display:flex;gap:6px;flex-wrap:wrap}.accountBeta .gcSocialAction{width:auto;margin:0;padding:8px 12px;font-size:13px;min-height:44px}.accountBeta .gcSocialBody h3{font-size:16px;margin-top:14px}.accountBeta .gcSocialBody details{margin:12px 0}.arcadeBrand.gcSocialUnread{position:relative}.arcadeBrand.gcSocialUnread::after{content:'';position:absolute;right:0;top:0;width:10px;height:10px;background:#f2cd87;border:2px solid #321d28;border-radius:50%}
+
+/* Direct navigation from My Griddi to the two game areas. */
+.accountBeta .abDestinations{display:grid;gap:10px;margin-top:16px}
+.accountBeta .abDestination{display:flex;align-items:center;justify-content:center;gap:12px;min-height:58px;margin:0;padding:9px 14px;font-weight:700;line-height:1.25}
+.accountBeta .abDestinationPuzzle{background:#9be5d0;color:#152e3b;border-color:#64948f}
+.accountBeta .abDestinationArcade{background:#a34557;color:#fff;border-color:#cf8190}
+.accountBeta .abDestinationMark{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;background:#193b43}
+.accountBeta .abDestinationArcade .abDestinationMark{background:#421f2d}
+.accountBeta .abDestinationLogo{display:block;width:32px;height:32px;object-fit:contain}
+
+/* My Griddi: deep violet derived from Concept 2 lavender (#c6a6ff / #7964d9).
+   Scope to the account page; Puzzle Deck, Arcade and launch splash retain their palettes. */
+.accountBeta.abMyGriddi{min-height:100vh;background:#26213e;color:#f4f0ff}
+.abMyGriddi .abHeaderMark{display:block;flex:none;border-radius:12px}
+.abMyGriddi .abCard,.abMyGriddi .abDialog{background:#383052;border-color:#645783}
+.abMyGriddi small,.abMyGriddi .abUsername summary::after{color:#d0bdf4}
+.abMyGriddi .abHint,.abMyGriddi #accountBetaNameControls label{color:#d4cbe8}
+.abMyGriddi #accountBetaName{background:#26213e;border-color:#8271a6;color:#f4f0ff}
+.abMyGriddi .abSecondary{border-color:#9381b8;color:#f4f0ff}
+.abMyGriddi .abSupportInfo,.abMyGriddi #accountBetaBuild{color:#c4b8dd}
+
+/* Keep new Friends and inbox controls in the account palette. */
+.abMyGriddi .gcSocialBody input{background:#26213e;border-color:#8271a6;color:#f4f0ff}
+.abMyGriddi .gcSocialCount{color:#d0bdf4}
