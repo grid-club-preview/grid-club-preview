@@ -58,13 +58,14 @@ function setIdentity(who){
  if(who.kind==='account')try{local.setItem(SEEN,'1');}catch(_){}
 }
 async function initWallet(who){
- if(who.kind!=='account')return;
- const marker='griddi-server-wallet-cutover-v1',store=root.GridPlayerStorage;
+ const marker='griddi-server-wallet-cutover-v1',legacyMarker='griddi-wallet-legacy-guest-v1',store=root.GridPlayerStorage;
  const known=store.getItem(marker)==='1';
- if(offline){if(known)throw Error('Reconnect to confirm your server wallet');return;}
+ if(offline){if(known||!who.playerId||who.kind!=='guest'||store.getItem(legacyMarker)!=='1')throw Error('Reconnect to confirm your wallet');return;}
  let profile=null,server=null,timeout;
- try{server=root.GridAuthoritativeWallet?.create(who,root.GridAccountBetaClient);if(server){root.GridAuthoritativeWalletSession=server;profile=await Promise.race([server.profile(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Wallet check timed out')),2000);})]);}}catch(_){}finally{clearTimeout(timeout);}
- if(profile?.enabled&&profile.cutover_enabled&&!profile.activated){
+ try{server=root.GridAuthoritativeWallet?.create(who,root.GridAccountBetaClient);if(!server)throw Error('Wallet client unavailable');root.GridAuthoritativeWalletSession=server;profile=await Promise.race([server.profile(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Wallet check timed out')),10000);})]);}finally{clearTimeout(timeout);}
+ if(!profile||typeof profile.activated!=='boolean')throw Error('Reconnect to confirm your wallet');
+ if(profile.fresh_required&&!profile.activated)throw Error('Server wallet unavailable; reconnect later.');
+ if(who.kind==='account'&&profile.enabled&&profile.cutover_enabled&&!profile.activated){
    if(!root.GridBetaCutover)throw Error('Beta migration client unavailable');
    profile=await root.GridBetaCutover.migrate(who,root.GridAccountBetaClient,store,server);
  }
@@ -78,6 +79,7 @@ async function initWallet(who){
    return;
  }
  if(known)throw Error('Reconnect to confirm your server wallet');
+ if(who.kind==='guest'){store.setItem(legacyMarker,'1');return;}
  try{const wallet=root.GridBetaWallet?.attach(who,root.GridAccountBetaClient,root.GridPlayerStorage);if(wallet){root.GridPlayerStorage=wallet.store;root.GridBetaWalletSession=wallet;await wallet.initialize();}}catch(_){console.warn('Beta cloud wallet unavailable; device save preserved');}
 }
 let beta;

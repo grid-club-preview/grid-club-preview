@@ -16,7 +16,7 @@ function create(who,client,wallet,opts={}){
  }
  function serial(fn){const task=queue.then(()=>{if(!current())throw Error('Account changed');return fn();});queue=task.catch(()=>{});return task;}
  async function rpc(action,args={}){
-  const started=now();const {data:s,error:e}=await client.auth.getSession();if(e||!current()||s.session?.user?.id!==who.playerId||s.session.user.is_anonymous!==false)throw Error('Account changed');
+  const started=now();const {data:s,error:e}=await client.auth.getSession();if(e||!current()||s.session?.user?.id!==who.playerId||(s.session.user.is_anonymous===true)!==(who.kind==='guest'))throw Error('Account changed');
   const {data:d,error}=await client.rpc('gc_arcade_wallet',{p_player:who.playerId,p_action:action,p_args:args});
   if(!current())throw Error('Account changed');if(error)throw Error(error.message||'Arcade unavailable');return accept(d,started);
  }

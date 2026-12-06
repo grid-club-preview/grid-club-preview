@@ -3,7 +3,7 @@
 (function(root){'use strict';
 const KEY='griddi-campaign-proof-queue-v1',VERSION='campaign-proof-v1';
 function create(who,client,wallet,store){
- if(who?.kind!=='account'||!client||!wallet||!store)return null;
+ if(!['guest','account'].includes(who?.kind)||!who.playerId||!client||!wallet||!store)return null;
  const current=()=>!root.GridAccountBetaLocked&&root.GridAccountPinnedPlayer===who.playerId;
  const enabled=()=>current()&&wallet.enabled();
  const balance=()=>current()?Number(wallet.state()?.available)||0:0;
@@ -19,7 +19,7 @@ function create(who,client,wallet,store){
   write(a);return row;
  }
  async function post(row){
-  const {data:s,error:e}=await client.auth.getSession();if(e||!current()||s.session?.user?.id!==who.playerId||s.session.user.is_anonymous!==false)throw Error('Account changed');
+  const {data:s,error:e}=await client.auth.getSession();if(e||!current()||s.session?.user?.id!==who.playerId||(s.session.user.is_anonymous===true)!==(who.kind==='guest'))throw Error('Account changed');
   const {data,error}=await client.functions.invoke(row.game==='word'?'word-campaign-proof':'campaign-proof',{body:{version:VERSION,game:row.game,stageId:row.stageId,proof:row.proof,expectedPlayer:who.playerId},headers:{Authorization:'Bearer '+s.session.access_token}});
   if(!current())throw Error('Account changed');if(error||!data?.ok||!data.verified)throw Error(error?.message||data?.error||'Proof verification pending');
   if(data.enabled&&data.activated)wallet.adopt(data);
