@@ -49,7 +49,7 @@ if(deck&&history?.pushState&&root.addEventListener){
    const duplicate=customBack&&Date.now()-customBack.at<500&&customBack.after===route?.[0];customBack=null;
    if(!duplicate){
      const modal=doc.querySelector?.('dialog[open]');
-     if(modal)modal.close();
+     if(modal){const cancel=new Event('cancel',{cancelable:true});if(modal.dispatchEvent(cancel)&&modal.open)modal.close();}
      else if(route&&typeof route[1]==='function')route[1]();
    }
    arm();
