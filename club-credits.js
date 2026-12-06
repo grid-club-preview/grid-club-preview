@@ -24,8 +24,10 @@
      return true;
    }catch(_){return false;}
  }
- function balance(){try{return load().credits;}catch(_){return 0;}}
+ const serverMode=()=>!!root.GridPuzzleWalletSession;
+ function balance(){if(serverMode())return root.GridPuzzleWalletSession.balance();try{return load().credits;}catch(_){return 0;}}
  function award(id,amount,type){
+   if(serverMode())return {awarded:0,saveFailed:true,balance:balance()};
    if(typeof id!=='string'||!id.startsWith('club:')||!Number.isInteger(amount)||amount<=0||amount>60)
      return {awarded:0,saveFailed:true,balance:balance()};
    const record=load();
@@ -42,10 +44,14 @@
    return award(ids[game],amount,game+'-level-up');
  }
  function spend(amount,kind,attemptId){
+   if(serverMode())return false;
    const record=load();
    if(!levels.spend(record,amount,kind,attemptId))return false;
    return save(record);
  }
+ function pay(amount,kind,attemptId,ordinal){return serverMode()?root.GridPuzzleWalletSession.spend(amount,kind,attemptId,ordinal):spend(amount,kind,attemptId);}
+ function verifyStage(game,id,proof){return serverMode()?root.GridPuzzleWalletSession.stage(game,String(id),proof):{reward:0,local:true};}
+ function verifiedDaily(game,day){return serverMode()?root.GridPuzzleWalletSession.daily(game,day):{reward:0,local:true};}
  const prototypeArcade=(function arcadeMethods(load,save){
   'use strict';
   // Explicitly local prototype policy, never an authorisation for paid currency.
@@ -134,7 +140,7 @@
   function format(ms=read()){const n=Math.ceil(Math.max(0,ms)/1000);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
   return Object.freeze({tiers,read,convert,grantTestAd,indicator,begin,canPlay,stop,format});
  })();
- function levelRewardsEarned(game){const prefixes={dot:'stage:',pipe:'club:pipe:v8:stage:',word:'club:word-campaign-v1:',zero:'club:zero-campaign-v1:',blocks:'club:blocks-level-v1:'};const prefix=prefixes[game];if(!prefix)return 0;return load().ledger.filter(e=>e.id?.startsWith(prefix)&&Number(e.amount)>0).reduce((sum,e)=>sum+Number(e.amount),0);}
+ function levelRewardsEarned(game){const prefixes={dot:'stage:',pipe:'club:pipe:v8:stage:',word:'club:word-campaign-v1:',zero:'club:zero-campaign-v1:',blocks:'club:blocks-level-v1:'};const prefix=prefixes[game];if(!prefix)return 0;return load().ledger.filter(e=>e.id?.startsWith(prefix)&&Number(e.amount)>0).reduce((sum,e)=>sum+Number(e.amount),0)+(serverMode()?Number(root.GridAuthoritativeWalletSession?.state()?.campaign_earned?.[game])||0:0);}
  function rewardReceipt(id){return Math.max(0,Number(load().ledger.find(e=>e.id===id)?.amount)||0);}
- root.GridClubCredits=Object.freeze({balance,award,awardLevel,spend,prototypeArcade,arcadeTime,levelRewardsEarned,rewardReceipt});
+ root.GridClubCredits=Object.freeze({balance,award,awardLevel,spend,pay,serverMode,verifyStage,verifiedDaily,prototypeArcade,arcadeTime,levelRewardsEarned,rewardReceipt});
 })(globalThis);

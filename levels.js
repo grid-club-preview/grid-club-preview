@@ -3669,7 +3669,7 @@ function forfeitFirstAttempt(progress,id){
  p.firstAttemptFailed[id]=true;
  return true;
 }
-function record(progress,id,timeMs,moves,hints){
+function record(progress,id,timeMs,moves,hints,server=false){
  const p=normalize(progress),item=get(id);
  if(!item||!unlocked(p,id))return {accepted:false,earned:0,stageBonus:0};
  const before=p.best[id];
@@ -3680,7 +3680,7 @@ function record(progress,id,timeMs,moves,hints){
  const earned=0; // full-level rewards only
  if(earned)p.ledger.push({id:'complete:'+id,amount:earned,type:'completion',puzzleId:id});
  let stageBonus=0;
- if(stageItems(item.stage).every(v=>p.completed[v.id])&&!p.ledger.some(x=>x.id==='stage:'+item.stage)) {
+ if(!server&&stageItems(item.stage).every(v=>p.completed[v.id])&&!p.ledger.some(x=>x.id==='stage:'+item.stage)) {
   stageBonus=levelReward('dot',item.stage);p.ledger.push({id:'stage:'+item.stage,amount:stageBonus,type:'stage',stage:item.stage});
  }
  p.credits+=earned+stageBonus;

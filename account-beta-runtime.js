@@ -28,7 +28,7 @@ function loadScript(src){return new Promise((ok,bad)=>{const s=document.createEl
 function lock(){
  if(root.GridAccountBetaLocked)return;
  root.GridAccountBetaLocked=true;
- root.GridBetaWalletSession?.stop();root.GridArcadeWalletSession?.dispose();root.GridAuthoritativeWalletSession?.stop();
+ root.GridBetaWalletSession?.stop();root.GridArcadeWalletSession?.dispose();root.GridPuzzleWalletSession?.stop();root.GridAuthoritativeWalletSession?.stop();
  document.body.inert=true;
  // Hide existing game state immediately. Reload instead of changing namespace mid-game.
  document.documentElement.style.visibility='hidden';
@@ -64,13 +64,17 @@ async function initWallet(who){
  if(offline){if(known)throw Error('Reconnect to confirm your server wallet');return;}
  let profile=null,server=null,timeout;
  try{server=root.GridAuthoritativeWallet?.create(who,root.GridAccountBetaClient);if(server){root.GridAuthoritativeWalletSession=server;profile=await Promise.race([server.profile(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Wallet check timed out')),2000);})]);}}catch(_){}finally{clearTimeout(timeout);}
+ if(profile?.enabled&&profile.cutover_enabled&&!profile.activated){
+   if(!root.GridBetaCutover)throw Error('Beta migration client unavailable');
+   profile=await root.GridBetaCutover.migrate(who,root.GridAccountBetaClient,store,server);
+ }
  if(profile?.activated){
    store.setItem(marker,'1');
    if(!profile.enabled||!root.GridArcadeWallet)throw Error('Server wallet unavailable; reconnect later.');
    root.GridArcadeWalletSession=root.GridArcadeWallet.create(who,root.GridAccountBetaClient,server);
-   // Prevent a migrated account from accidentally using the old game-credit ledger
-   // until the Puzzle Deck and My Griddi cutover has been completed.
-   if(!/\/(arcade|starting-grid|towers)\.html$/.test(location.pathname))throw Error('This screen is not yet ready for the server wallet.');
+   root.GridPuzzleWalletSession=root.GridPuzzleWallet?.create(who,root.GridAccountBetaClient,server,store);
+   if(!root.GridPuzzleWalletSession)throw Error('Puzzle wallet unavailable');
+   void root.GridPuzzleWalletSession.flush().catch(()=>{});
    return;
  }
  if(known)throw Error('Reconnect to confirm your server wallet');

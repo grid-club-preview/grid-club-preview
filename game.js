@@ -170,7 +170,10 @@
     }else showLevelSaveStatus('Saving failed. Export a backup before leaving.',true);
     return ok;
   }
-  function walletBalance(){return loadLevelState().credits;}
+  const serverWallet=()=>!!globalThis.GridClubCredits?.serverMode();
+  let creditPending=false;
+  function walletBalance(){return serverWallet()?globalThis.GridClubCredits.balance():loadLevelState().credits;}
+  async function payDot(cost,kind,ordinal){const g=game;if(creditPending||!g)return false;creditPending=true;const el=$('gameScreen'),paused=g.paused;el.inert=true;if(!paused)core.pause(g);try{return await globalThis.GridClubCredits.pay(cost,kind,g.attemptId,ordinal)&&game===g&&!globalThis.GridAccountBetaLocked;}finally{creditPending=false;el.inert=false;if(game===g&&!paused&&!document.hidden&&!g.finishedAt&&!timedOut)core.resume(g);}}
   function exportLevelBackup(){
     const progress=readProgress();
     const levelPuzzles=Object.fromEntries(Object.entries(progress).filter(([key])=>key.startsWith('level:')));
@@ -541,7 +544,7 @@
   }
   function renderLevelBrowser(){
     const progress=loadLevelState();
-    $('levelsWallet').textContent=`◉ ${progress.credits}`;
+    $('levelsWallet').textContent=`◉ ${walletBalance()}`;
     if(!saveWarningShown)showLevelSaveStatus('Progress saved on this device.');
     const list=$('stageList'),detail=$('stageDetail');
     const hasStage=!!selectedStage;
@@ -600,8 +603,8 @@
     refreshTimeUpBoost();
     persist();
   }
-  function buyExtraTime(){
-    if(mode!=='level'||!game||game.finishedAt||game.level.limitMs===null)return false;
+  async function buyExtraTime(){
+    if(creditPending||mode!=='level'||!game||game.finishedAt||game.level.limitMs===null)return false;
     // If time has actually expired between animation frames, charge the
     // rescue price, not the cheaper in-play extension price.
     if(!timedOut&&remainingLevelMs()<=0)triggerTimeout();
@@ -611,17 +614,17 @@
     const cost=rescue?(used===0?15:10):5;
     const kind=rescue?'extra-time-rescue':'extra-time';
     const p=loadLevelState();
-    if(used>=2||p.credits<cost){
+    if(used>=2||walletBalance()<cost){
       if(rescue)refreshTimeUpBoost();
       else{$('hintStatus').hidden=false;$('hintStatus').textContent=used>=2?'Both time extensions have been used.':`You need ${cost} Club Credits for +15 seconds.`;}
       return false;
     }
-    if(!levelCore.spend(p,cost,kind,game.attemptId)){
+    if(!(serverWallet()?await payDot(cost,kind,used):levelCore.spend(p,cost,kind,game.attemptId))){
       if(rescue)refreshTimeUpBoost();
       else{$('hintStatus').hidden=false;$('hintStatus').textContent='Could not spend Club Credits for this extension.';}
       return false;
     }
-    if(!saveLevelState(p))return false;
+    if(!serverWallet()&&!saveLevelState(p))return false;
     game.extraTimeMs=(game.extraTimeMs||0)+seconds*1000;
     game.extraTimeCount=rescue?2:used+1;
     timedOut=false;$('timeUpLayer').hidden=true;
@@ -758,7 +761,7 @@
     levelReward=null;
     if(mode==='level'){
       const p=loadLevelState();
-      levelReward=levelCore.record(p,levelId,Math.round(core.elapsed(game)),game.moves,game.hints);
+      levelReward=levelCore.record(p,levelId,Math.round(core.elapsed(game)),game.moves,game.hints,serverWallet());
       if(!saveLevelState(p))levelReward={accepted:false,earned:0,stageBonus:0,saveFailed:true};
     }
     const k = mode==='daily' ? 'daily' : String(size);
@@ -789,7 +792,7 @@
     if(ok&&!result.assisted&&(mode==='free'||mode==='level'))globalThis.GridPerformance?.record(result.attemptId,'dot:'+mode+':'+size+(mode==='level'?':'+levelId:''),elapsedMs);
     // Local completion earns one award per game per UTC day, even if the
     // leaderboard connection is unavailable. No credits for practice replays.
-    if(ok&&mode==='daily'&&result.firstDaily){
+    if(ok&&mode==='daily'&&result.firstDaily&&!serverWallet()){
       const award=globalThis.GridClubCredits?.award('club:dot:daily:'+date,10,'daily-dot-trails');
       result.dailyCredits=award?.awarded||0;
       result.dailyCreditSaveFailed=!!award?.saveFailed;
@@ -1078,7 +1081,8 @@
     if(game.finishedAt&&!notified){
       notified=true;
       if(mode==='daily'&&rankEligible&&rankedAttempt)freezeRankedOnCompletion();
-      const result=recordCompletion();showWin(result);
+      const result=recordCompletion();
+      if(serverWallet()&&(mode==='level'||mode==='daily')){const completed=game,kind=mode,id=levelId;creditPending=true;$('gameScreen').inert=true;void(async()=>{try{if(kind==='level'){const reply=await globalThis.GridClubCredits.verifyStage('dot',id,{paths:completed.paths});if(game!==completed)return;if(levelReward){levelReward.stageBonus=reply.already?0:reply.reward||0;levelReward.saveFailed ||= !!reply.pending;}}else{await retryPendingDaily();const record=dailyRecord();if(record?.verified){const reply=await globalThis.GridClubCredits.verifiedDaily('dot',result.date);result.dailyCredits=reply.reward||0;result.dailyCreditSaveFailed=!!reply.pending;}}}finally{creditPending=false;$('gameScreen').inert=false;if(game===completed&&mode===kind&&!globalThis.GridAccountBetaLocked){showWin(result);updateHome();persist();}}})();}else showWin(result);
       if(navigator.vibrate)navigator.vibrate([30,40,50]);
       updateHome();persist();
     }
@@ -1318,16 +1322,16 @@
   $('playPromptAction').onclick=()=>{hidePlayPrompt();showRandomScreen();};
   $('help').onclick=()=>alert('Connect matching dots. Fill every playable square without crossing paths. ■ squares are blocked. Lift your finger and resume a path later, or tap a dot to clear it. 123 shows matching numbers.'+(mode==='level'?' In timed levels, Retry forfeits the puzzle’s first-attempt credits.':''));
   $('undo').onclick=()=>{if(game?.paused)return;clearHint();if(game?.undo.length){core.undo(game);logRank('undo');}update();};
-  $('hint').onclick=()=>{
-    if(!game||game.paused||game.finishedAt)return;
+  $('hint').onclick=async()=>{
+    if(creditPending||!game||game.paused||game.finishedAt)return;
     clearHint();
     const suggested=core.hint(game);
     $('hintStatus').hidden=false;
     if(!suggested){$('hintStatus').textContent='No hint fits your existing lines. Try adjusting a connection first.';return;}
     if(mode==='level'){
       const p=loadLevelState();
-      if(!levelCore.spend(p,5,'hint',game.attemptId)){game.hints--; $('hintStatus').textContent='Not enough credits (5 ◉ needed)';return;}
-      if(!saveLevelState(p)){game.hints--;return;}
+      if(!(serverWallet()?await payDot(5,'hint',game.hints):levelCore.spend(p,5,'hint',game.attemptId))){game.hints--; $('hintStatus').textContent='Not enough credits (5 ◉ needed)';return;}
+      if(!serverWallet()&&!saveLevelState(p)){game.hints--;return;}
     }
     logRank('hint');hintPreview=suggested;hintUntil=Date.now()+9000;
     $('hintStatus').textContent=suggested.reroute ? 'All pairs are connected, but some squares are empty. This highlighted route suggests a connection to rethink; you may need to adjust neighbouring paths.' : 'A short section of one possible solution is highlighted for 9 seconds. Your lines were not changed.';

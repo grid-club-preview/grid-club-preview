@@ -19,6 +19,8 @@ let moveLimit=null,legacyMoveCapExempt=false,moveCapVersion=3,failureReason='tim
 let extraTimeMs=0,extraTimeCount=0,attemptId='',creditReward=null;
 let hintSelection=null,hintPreviewActive=false,hintPreviewInterval=null,hintPreviewUntil=0,hintsUsed=0;
 const credits=globalThis.GridClubCredits;
+const serverWallet=()=>!!credits?.serverMode();let creditPending=false,campaignTrace=[];
+async function payPipe(amount,kind,ordinal){if(creditPending)return false;const id=attemptId;creditPending=true;root.inert=true;clockSync();timerStop();try{return await credits.pay(amount,kind,id,ordinal)&&id===attemptId&&!globalThis.GridAccountBetaLocked;}finally{creditPending=false;root.inert=false;if(id===attemptId&&!expired&&!won&&section==='game')startTicker();}}
 const timeBudget=()=>puzzle?.timerMs?puzzle.timerMs+extraTimeMs:null;
 const creditBalance=()=>credits?.balance()||0;
 const makeAttempt=()=>`pipe:${Date.now()}:${Math.random().toString(36).slice(2,12)}`;
@@ -156,15 +158,15 @@ function refreshCreditControls(){
     balance<cost?`Not enough Club Credits (${balance}/${cost}). Retry is free.`:
     `Balance: ${balance} ◉ · Resume the same attempt`):'';
 }
-function buyPipeTime(){
- if(mode!=='levels'||!puzzle?.timerMs||won||trialPending||extraTimeCount>=2)return false;
+async function buyPipeTime(){
+ if(creditPending||mode!=='levels'||!puzzle?.timerMs||won||trialPending||extraTimeCount>=2)return false;
  // Treat a genuinely expired timer as a rescue even if the 100 ms tick
  // hasn't updated the overlay yet. Never sell a late boost at in-play prices.
  if(!expired){clockSync();if(elapsed>=timeBudget())timeout('time');}
  if(expired&&failureReason!=='time')return false;
  const rescue=expired,seconds=rescue?(2-extraTimeCount)*15:15;
  const cost=rescue?(extraTimeCount===0?15:10):5;
- if(!credits?.spend(cost,rescue?'extra-time-rescue':'extra-time',attemptId)){
+ if(!(serverWallet()?await payPipe(cost,rescue?'extra-time-rescue':'extra-time',extraTimeCount):credits?.spend(cost,rescue?'extra-time-rescue':'extra-time',attemptId))){
    refreshCreditControls();return false;
  }
  extraTimeMs+=seconds*1000;
@@ -179,7 +181,7 @@ function buyPipeTime(){
 }
 function saveCurrent(){if(!puzzle||!board||won)return;
  clockSync();progress.active[activeKey()]={board:e.clone(board),moves,elapsed,expired,started:!trialPending,catalogVersion:mode==='levels'?puzzle.catalogVersion:mode==='daily'||mode==='practice'?puzzle.dailyVersion:null,seed:puzzle.seed??null,
-   trace:mode==='daily'?dailyTrace.map(x=>({...x})):null,
+   trace:mode==='daily'?dailyTrace.map(x=>({...x})):null,campaignTrace:mode==='levels'?campaignTrace:null,
    serverAttemptId:mode==='daily'?dailyServerAttemptId:null,
    extraTimeMs,extraTimeCount,attemptId,
    moveCapVersion:mode==='levels'?moveCapVersion:null,moveCapExempt:mode==='levels'&&legacyMoveCapExempt,
@@ -648,12 +650,12 @@ function closeHintPreview(resume=true){
    startTicker();
  if(wasActive&&board&&section==='game')render();
 }
-function purchaseHint(kind,center){
- if(!hintsAvailable()||hintPreviewActive||!PIPE_HINTS[kind])return false;
+async function purchaseHint(kind,center){
+ if(creditPending||!hintsAvailable()||hintPreviewActive||!PIPE_HINTS[kind])return false;
  clockSync();
  if(timeBudget()&&elapsed>=timeBudget()){timeout();closeHintMenu();return false;}
  const hint=PIPE_HINTS[kind];
- if(!credits?.spend(hint.cost,hint.ledger,attemptId)){
+ if(!(serverWallet()?await payPipe(hint.cost,hint.ledger,hintsUsed):credits?.spend(hint.cost,hint.ledger,attemptId))){
    closeHintMenu();hintMessage('Could not spend Club Credits. Check your balance.');return false;
  }
  hintsUsed++;closeHintMenu();timerStop();
@@ -662,7 +664,7 @@ function purchaseHint(kind,center){
  return true;
 }
 function begin(p,kind,id,skipSave=false,confirmed=false){
- if(!skipSave)saveCurrent();mode=kind;currentLevel=kind==='levels'?id:null;if(kind==='levels')stage=e.stageOf(id).id;dailyDay=(kind==='daily'||kind==='practice')?p.day:'';dailyPractice=kind==='practice';dailyTrace=[];currentSize=p.size;currentTier=p.freeTier||fallbackTier(p.size);puzzle=p;
+ if(!skipSave)saveCurrent();mode=kind;currentLevel=kind==='levels'?id:null;if(kind==='levels')stage=e.stageOf(id).id;dailyDay=(kind==='daily'||kind==='practice')?p.day:'';dailyPractice=kind==='practice';dailyTrace=[];campaignTrace=[];currentSize=p.size;currentTier=p.freeTier||fallbackTier(p.size);puzzle=p;
  won=false;expired=false;justClearedStage=false;selected=null;elapsed=0;moves=0;undo=[];trialPending=!!p.timerMs;
  dailyServerAttemptId=null;dailyStartPending=false;
  extraTimeMs=0;extraTimeCount=0;attemptId=makeAttempt();creditReward=null;hintsUsed=0;
@@ -697,6 +699,7 @@ function begin(p,kind,id,skipSave=false,confirmed=false){
    failureReason=stored.failureReason==='moves'?'moves':'time';
    trialPending=!!p.timerMs&&!expired&&!stored.started&&moves===0&&elapsed===0;
    undo=Array.isArray(stored.undo)?stored.undo.filter(a=>e.validateBoard(a.board)&&a.board.length===board.length&&Number.isInteger(a.moves)).slice(-40):[];
+   if(kind==='levels')campaignTrace=Array.isArray(stored.campaignTrace)?stored.campaignTrace:[];
    if(kind==='daily'){
     dailyTrace=Array.isArray(stored.trace)?stored.trace.slice(0,5000):[];
     dailyServerAttemptId=typeof stored.serverAttemptId==='string'&&stored.serverAttemptId?
@@ -796,7 +799,7 @@ function availableDestinations(from){
  }).filter(to=>to>=0);
 }
 function slide(from,to){
- if(won||expired||trialPending||dailyStartPending||hintPreviewActive||hintSelection)return false;
+ if(creditPending||won||expired||trialPending||dailyStartPending||hintPreviewActive||hintSelection)return false;
  const path=e.straightSlidePath(board,from,to);
  if(!path.length||(moveLimit!==null&&moves+path.length>moveLimit))return false;
  clockSync();if(timeBudget()&&elapsed>=timeBudget()){timeout();return false;}
@@ -806,7 +809,7 @@ function slide(from,to){
  for(const move of path){
    if(!e.move(board,move.from,move.to))throw Error('Unreachable straight slide');
    moves++;saved.steps++;
-   if(mode==='daily')dailyTrace.push({action:'slide',from:move.from,to:move.to});
+   if(mode==='daily')dailyTrace.push({action:'slide',from:move.from,to:move.to});if(mode==='levels')campaignTrace.push({type:'slide',from:move.from,to:move.to});
    // Server replay checks for completion after EVERY individual slide and
    // rejects any further actions. Stop even in the middle of a drag.
    check=e.evaluate(board);
@@ -831,7 +834,7 @@ function slide(from,to){
        progress.best[currentLevel]={moves,elapsed,when:new Date().toISOString()};
      justClearedStage=first&&currentLevel===group.last&&
        Array.from({length:e.stageCount(group)},(_,i)=>group.first+i).every(id=>!!progress.completed[id]);
-     if(justClearedStage){
+     if(justClearedStage&&!serverWallet()){
        const award=credits?.awardLevel('pipe',group.id);
        creditReward.stage=award?.awarded||0;
        creditReward.saveFailed ||= !!award?.saveFailed;
@@ -846,14 +849,13 @@ function slide(from,to){
      progress.daily[dailyDay]={completed:true,moves,events:dailyTrace.map(x=>({...x})),
       sync:dailyServerAttemptId?'pending':'local',serverAttemptId:dailyServerAttemptId,
       verified:false,day:dailyDay};
-     const award=credits?.award('club:pipe:daily:'+dailyDay,10,'pipe-daily');
+     const award=serverWallet()?null:credits?.award('club:pipe:daily:'+dailyDay,10,'pipe-daily');
      creditReward.daily=award?.awarded||0;
      creditReward.saveFailed ||= !!award?.saveFailed;
    }
    delete progress.active[activeKey()];save();
-   if(mode==='daily'&&!dailyPractice)void submitDaily();
-   render(check.flow);
-   flowTimer=setTimeout(()=>{flowTimer=null;if(won&&section==='game')victory();},950);
+   const show=()=>{if(won&&section==='game'){render(check.flow);flowTimer=setTimeout(()=>{flowTimer=null;if(won&&section==='game')victory();},950);}};
+   if(serverWallet()&&(mode==='levels'||mode==='daily'&&!dailyPractice)){const id=attemptId,kind=mode,n=currentLevel,day=dailyDay,trace=campaignTrace.slice();creditPending=true;root.inert=true;void(async()=>{try{if(kind==='levels'){const reply=await credits.verifyStage('pipe',n,{events:trace});if(id===attemptId){creditReward.stage=reply.already?0:reply.reward||0;creditReward.saveFailed ||= !!reply.pending;}}else{await submitDaily();if(progress.daily[day]?.verified){const reply=await credits.verifiedDaily('pipe',day);if(id===attemptId){creditReward.daily=reply.reward||0;creditReward.saveFailed ||= !!reply.pending;}}}}finally{creditPending=false;root.inert=false;if(id===attemptId&&!globalThis.GridAccountBetaLocked)show();}})();}else{if(mode==='daily'&&!dailyPractice)void submitDaily();show();}
  }else if(moveLimit!==null&&moves>=moveLimit){timeout('moves');}
  else{render();saveCurrent();}
  return true;
@@ -868,8 +870,8 @@ function clickCell(i){if(section!=='game'||won||expired||trialPending||dailyStar
  // Auto-sliding on selection can accidentally waste a limited move.
  selected=selected===i?null:i;render();
 }
-function undoMove(){if(won||expired||trialPending||dailyStartPending||hintPreviewActive||hintSelection||!undo.length)return;clockSync();const last=undo.pop();board=e.clone(last.board);if(mode==='daily')for(let step=0;step<(last.steps||1);step++)dailyTrace.push({action:'undo'});selected=null;render();saveCurrent();}
-function reset(){if(won||expired||trialPending||dailyStartPending||hintPreviewActive||hintSelection)return;clockSync();board=e.clone(puzzle.board);if(mode==='daily')dailyTrace.push({action:'reset'});undo=[];selected=null;render();saveCurrent();}
+function undoMove(){if(won||expired||trialPending||dailyStartPending||hintPreviewActive||hintSelection||!undo.length)return;clockSync();const last=undo.pop();board=e.clone(last.board);if(mode==='daily')for(let step=0;step<(last.steps||1);step++)dailyTrace.push({action:'undo'});if(mode==='levels')for(let step=0;step<(last.steps||1);step++)campaignTrace.push({type:'undo'});selected=null;render();saveCurrent();}
+function reset(){if(won||expired||trialPending||dailyStartPending||hintPreviewActive||hintSelection)return;clockSync();board=e.clone(puzzle.board);if(mode==='daily')dailyTrace.push({action:'reset'});if(mode==='levels')campaignTrace=[{type:'reset'}];undo=[];selected=null;render();saveCurrent();}
 function showFailure(){
  const byMoves=failureReason==='moves';
  $('pipeTimeoutTitle').textContent=byMoves?'Move limit reached!':'Flow failed · Leak detected';

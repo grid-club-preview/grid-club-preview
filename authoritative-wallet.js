@@ -14,16 +14,17 @@ function create(who,client){
   if(!current())throw Error('Account changed.');
   if(error)throw Error(error.message||'Server wallet unavailable.');
   if(!data)throw Error('Wallet response missing.');
-  if(action!=='history')state=data;
+  if(action!=='history')adopt(data);
   return data;
  }
+ function adopt(data){if(data&&typeof data==='object'&&(!state?.server_now||!data.server_now||Date.parse(data.server_now)>=Date.parse(state.server_now)))state=data;return state;}
  const profile=()=>rpc('profile');
  const enabled=()=>state?.enabled===true&&state?.activated===true;
  const history=()=>rpc('history');
  async function claimDaily(game,day){if(!enabled())throw Error('Server wallet migration required.');return rpc('claim_daily',{game,day});}
- async function spend(product,operationId,attemptId=null){if(!enabled())throw Error('Server wallet migration required.');return rpc('spend',{product,id:operationId,...(attemptId===null?{}:{attempt_id:attemptId})});}
+ async function spend(product,operationId,attemptId=null,expectedCost=null){if(!enabled())throw Error('Server wallet migration required.');return rpc('spend',{product,id:operationId,...(attemptId===null?{}:{attempt_id:attemptId}),...(expectedCost===null?{}:{expected_cost:expectedCost})});}
  // Intentionally not claiming automatically while the legacy game ledger still awards credits.
- return Object.freeze({profile,history,claimDaily,spend,enabled,state:()=>state,stop(){closed=true;}});
+ return Object.freeze({profile,history,claimDaily,spend,adopt,enabled,state:()=>state,stop(){closed=true;}});
 }
 root.GridAuthoritativeWallet=Object.freeze({create});
 if(typeof module==='object'&&module.exports)module.exports=root.GridAuthoritativeWallet;

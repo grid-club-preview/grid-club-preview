@@ -16,10 +16,13 @@ const safeDel=key=>{try{(globalThis.GridPlayerStorage||localStorage).removeItem(
 const readState=()=>{try{const s=JSON.parse(safeGet(KEY)||'null');if(!engine.validState(s)||s.won||s.expired)return null;
   // Repair impossible old racks without consuming a free shuffle, credits
   // or time. Keep construction, score, elapsed time and sunk slots.
-  if(!s.rackRules){s.rackRules=3;s.allowTriple=false;}if(engine.ensurePlayable(s))safeSave(KEY,s);
+  if(!s.rackRules){s.rackRules=3;s.allowTriple=false;}if(!Array.isArray(s.campaignEvents)&&engine.ensurePlayable(s))safeSave(KEY,s);
   return s;
  }catch(_){return null;}};
-const balance=()=>globalThis.GridClubCredits?.balance?.()||0;
+const credits=globalThis.GridClubCredits,serverWallet=()=>!!credits?.serverMode();let creditPending=false;
+const balance=()=>credits?.balance?.()||0;
+function trace(run,event){if(Array.isArray(run?.campaignEvents)&&run.campaignEvents.length<6001)run.campaignEvents.push(event);}
+async function payWord(cost,kind,ordinal){if(creditPending||!state)return false;const original=state;creditPending=true;root.inert=true;stop();try{return await credits.pay(cost,kind,original.attemptId,ordinal)&&state===original&&!globalThis.GridAccountBetaLocked;}finally{creditPending=false;root.inert=false;if(state===original&&!document.hidden&&!state.won&&!state.expired&&screen==='play')startTimer();}}
 const RERACK_COST=5;
 const SCORE_KEY='gridclub-word-rescue-scores-v1';
 let boardMode='tide',boardPeriod='day',statsMode='all';
@@ -167,17 +170,18 @@ function campaignMenu(level=null){globalThis.GridClubDailyJourney?.closeResult('
    [1,2,3].forEach(t=>{const rec=p[stageKey(level,t)],spec=campaignSpec(level,t);add('Stage '+t,(rec?'Completed · Best '+rec.score+' · ':'')+modeName(spec.mode)+' · '+campaignDescription(spec),stageUnlocked(p,level,t),()=>begin(spec.mode,false,spec));});
  }
 }
-function campaignFinish(run){
+async function campaignFinish(run){
  if(!run.won)return '';
  const c=run.campaign,p=campaignProgress(),key=stageKey(c.level,c.stage),old=p[key],alreadyComplete=levelSummary(p,c.level).complete;
  p[key]={score:Math.max(old?.score||0,run.score),bonus:!!old?.bonus||run.words.some(w=>w.word.length>=5)};
  if(!safeSave(CAMPAIGN_KEY,p))return ' Campaign progress could not be saved.';
- const earned=alreadyComplete?0:awardCampaign(p,c.level);
+ let earned=0;if(serverWallet()){const result=await credits.verifyStage('word',key,{seed:run.campaignSeed,events:run.campaignEvents,attemptId:run.attemptId});earned=result.already?0:result.reward||0;run.campaignPending=!!result.pending;}else earned=alreadyComplete?0:awardCampaign(p,c.level);
  run.campaignReward=earned;
  return levelSummary(p,c.level).complete?'Level '+c.level+' complete!':'Stage complete!';
 }
 function campaignConstraint(s){
  const type=s.campaign?.constraint;if(!type)return '';
+ trace(s,{type:'constraint'});
  const signature=s.rack.join(',')+'|'+s.used.join(',');
  if(s.campaign.constraintSignature===signature)return s.campaign.letter||'';
  if(type==='four'){
@@ -290,7 +294,7 @@ function finishDaily(run){
  const final=meta.index===2,total=tripleTotal(dailyRun.stages);
  if(final){dailyRun.completed=true;dailyRun.verified=false;}
  const saved=storeDaily(dailyRun);
- if(final&&!dailyRun.practice&&saved){const amount=[0,3,6,10][total.rescues];if(amount){const award=globalThis.GridClubCredits?.award('club:word:daily:'+meta.day,amount,'word-daily');dailyRun.credits=award?.awarded||0;storeDaily(dailyRun);}}
+ if(final&&!dailyRun.practice&&saved&&!serverWallet()){const amount=[0,3,6,10][total.rescues];if(amount){const award=globalThis.GridClubCredits?.award('club:word:daily:'+meta.day,amount,'word-daily');dailyRun.credits=award?.awarded||0;storeDaily(dailyRun);}}
  $('wrResultCampaignNote').hidden=false;$('wrResultCampaignNote').textContent=total.rescues+'/'+(meta.index+1)+' saved · '+total.score+' total points';
  $('wrTryAgain').textContent='Continue ›';if(final)$('wrResultModes').textContent='View results';
  if(dailyRun.practice||!dailyRun.eligible||!run.rankEligible||!run.dailyRanked){dailyRun.eligible=false;dailyRun.rankReason ||= run.rankReason||'No verified online session.';storeDaily(dailyRun);return;}
@@ -304,12 +308,12 @@ async function retryDailyPending(){
    const payload=active.pending,submit=()=>globalThis.GridRanked.call('word_daily_submit',payload);
    const reply=await Promise.race([submit().catch(()=>submit()),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Connection timeout')),12000);})]);
    if(reply.verified!==true)throw Error('HTTP 409 · Not verified');
-   if(payload.index===2)active.verified=true;
+   if(payload.index===2){active.verified=true;if(serverWallet()){const reward=await credits.verifiedDaily('word',active.day);active.credits=reward.reward||0;active.creditPending=!!reward.pending;}}
    delete active.pending;
  }catch(error){
    const detail=String(error?.message||error);
    if(/HTTP 4\d\d/.test(detail)&&!(/HTTP (401|429)/.test(detail))){active.eligible=false;active.rankReason=/timing/i.test(detail)?'Timing verification failed.':'Leaderboard submission could not be verified.';delete active.pending;}
- }finally{clearTimeout(timeout);storeDaily(active);dailyBusy=false;if(screen==='daily'){dailyMenu();}else if(screen==='play'&&state?.daily){$('wrTryAgain').disabled=false;syncWordDailyResult();if(active.pending){$('wrRankConfirmation').hidden=false;$('wrRankConfirmation').textContent=dailyStatus(active);}}}
+ }finally{clearTimeout(timeout);storeDaily(active);dailyBusy=false;if(screen==='daily'){dailyMenu();}else if(screen==='play'&&state?.daily){$('wrTryAgain').disabled=false;syncWordDailyResult();if(serverWallet()&&active.completed&&active.credits&&!active.vaultFilled)showDailyResult();if(active.pending){$('wrRankConfirmation').hidden=false;$('wrRankConfirmation').textContent=dailyStatus(active);}}}
 }
 
 let vaultAnimation=false;
@@ -493,7 +497,8 @@ function publishRank(run){
    if(screen==='leaderboard'&&boardMode===run.mode)renderScoreboard();
  }).catch(()=>{rememberRank(run,'Result saved. Leaderboard submission unsuccessful.');});
 }
-function finished(){
+async function finished(){
+ if(creditPending)return;
  stop();state.selected=[];rulesOpen=false;$('wrRules').hidden=true;$('wrDock').inert=false;
  persistRecord();
  const won=state.won,c=state.campaign,raft=state.mode==='raft';$('wrResult').dataset.dailyFinal='false';$('wrResultModes').disabled=false;$('wrTryAgain').hidden=false;$('wrRankConfirmation').hidden=true;globalThis.GridClubDailyJourney.update('wordRescue',false,'wrResultNextDaily','wrResultDailyDone','wrResultHome');
@@ -503,7 +508,7 @@ function finished(){
  const material=raft?(count===1?' plank':' planks'):(count===1?' piece of wreckage':' pieces of wreckage');
  $('wrResultOutcome').textContent=won?'You saved Gridda!':'You didn’t save Gridda!';
  $('wrResultText').textContent=(raft?'You built ':'You stacked ')+count+material+' using '+state.words.length+(state.words.length===1?' word':' words')+' in '+Math.round(state.elapsedMs/1000)+' seconds.';
- const note=c?campaignFinish(state).trim():'';
+ let note='';if(c){const original=state;if(serverWallet()){creditPending=true;root.inert=true;}try{note=(await campaignFinish(original)).trim();if(original.campaignPending)note+=' · Credit verification pending';}finally{creditPending=false;root.inert=false;}if(state!==original||globalThis.GridAccountBetaLocked)return;}
  $('wrResultCampaignNote').textContent=note;$('wrResultCampaignNote').hidden=!note;
  $('wrTryAgain').textContent=c?(won?(c.stage<3?'Continue ›':c.level<15?'Level Up ›':'Finish ✓'):'↻ Retry'):'↻ Play again';
  $('wrResultModes').textContent=c?'‹ Challenge menu':'‹ Menu';
@@ -531,7 +536,7 @@ function tick(){
  lastTick=Math.max(lastTick,now);
  const previousCount=state.rack.filter(Boolean).length,previousWarning=engine.sinkWarning(state);
  // Replay elapsed wall time in bounded increments, stopping at the terminal state.
- let remaining=delta;while(remaining>0&&!state.won&&!state.expired){const step=Math.min(125,remaining);engine.advance(state,step);remaining-=step;}
+ let remaining=delta;while(remaining>0&&!state.won&&!state.expired){const step=Math.min(125,remaining);engine.advance(state,step);trace(state,{type:'advance',ms:step});remaining-=step;}
  if(state.mode==='sinking')renderSinkWarning();
  if(state.mode==='raft')renderShark();
  if(state.expired||state.won){finished();render();return;}
@@ -547,9 +552,9 @@ async function begin(mode,continueSaved=false,campaign=null,dailyMeta=null){glob
  rankStarting=false;stop();globalThis.GridClubVault?.show('wrCampaignVault',{earned:0});
  if(!continueSaved){
    if(!dailyMeta&&readState()&&!confirm('Start a new run? Your unfinished Word Rescue attempt will be replaced.'))return;
-   const seed=dailyMeta?.seed||Date.now(),result=await globalThis.GridPrepare.run({owner:'word',game:'Word Rescue',size:4,timed:'Save Gridda before danger catches her.',timedTitle:'This game is timed',task:()=>engine.create(seed,mode,4,mode==='raft'?4:3,3)});if(!result){if(root.hidden)return;if(dailyMeta)dailyMenu();else if(campaign)campaignMenu(campaign.level);else menu();return;}state=result.value;
+   const seed=dailyMeta?.seed||(Date.now()>>>0),result=await globalThis.GridPrepare.run({owner:'word',game:'Word Rescue',size:4,timed:'Save Gridda before danger catches her.',timedTitle:'This game is timed',task:()=>engine.create(seed,mode,4,mode==='raft'?4:3,3)});if(!result){if(root.hidden)return;if(dailyMeta)dailyMenu();else if(campaign)campaignMenu(campaign.level);else menu();return;}state=result.value;
    if(dailyMeta){state.daily=dailyMeta;state.rankEligible=false;state.rankEvents=[];}
-   if(campaign){state.campaign={...campaign};state.rankEligible=false;state.rankReason='Campaign stages are personal challenges.';}
+   if(campaign){state.campaign={...campaign};state.campaignSeed=seed;state.campaignEvents=[];state.rankEligible=false;state.rankReason='Campaign stages are personal challenges.';}
  }else {state=readState();if(state?.daily){dailyRun=dailyStored();if(!dailyRun||dailyRun.day!==state.daily.day||dailyRun.completed){safeDel(KEY);return dailyMenu();}}if(state)unrank('A saved round was resumed.');}
  if(!state)return menu();
 
@@ -695,41 +700,41 @@ function renderLetters(){
  if($('wrRerack').textContent!==shuffleLabel)$('wrRerack').textContent=shuffleLabel;
 }
 function submit(){
- if(!state||rulesOpen||rankStarting||state.won||state.expired)return;
+ if(creditPending||!state||rulesOpen||rankStarting||state.won||state.expired)return;
  if(timer!==null)tick();if(state.won||state.expired)return;
  const indices=state.selected.slice(),c=state.campaign;
  if(c?.constraint){const letter=campaignConstraint(state),word=engine.wordFor(state);if(c.constraint==='four'&&word.length<4||c.constraint==='start'&&!word.startsWith(letter)||c.constraint==='contains'&&!word.includes(letter)){message(c.constraint==='four'?'Use at least four letters.':c.constraint==='start'?'Start your word with '+letter+'.':'Include '+letter+' in your word.',true);return;}}
  const result=engine.submit(state);
  if(!result.ok){message(result.reason,true);return;}
- if(state.rankEligible)state.rankEvents.push({type:'word',at:state.elapsedMs,indices});
+ if(state.rankEligible)state.rankEvents.push({type:'word',at:state.elapsedMs,indices});trace(state,{type:'word',indices});
  message(result.word+' · +'+result.blocks+(state.mode==='raft'?' planks':' blocks')+' · +'+result.points+' points',false);
  if(result.won)finished();
  else{save();}
  render();
 }
-function callFriend(){
- if(!state||rulesOpen||rankStarting||state.won||state.expired||state.mode!=='raft'||state.friendHelp||state.daily)return;
+async function callFriend(){
+ if(creditPending||!state||rulesOpen||rankStarting||state.won||state.expired||state.mode!=='raft'||state.friendHelp||state.daily)return;
  const next=JSON.parse(JSON.stringify(state));
  if(!engine.callFriend(next))return;
- if(!globalThis.GridClubCredits?.spend?.(10,'word-friend',state.attemptId)){
+ if(!(serverWallet()?await payWord(10,'word-friend',0):credits?.spend?.(10,'word-friend',state.attemptId))){
    message('You need 10 Club Credits to call a friend.',true);return;
  }
- state=next;unrank('The friend lifeline was used.');
+ state=next;trace(state,{type:'friend'});unrank('The friend lifeline was used.');
  save();$('wrWallet').textContent='◉ '+balance();
  render();message('A friend distracts the shark! +10 seconds',false);
 }
-function rerack(){
- if(!state||rulesOpen||rankStarting||state.won||state.expired)return;
+async function rerack(){
+ if(creditPending||!state||rulesOpen||rankStarting||state.won||state.expired)return;
  if(timer!==null)tick();if(state.won||state.expired)return;
  const paid=state.reracks>0;if(paid&&state.daily){message('One free reshuffle per rescue.',true);return;}
  // Prepare a new rack without modifying the live state until payment succeeds.
  const next=JSON.parse(JSON.stringify(state));
  if(!engine.rerack(next))return;
- if(paid&&!globalThis.GridClubCredits?.spend?.(RERACK_COST,'word-rerack',state.attemptId)){
+ if(paid&&!(serverWallet()?await payWord(RERACK_COST,'word-rerack',state.reracks):credits?.spend?.(RERACK_COST,'word-rerack',state.attemptId))){
    message(balance()<RERACK_COST?'You need 5 Club Credits for new letters.':'Could not spend credits. Please try again.',true);
    return;
  }
- next.reracks=(state.reracks||0)+1;state=next;
+ next.reracks=(state.reracks||0)+1;state=next;trace(state,{type:'shuffle'});
  if(paid&&state.rankEligible){unrank('A paid reshuffle was used.');}
  else if(state.rankEligible)state.rankEvents.push({type:'shuffle',at:state.elapsedMs});
  save();$('wrWallet').textContent='◉ '+balance();
