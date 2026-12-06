@@ -401,6 +401,7 @@ async function submitDaily(){
    }
    if(section==='daily')$('pipeDailyConfirmation').textContent=pipeDailyConfirmation(record);
    if(mode==='daily'&&won)$('pipeDailyRankWin').textContent=pipeDailyConfirmation(record);
+   return reply;
   }catch(err){dailyConnection=err.message;console.warn('Pipe Shift daily submission pending:',err);const message='Result saved. Leaderboard submission pending.';if(section==='daily')$('pipeDailyConfirmation').textContent=message;if(mode==='daily'&&won)$('pipeDailyRankWin').textContent=message;}
  })().finally(()=>{dailySync=null;});
  return dailySync;
@@ -854,8 +855,10 @@ function slide(from,to){
      creditReward.saveFailed ||= !!award?.saveFailed;
    }
    delete progress.active[activeKey()];save();
-   const show=()=>{if(won&&section==='game'){render(check.flow);flowTimer=setTimeout(()=>{flowTimer=null;if(won&&section==='game')victory();},950);}};
-   if(serverWallet()&&(mode==='levels'||mode==='daily'&&!dailyPractice)){const id=attemptId,kind=mode,n=currentLevel,day=dailyDay,trace=campaignTrace.slice();creditPending=true;root.inert=true;void(async()=>{try{if(kind==='levels'){const reply=await credits.verifyStage('pipe',n,{events:trace});if(id===attemptId){creditReward.stage=reply.already?0:reply.reward||0;creditReward.saveFailed ||= !!reply.pending;}}else{await submitDaily();if(progress.daily[day]?.verified){const reply=await credits.verifiedDaily('pipe',day);if(id===attemptId){creditReward.daily=reply.reward||0;creditReward.saveFailed ||= !!reply.pending;}}}}finally{creditPending=false;root.inert=false;if(id===attemptId&&!globalThis.GridAccountBetaLocked)show();}})();}else{if(mode==='daily'&&!dailyPractice)void submitDaily();show();}
+   const show=(pending=null)=>{if(won&&section==='game'){render(check.flow);flowTimer=setTimeout(()=>{flowTimer=null;if(won&&section==='game')victory(pending);},950);}};
+   if(serverWallet()&&mode==='daily'&&!dailyPractice){const id=attemptId,day=dailyDay;creditPending=true;const pending=(async()=>{try{const submitted=await submitDaily();if(!progress.daily[day]?.verified)return {reward:0,pending:progress.daily[day]?.sync==='pending'};const reply=submitted?.walletReward??await credits.verifiedDaily('pipe',day);if(id===attemptId){creditReward.daily=reply.reward||0;creditReward.saveFailed ||= !!reply.pending;}return reply;}catch(_){return {reward:0,pending:true};}finally{creditPending=false;}})();show(pending);}
+   else if(serverWallet()&&mode==='levels'){const id=attemptId,n=currentLevel,trace=campaignTrace.slice();creditPending=true;root.inert=true;void(async()=>{try{const reply=await credits.verifyStage('pipe',n,{events:trace});if(id===attemptId){creditReward.stage=reply.already?0:reply.reward||0;creditReward.saveFailed ||= !!reply.pending;}}finally{creditPending=false;root.inert=false;if(id===attemptId&&!globalThis.GridAccountBetaLocked)show();}})();}
+   else{if(mode==='daily'&&!dailyPractice)void submitDaily();show();}
  }else if(moveLimit!==null&&moves>=moveLimit){timeout('moves');}
  else{render();saveCurrent();}
  return true;
@@ -906,7 +909,7 @@ async function retry(){
  if(globalThis.GridPrepare.busy())return;const kind=mode,id=currentLevel,seed=puzzle.seed,limit=kind==='levels'?e.timerFor(id):0;
  return preparePipe(()=>kind==='levels'?e.get(id):e.random(currentSize,seed),kind,id,limit,true,0,()=>{if(kind==='levels'&&!progress.completed[id]){progress.firstAttemptFailed ||= {};progress.firstAttemptFailed[id]=true;save();}});
 }
-function victory(){const phrases=globalThis.GridClubWinMessages?.pipeShift||{};const names=phrases.general?.length?phrases.general:['Flow restored!','Nicely connected.','Let it flow!','Pipes in perfect order.'];
+function victory(pending=null){const phrases=globalThis.GridClubWinMessages?.pipeShift||{};const names=phrases.general?.length?phrases.general:['Flow restored!','Nicely connected.','Let it flow!','Pipes in perfect order.'];
  const celebration=$('pipeStageCelebration'),result=$('pipeResult');
  result.classList.remove('pipeStageWin','pipeGrandFinale');
  celebration.hidden=true;
@@ -945,7 +948,7 @@ function victory(){const phrases=globalThis.GridClubWinMessages?.pipeShift||{};c
  if(mode==='levels'&&justClearedStage&&earned){$('pipeResultNext').hidden=false;$('pipeResultNext').textContent=currentLevel===MAX?'View all levels ›':'Level Up ›';}
  if(sharedDaily){
    result.hidden=true;
-   journey.showResult('pipeShift',{day:dailyDay,detail:'Daily Challenge complete · '+moves+' moves'+(hintsUsed?' · Assisted':''),statusSource:'pipeDailyRankWin',earned,balance:creditBalance(),wallet:'pipePlayWallet',getBalance:creditBalance,onBoard:()=>{dailyMenu();requestAnimationFrame(()=>$('pipeDailyEntries').scrollIntoView({block:'center'}));}});
+   journey.showResult('pipeShift',{day:dailyDay,detail:'Daily Challenge complete · '+moves+' moves'+(hintsUsed?' · Assisted':''),statusSource:'pipeDailyRankWin',pending,earned,balance:creditBalance(),wallet:'pipePlayWallet',getBalance:creditBalance,onBoard:()=>{dailyMenu();requestAnimationFrame(()=>$('pipeDailyEntries').scrollIntoView({block:'center'}));}});
  }else{
    globalThis.GridClubVault?.show('pipeVaultReward',{earned,balance:creditBalance(),wallet:'pipePlayWallet',getBalance:creditBalance,primary:mode==='levels'&&justClearedStage?'pipeResultNext':null});
    result.hidden=false;

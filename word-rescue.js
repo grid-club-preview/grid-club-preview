@@ -308,7 +308,7 @@ async function retryDailyPending(){
    const payload=active.pending,submit=()=>globalThis.GridRanked.call('word_daily_submit',payload);
    const reply=await Promise.race([submit().catch(()=>submit()),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Connection timeout')),12000);})]);
    if(reply.verified!==true)throw Error('HTTP 409 · Not verified');
-   if(payload.index===2){active.verified=true;if(serverWallet()){const reward=await credits.verifiedDaily('word',active.day);active.credits=reward.reward||0;active.creditPending=!!reward.pending;}}
+   if(payload.index===2){active.verified=true;if(serverWallet()){const reward=reply.walletReward??await credits.verifiedDaily('word',active.day);active.credits=reward.reward||0;active.creditPending=!!reward.pending;}}
    delete active.pending;
  }catch(error){
    const detail=String(error?.message||error);
