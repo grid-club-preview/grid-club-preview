@@ -730,7 +730,7 @@ function begin(p,kind,id,skipSave=false,confirmed=false){
  if(expired){showFailure();$('pipeTimeout').hidden=false;}
  else if(moveLimit!==null&&moves>=moveLimit)timeout('moves');
  else if(timeBudget()&&elapsed>=timeBudget())timeout('time');
- else if(trialPending){if(confirmed){trialPending=false;startTicker();}else $('pipeTimeIntro').hidden=false;}
+ else if(trialPending){if(confirmed){trialPending=false;refreshHintControls();refreshCreditControls();startTicker();}else $('pipeTimeIntro').hidden=false;}
  else startTicker();
  saveCurrent();
 }
@@ -963,7 +963,7 @@ $('pipeGoalAny').onclick=()=>chooseRandomGoal('any');
 $('pipeRandomChoices').addEventListener('click',ev=>{const b=ev.target.closest('[data-pipe-tier]');if(b){const tier=b.dataset.pipeTier,goal=progress.randomGoal==='any'?'any':'all',active=progress.active[`random:${tier}:${goal}`];if(active&&!confirm('Replace your unfinished puzzle for this difficulty and objective?'))return;startRandom(tier,true);}});
 $('pipeResultNext').onclick=()=>mode==='random'?startRandom(currentTier,true):currentLevel===MAX?stages():startLevel(currentLevel+1);
 $('pipeResultLevels').onclick=()=>mode==='random'?menu():mode==='daily'||mode==='practice'?dailyMenu():stages();
-$('pipeTrialStart').onclick=()=>{if(!trialPending||section!=='game')return;trialPending=false;$('pipeTimeIntro').hidden=true;startTicker();saveCurrent();};
+$('pipeTrialStart').onclick=()=>{if(!trialPending||section!=='game')return;trialPending=false;$('pipeTimeIntro').hidden=true;refreshHintControls();refreshCreditControls();startTicker();saveCurrent();};
 $('pipeRetry').onclick=retry;
 $('pipeRescue').onclick=buyPipeTime;
 $('pipeExtraTime').onclick=buyPipeTime;
