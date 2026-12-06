@@ -151,7 +151,8 @@ async function account(){
  try{await loadScript('levels.js?v='+config.version);await loadScript('club-credits.js?v='+config.version);$('accountBetaCredits').textContent='◉ '+root.GridClubCredits.balance();}catch(_){$('accountBetaCredits').textContent='◉ —';}
  show('accountBetaPanel',true);if(!(await root.GridLaunchSplash.complete())||root.GridAccountBetaLocked)return;document.body.classList.remove('beta-gated');ready();
  if(offline){try{root.GridSocial?.mount(who,null);}catch(_){}$('accountBetaAlias').textContent='Username unavailable offline.';message('Playing offline. Reconnect and reload to manage your account.');for(const b of document.querySelectorAll('#accountBetaPanel button'))b.disabled=true;return;}
- $('accountBetaConvert').onclick=run(async()=>{await oauthReady();beta.cancel();location.assign(await beta.startGoogle('convert'));});
+ const trustedGuest=!!root.GridPuzzleWalletSession?.enabled();if(who.kind==='guest'&&$('accountBetaRegisterNote'))$('accountBetaRegisterNote').textContent=trustedGuest?'Keep your existing server wallet and progress by securing this guest account. No credit transfer is necessary.':'Your local beta progress stays on this device. Local Club Credits, cars and Arcade Time will not transfer into a new server wallet.';
+ $('accountBetaConvert').onclick=run(async()=>{if(!trustedGuest&&!confirm('Create a new server wallet? Local beta credits, cars and Arcade Time will not transfer.'))return;await oauthReady();beta.cancel();location.assign(await beta.startGoogle('convert'));});
  $('accountBetaExisting').onclick=run(async()=>{
    if(root.GridPlayerStorage.hasSavedData?.()&&!(await confirmExisting()))return;
    await oauthReady();beta.cancel();location.assign(await beta.startGoogle('existing'));
@@ -195,9 +196,9 @@ async function oauthReady(){
 }
 function confirmExisting(){
  const d=$('accountBetaConfirm');
- if(!d||!d.showModal)return Promise.resolve(confirm('Guest Club Credits can only be carried over once, when you first create a Griddi account. Signing in to an existing account will not transfer this guest\'s credits or progress. The guest session may not be recoverable during beta. Continue?'));
+ if(!d||!d.showModal)return Promise.resolve(confirm('Signing in to an existing account will not transfer this guest\'s credits or progress. The guest session may not be recoverable during beta. Continue?'));
  const balance=root.GridClubCredits?.balance()||0;
- $('accountBetaConfirmText').textContent=balance>0?'This guest has '+balance+' prototype Club Credits and saved data.':'You are currently playing as a guest.';
+ $('accountBetaConfirmText').textContent=balance>0?'This guest has '+balance+' Club Credits and saved data.':'You are currently playing as a guest.';
  return new Promise(resolve=>{
   const close=choice=>{d.removeEventListener('cancel',cancel);d.close();resolve(choice);};
   const cancel=e=>{e.preventDefault();close(false);};
