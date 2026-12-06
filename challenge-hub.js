@@ -36,12 +36,12 @@ function mount(who,client,composer){
  const gameReady=g=>g.game==='starting_grid'?null:settings?.catalog?.find(x=>x.game===g.game&&String(x.difficulty).toLowerCase()===String(g.difficulty).toLowerCase());
  const getPending=()=>{try{return JSON.parse(root.sessionStorage.getItem(pendingKey)||'null');}catch(_){return null;}};
  function setPending(x){if(x)root.sessionStorage.setItem(pendingKey,JSON.stringify(x));else root.sessionStorage.removeItem(pendingKey);}
- function home(){viewEpoch++;mode='hub';hub.hidden=false;pane.hidden=true;form.hidden=true;back.hidden=true;say(registered?'':'Sign in to view your challenges. You can still explore setup.');}
- function showForm(rematch=null){if(getPending()){say('Resolve the unconfirmed creation request before starting another challenge.');return;}viewEpoch++;mode='form';hub.hidden=true;pane.hidden=true;form.hidden=false;back.hidden=false;composer(rematch,settings);say('');}
- function showPane(title){viewEpoch++;mode='pane';hub.hidden=true;form.hidden=true;pane.hidden=false;back.hidden=false;heading.textContent=title;body.replaceChildren();return viewEpoch;}
+ function home(){viewEpoch++;mode='hub';hub.hidden=false;pane.hidden=true;form.hidden=true;back.setAttribute('aria-label','Back to Puzzle Deck');say(registered?'':'Sign in to view your challenges. You can still explore setup.');}
+ function showForm(rematch=null){if(getPending()){say('Resolve the unconfirmed creation request before starting another challenge.');return;}viewEpoch++;mode='form';hub.hidden=true;pane.hidden=true;form.hidden=false;back.setAttribute('aria-label','Back to Challenge Friends');composer(rematch,settings);say('');}
+ function showPane(title){viewEpoch++;mode='pane';hub.hidden=true;form.hidden=true;pane.hidden=false;back.setAttribute('aria-label','Back to Challenge Friends');heading.textContent=title;body.replaceChildren();return viewEpoch;}
  async function refreshSettings(){
   if(!registered)return;
-  try{settings=await rpc('status');if(!safe())return;const n=$('cfPortalState');n.textContent=ready()?'Available: ◉ '+settings.wallet.available:'Challenge setup available · Entry payments not yet enabled.';n.hidden=false;}catch(_){$('cfPortalState').textContent='Challenge service unavailable. Reconnect to try again.';$('cfPortalState').hidden=false;}
+  try{settings=await rpc('status');if(!safe())return;}catch(_){if(safe())say('Challenge service unavailable. Reconnect to try again.');}
  }
  async function run(fn){if(pending||!safe())return;pending=true;say('');try{await fn();}catch(e){say(e.message||'Request failed.');}finally{pending=false;}}
  function share(token){
@@ -102,7 +102,7 @@ function mount(who,client,composer){
   const b=btn(x.payer==='self'?'Accept · ◉ '+x.cost:'Accept invitation',()=>void run(async()=>{const r=await rpc('accept_link',{token:t});root.sessionStorage.removeItem(inviteKey);await details(r.challenge_id);}),'cfPrimary');b.disabled=!ready();
   body.append(b,btn('Dismiss',()=>{root.sessionStorage.removeItem(inviteKey);home();}));
  }
- back.onclick=()=>{if(!pending)home();};
+ back.onclick=ev=>{if(pending||mode!=='hub'){ev.preventDefault();if(!pending)home();}};
  $('cfHubCreate').onclick=()=>showForm();
  $('cfHubActive').onclick=()=>void run(()=>list('active'));
  $('cfHubInvitations').onclick=()=>void run(()=>list('invites'));
