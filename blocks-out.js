@@ -63,6 +63,7 @@ async function startCampaignLevel(n,requestedStage=null){
  if(requestedStage!==null){stage=requestedStage;reset=true;}
  else if(r.complete&&r.collected&&!r.replaying){stage=0;reset=true;r.legacyComplete=false;r.replaying=true;}
  if(stage<0||stage>=spec.stages.length)return;
+ if(serverWallet()&&!reset&&!r.complete&&r.moves&&!Array.isArray(r.campaignTrace)&&!E.won(r.state||[])){if(!confirm('This unfinished stage predates server verification. Restart this stage? Completed stages and Club Credits are preserved.'))return;try{store().setItem('griddi-legacy-blocks-stage-'+n+'-'+stage,JSON.stringify(r));}catch(_){}reset=true;}
  const target=spec.stages[stage];let mode=target.mode,id=target.id;
  // A pending legacy reward already represents a completed level. Retain its actual winning board if available.
  if(r.legacyComplete&&!r.collected&&r.boardId){const oldMode=modes.find(m=>E.bank[m].some(b=>E.puzzleId(b)===r.boardId));if(oldMode){mode=oldMode;id=r.boardId;}}

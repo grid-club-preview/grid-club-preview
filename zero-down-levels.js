@@ -35,7 +35,7 @@ function hide(){proof=null;root.GridPrepare?.cancel('zero-campaign');visible=fal
 function back(){if(view==='reward'){if(data.pendingReward?.collected){finishReward();return true;}hide();return false;}if(view==='play'){list();return true;}hide();return false;}
 async function openStage(id){
  const s=available();if(!s||s.id!==id||busy)return;stop();busy=true;
- const saved=data.attempts[id],waiting=!!s.seconds&&(!saved||(saved.awaitingStart===undefined?!saved.expired&&!saved.won&&!saved.state.moves&&!saved.elapsed&&!saved.restarts:saved.awaitingStart));
+ let saved=data.attempts[id];if(serverWallet()&&saved?.state?.moves&&!Array.isArray(saved.campaignCells)){if(!confirm('This unfinished stage predates server verification. Restart this stage? Completed stages and Club Credits are preserved.')){busy=false;return;}try{(root.GridPlayerStorage||localStorage).setItem('griddi-legacy-zero-stage-'+id,JSON.stringify(saved));}catch(_){}saved=null;}const waiting=!!s.seconds&&(!saved||(saved.awaitingStart===undefined?!saved.expired&&!saved.won&&!saved.state.moves&&!saved.elapsed&&!saved.restarts:saved.awaitingStart));
  const result=await root.GridPrepare.run({owner:'zero-campaign',game:'Zero Down',size:3,timed:waiting?'Zero Down in '+s.seconds+'s or less':'',timedTitle:'This level is timed',task:()=>{const p=puzzleFor(s,saved?.attempt||0);if(saved&&!E.valid(p,saved.state))throw Error('Saved stage unavailable');return p;}});
  busy=false;if(!result||!visible)return;const p=result.value;
  let a=saved;if(!a){a={id,attempt:0,retries:0,restarts:0,elapsed:0,furthest:1,state:E.fresh(p),expired:false,won:false,awaitingStart:false};data.attempts[id]=a;}

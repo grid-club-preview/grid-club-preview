@@ -313,7 +313,7 @@ async function retryDailyPending(){
  }catch(error){
    const detail=String(error?.message||error);
    if(/HTTP 4\d\d/.test(detail)&&!(/HTTP (401|429)/.test(detail))){active.eligible=false;active.rankReason=/timing/i.test(detail)?'Timing verification failed.':'Leaderboard submission could not be verified.';delete active.pending;}
- }finally{clearTimeout(timeout);storeDaily(active);dailyBusy=false;if(screen==='daily'){dailyMenu();}else if(screen==='play'&&state?.daily){$('wrTryAgain').disabled=false;syncWordDailyResult();if(serverWallet()&&active.completed&&active.credits&&!active.vaultFilled)showDailyResult();if(active.pending){$('wrRankConfirmation').hidden=false;$('wrRankConfirmation').textContent=dailyStatus(active);}}}
+ }finally{clearTimeout(timeout);storeDaily(active);dailyBusy=false;if(screen==='daily'){dailyMenu();}else if(screen==='play'&&state?.daily){$('wrTryAgain').disabled=false;syncWordDailyResult();if(serverWallet()&&active.completed&&active.credits&&!active.vaultFilled){globalThis.GridClubDailyJourney.closeResult('wordRescue');showDailyResult();}if(active.pending){$('wrRankConfirmation').hidden=false;$('wrRankConfirmation').textContent=dailyStatus(active);}}}
 }
 
 let vaultAnimation=false;
@@ -555,7 +555,7 @@ async function begin(mode,continueSaved=false,campaign=null,dailyMeta=null){glob
    const seed=dailyMeta?.seed||(Date.now()>>>0),result=await globalThis.GridPrepare.run({owner:'word',game:'Word Rescue',size:4,timed:'Save Gridda before danger catches her.',timedTitle:'This game is timed',task:()=>engine.create(seed,mode,4,mode==='raft'?4:3,3)});if(!result){if(root.hidden)return;if(dailyMeta)dailyMenu();else if(campaign)campaignMenu(campaign.level);else menu();return;}state=result.value;
    if(dailyMeta){state.daily=dailyMeta;state.rankEligible=false;state.rankEvents=[];}
    if(campaign){state.campaign={...campaign};state.campaignSeed=seed;state.campaignEvents=[];state.rankEligible=false;state.rankReason='Campaign stages are personal challenges.';}
- }else {state=readState();if(state?.daily){dailyRun=dailyStored();if(!dailyRun||dailyRun.day!==state.daily.day||dailyRun.completed){safeDel(KEY);return dailyMenu();}}if(state)unrank('A saved round was resumed.');}
+ }else {state=readState();if(serverWallet()&&state?.campaign&&!Array.isArray(state.campaignEvents)){if(!confirm('This unfinished stage predates server verification. Restart this stage? Completed stages and Club Credits are preserved.'))return;const previous=state;safeSave('griddi-legacy-word-stage-'+previous.campaign.level+'-'+previous.campaign.stage,previous);return begin(previous.mode,false,campaignSpec(previous.campaign.level,previous.campaign.stage));}if(state?.daily){dailyRun=dailyStored();if(!dailyRun||dailyRun.day!==state.daily.day||dailyRun.completed){safeDel(KEY);return dailyMenu();}}if(state)unrank('A saved round was resumed.');}
  if(!state)return menu();
 
  if(typeof state.attemptId!=='string'||!state.attemptId)state.attemptId=makeAttempt();

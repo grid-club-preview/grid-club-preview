@@ -741,7 +741,7 @@ async function preparePipe(task,kind,id,seconds=0,skipSave=false,gridSize=0,befo
 }
 function startLevel(n){
  if(!Number.isInteger(n)||n<1||n>MAX||!canStartLevel(n))return;
- const saved=progress.active[`level:${n}`],limit=saved?.timerBudgetMs||e.timerFor(n);return preparePipe(()=>e.get(n),'levels',n,(!saved||!saved.started&&!saved.expired)?limit:0);
+ const saved=progress.active[`level:${n}`];if(serverWallet()&&saved?.moves&&!Array.isArray(saved.campaignTrace)){if(!confirm('This unfinished stage predates server verification. Restart this stage? Completed stages and Club Credits are preserved.'))return;return preparePipe(()=>e.get(n),'levels',n,e.timerFor(n),true,0,()=>{try{(globalThis.GridPlayerStorage||localStorage).setItem('griddi-legacy-pipe-stage-'+n,JSON.stringify(saved));}catch(_){}});}const limit=saved?.timerBudgetMs||e.timerFor(n);return preparePipe(()=>e.get(n),'levels',n,(!saved||!saved.started&&!saved.expired)?limit:0);
 }
 function startRandom(tier,newPuzzle=false){
  if(typeof tier==='number')tier=fallbackTier(tier);
