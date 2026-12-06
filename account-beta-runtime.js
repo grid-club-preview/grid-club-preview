@@ -28,7 +28,7 @@ function loadScript(src){return new Promise((ok,bad)=>{const s=document.createEl
 function lock(){
  if(root.GridAccountBetaLocked)return;
  root.GridAccountBetaLocked=true;
- root.GridBetaWalletSession?.stop();root.GridAuthoritativeWalletSession?.stop();
+ root.GridBetaWalletSession?.stop();root.GridArcadeWalletSession?.dispose();root.GridAuthoritativeWalletSession?.stop();
  document.body.inert=true;
  // Hide existing game state immediately. Reload instead of changing namespace mid-game.
  document.documentElement.style.visibility='hidden';
@@ -58,8 +58,22 @@ function setIdentity(who){
  if(who.kind==='account')try{local.setItem(SEEN,'1');}catch(_){}
 }
 async function initWallet(who){
- if(offline||who.kind!=='account')return;
- try{const server=root.GridAuthoritativeWallet?.create(who,root.GridAccountBetaClient);if(server){root.GridAuthoritativeWalletSession=server;void server.profile().catch(()=>{});}}catch(_){}
+ if(who.kind!=='account')return;
+ const marker='griddi-server-wallet-cutover-v1',store=root.GridPlayerStorage;
+ const known=store.getItem(marker)==='1';
+ if(offline){if(known)throw Error('Reconnect to confirm your server wallet');return;}
+ let profile=null,server=null,timeout;
+ try{server=root.GridAuthoritativeWallet?.create(who,root.GridAccountBetaClient);if(server){root.GridAuthoritativeWalletSession=server;profile=await Promise.race([server.profile(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Wallet check timed out')),2000);})]);}}catch(_){}finally{clearTimeout(timeout);}
+ if(profile?.activated){
+   store.setItem(marker,'1');
+   if(!profile.enabled||!root.GridArcadeWallet)throw Error('Server wallet unavailable; reconnect later.');
+   root.GridArcadeWalletSession=root.GridArcadeWallet.create(who,root.GridAccountBetaClient,server);
+   // Prevent a migrated account from accidentally using the old game-credit ledger
+   // until the Puzzle Deck and My Griddi cutover has been completed.
+   if(!/\/(arcade|starting-grid|towers)\.html$/.test(location.pathname))throw Error('This screen is not yet ready for the server wallet.');
+   return;
+ }
+ if(known)throw Error('Reconnect to confirm your server wallet');
  try{const wallet=root.GridBetaWallet?.attach(who,root.GridAccountBetaClient,root.GridPlayerStorage);if(wallet){root.GridPlayerStorage=wallet.store;root.GridBetaWalletSession=wallet;await wallet.initialize();}}catch(_){console.warn('Beta cloud wallet unavailable; device save preserved');}
 }
 let beta;

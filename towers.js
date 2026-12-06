@@ -1,6 +1,6 @@
 /* Towers modes and local computer duel. Board-event transport is entirely local. */
 (function(root,doc){'use strict';
-const E=root.TowersEngine,T=root.GridClubCredits.arcadeTime,$=id=>doc.getElementById(id);
+const E=root.TowersEngine,server=root.GridArcadeWalletSession,T=server||root.GridClubCredits.arcadeTime,$=id=>doc.getElementById(id);
 const owner=root.crypto.randomUUID?root.crypto.randomUUID():Array.from(root.crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
 const storage=()=>root.GridPlayerStorage||localStorage;
 const names={towers:'Towers',power:'Power Towers',duel:'Power Towers Duel'},key=m=>'griddi-towers-'+m+'-best-v5';
@@ -29,7 +29,8 @@ function fitBoard(){if(phase==='menu')return;const width=layout.clientWidth,heig
 }
 function resizeGame(){const v=root.visualViewport;if(v&&v.scale===1&&v.height>0&&inGame())shell.style.setProperty('--tw-visible-height',Math.floor(v.height)+'px');else shell.style.removeProperty?.('--tw-visible-height');fitBoard();}
 root.addEventListener('resize',resizeGame);root.addEventListener('orientationchange',resizeGame);root.visualViewport?.addEventListener('resize',resizeGame);if(root.ResizeObserver){const observer=new root.ResizeObserver(fitBoard);observer.observe(layout);}
-const ready=()=>!paused&&!doc.hidden&&!root.GridAccountBetaLocked&&T.read()>0;
+let leasePending=false;
+const ready=()=>!leasePending&&!paused&&!doc.hidden&&!root.GridAccountBetaLocked&&T.read()>0;
 function clock(){const ms=T.read(),d=T.indicator(ms);$('twTime').textContent=T.format(ms);$('twPaused').hidden=phase==='playing'&&!paused&&ms>0;$('twDial').style.background='conic-gradient(from 0deg,#46383f '+((1-d.fraction)*360)+'deg,var(--'+d.tone+') 0deg)';return ms;}
 function tile(el,v,extra=''){const cls='twCell'+(v?' filled '+(v.stone?'stone':v.rainbow?'rainbow':'kind'+v.kind+(v.medusa?' medusaTile':v.shuffle?' shuffleTile':v.charged?(v.spin?' spinning':' charged'):'')):'')+(extra?' '+extra:'');if(el.className!==cls)el.className=cls;const letter=v?(v.stone?'':E.LETTERS[v.kind]):'';if(el.textContent!==letter)el.textContent=letter;el.setAttribute('aria-label',v?v.stone?'Stone':letter+(v.rainbow?' rainbow':v.medusa?' Medusa power tile':v.shuffle?' shuffle power tile':v.charged?(v.spin?' rotating power tile':' electrical power tile'):''):'Empty');}
 function paintMini(now=performance.now()){
@@ -98,7 +99,7 @@ function finish(reason=''){if(phase!=='playing'&&phase!=='countdown')return;phas
  $('twResultTitle').textContent=duel?(reason==='win'?'You win!':reason==='draw'?'Draw':reason==='loss'?'Computer wins':'Duel ended'):state.status==='over'?'Tower full!':'Game ended';
  $('twResultText').textContent=duel?'Local simulation · '+state.words+' GRIDDI vs '+duel.players[1].words:'Score '+state.score+' · '+state.words+' GRIDDI';paint();
 }
-function permitted(){return phase==='playing'&&!paused&&!doc.hidden&&!root.GridAccountBetaLocked&&(T.read()===0||T.canPlay(owner));}
+function permitted(){return phase==='playing'&&!paused&&!doc.hidden&&!root.GridAccountBetaLocked&&(server?T.canPlay(owner):(T.read()===0||T.canPlay(owner)));}
 function canUse(target){if(!state||!permitted()||effect||powerTravel||mode==='towers')return false;const p=state.vault.at(-1);if(!p)return false;if(target==='opponent')return !!duel&&['offensive','shuffle','medusa'].includes(p.type)&&E.canPower(state,duel.players[1],'opponent');return ['defensive','rainbow','shuffle'].includes(p.type)&&E.canPower(state,duel?.players[1],'self');}
 function activate(target){if(!canUse(target))return;boardSwipe=null;const p=state.vault.at(-1);powerTravel={target,p,remaining:500,color:p.type==='rainbow'?'#f2cd87':p.type==='medusa'?'#a2b79a':E.COLORS[p.kind]};hold=null;paint();}
 function act(action,arg){if(!permitted()||effect||powerTravel)return false;const old=state.waves,placed=state.placed,now=performance.now();
@@ -109,12 +110,12 @@ function act(action,arg){if(!permitted()||effect||powerTravel)return false;const
 }
 function advanceEffect(now){if(!effect||now<effect.until)return;const w=effect.waves[effect.index];if(effect.stage==='flash'){effect.stage='fall';effect.until=now+fallDuration();paint();if(!reduced())for(const m of w.moves){const el=cells[m.to],from=cells[m.from];if(el.animate&&el.getBoundingClientRect&&from.getBoundingClientRect){const dy=from.getBoundingClientRect().top-el.getBoundingClientRect().top;el.animate([{translate:'0 '+dy+'px'},{translate:'0 0px'}],{duration:fallDuration(),easing:'ease-in'});}}return;}if(++effect.index<effect.waves.length){effect.stage='flash';effect.until=now+duration(effect.waves[effect.index]);}else{effect=null;last=now;}paint();}
 function seedTrial(d){const [p,o]=d.players;for(const s of [p,o]){s.board=E.empty();[0,1,2,3,4].forEach((k,i)=>s.board[12][i]=E.tile(k));s.board[11][0]=E.tile(4);s.board[11][1]=E.tile(3);s.board[11][2]=E.tile(5);s.active={col:5,row:-3,tiles:[E.tile(1),E.tile(0),E.tile(5)]};E.pushPower(s,{type:'rainbow',kind:0});E.pushPower(s,{type:'defensive',kind:3});E.pushPower(s,{type:'medusa',kind:2});E.pushPower(s,{type:'shuffle',kind:1});E.pushPower(s,{type:'offensive',kind:0});}}
-function begin(selected=mode,test=false){if(!ready()||phase==='playing'||phase==='countdown')return;mode=selected;trial=test;best=bestFor(mode);duel=mode==='duel'?E.createDuel():null;state=duel?duel.players[0]:E.create(Date.now(),mode);
+async function begin(selected=mode,test=false){if(!ready()||phase==='playing'||phase==='countdown')return;mode=selected;trial=test;best=bestFor(mode);duel=mode==='duel'?E.createDuel():null;state=duel?duel.players[0]:E.create(Date.now(),mode);
  if(duel&&trial)seedTrial(duel);boardSwipe=null;effect=null;powerTravel=null;miniEffect=null;miniQueue=[];miniPacket=duel?E.packet(duel.players[1]):null;hold=null;notice='';noticeUntil=0;goUntil=0;
  const now=performance.now();last=lastTick=now;countStart=now;botDue=now+4250;
- if(duel){phase='countdown';$('twCount').textContent='5';$('twCountdown').hidden=false;paintMini(now);}else{if(!T.begin(owner))return;phase='playing';}paint();
+ if(duel){phase='countdown';$('twCount').textContent='5';$('twCountdown').hidden=false;paintMini(now);}else{leasePending=true;try{if(!(server?await T.begin(owner):T.begin(owner)))return;if(doc.hidden||paused||root.GridAccountBetaLocked){void T.stop(owner);return;}phase='playing';last=lastTick=performance.now();}finally{leasePending=false;}}paint();
 }
-function startDuel(now){if(!ready()||!T.begin(owner)){phase='menu';paint();return;}phase='playing';last=lastTick=now;botDue=now+4250;goUntil=now+500;$('twCount').textContent='GO';paint();}
+async function startDuel(now){if(leasePending)return;if(!ready()){phase='menu';paint();return;}leasePending=true;try{if(!(server?await T.begin(owner):T.begin(owner))||phase!=='countdown'||paused||doc.hidden||root.GridAccountBetaLocked){void T.stop(owner);phase='menu';paint();return;}now=performance.now();phase='playing';last=lastTick=now;botDue=now+4250;goUntil=now+500;$('twCount').textContent='GO';paint();}finally{leasePending=false;}}
 function bot(now){
  if(!duel||now<botDue||duel.result!==null)return;const o=duel.players[1];
  if(o.vault.at(-1)?.type==='shuffle'&&E.canPower(o,state,'opponent')&&(E.nearWord(state.board)||!E.canPower(o,state)))E.dispatch(duel,1,'power','opponent');else if(E.canPower(o,state))E.dispatch(duel,1,'power');
@@ -141,9 +142,9 @@ $('twEnd').addEventListener('click',()=>finish());
 root.addEventListener('keydown',ev=>{if(ev.key==='ArrowDown'||ev.key===' '){ev.preventDefault();if(!ev.repeat)press('keyboard');return;}if(ev.key==='p'&&phase==='playing'){ev.preventDefault();activate(['offensive','medusa'].includes(state.vault.at(-1)?.type)?'opponent':'self');return;}const actions={ArrowLeft:['move',-1],ArrowRight:['move',1],ArrowUp:['rotate']},a=actions[ev.key];if(a&&phase==='playing'){ev.preventDefault();act(...a);}});
 root.addEventListener('keyup',ev=>{if(ev.key==='ArrowDown'||ev.key===' ')release();});root.addEventListener('pointerup',release);root.addEventListener('pointercancel',release);root.addEventListener('blur',()=>{release();cancelSwipe();});
 function suspend(){release();cancelSwipe();if(!paused){paused=true;T.stop(owner);}last=0;}
-function resume(){if(doc.hidden||root.GridAccountBetaLocked)return;if(paused){paused=false;if(phase==='playing'&&T.read()>0)T.begin(owner);}const now=performance.now();last=lastTick=now;botDue=now+Math.max(1500,state?E.interval(state)*5:4250);if(phase==='countdown')countStart=now;if(effect)effect.until=now+(effect.stage==='flash'?duration(effect.waves[effect.index]):fallDuration());if(miniEffect)miniEffect.until=now+320;paint();}
+async function resume(){if(doc.hidden||root.GridAccountBetaLocked)return;if(paused){if(server&&phase==='playing'){leasePending=true;try{if(!await T.begin(owner)){finish('interrupted');return;}}finally{leasePending=false;}if(doc.hidden){void T.stop(owner);return;}}else if(phase==='playing'&&T.read()>0)T.begin(owner);paused=false;}const now=performance.now();last=lastTick=now;botDue=now+Math.max(1500,state?E.interval(state)*5:4250);if(phase==='countdown')countStart=now;if(effect)effect.until=now+(effect.stage==='flash'?duration(effect.waves[effect.index]):fallDuration());if(miniEffect)miniEffect.until=now+320;paint();}
 doc.addEventListener('visibilitychange',()=>doc.hidden?suspend():resume());root.addEventListener('pagehide',suspend);root.addEventListener('pageshow',resume);
-setInterval(()=>{if(paused||root.GridAccountBetaLocked)return;clock();const now=performance.now();if(phase==='countdown'){const left=5-Math.floor((now-countStart)/1000);if(left<=0)startDuel(now);else $('twCount').textContent=String(left);return;}if(phase==='playing'){
+setInterval(()=>{if(paused||leasePending||root.GridAccountBetaLocked)return;if(server&&phase==='playing'&&!T.canPlay(owner)){finish('interrupted');return;}clock();const now=performance.now();if(phase==='countdown'){const left=5-Math.floor((now-countStart)/1000);if(left<=0)startDuel(now);else $('twCount').textContent=String(left);return;}if(phase==='playing'){
  const dt=Math.max(0,Math.min(500,now-lastTick));lastTick=now;
  if(duel){E.advanceDuel(duel,dt);sync(now);if(duel.result!==null){finish(duel.result);return;}bot(now);advanceMini(now);}else state.elapsed+=dt;
  if(phase!=='playing')return;if(powerTravel){powerTravel.remaining-=dt;if(powerTravel.remaining<=0){const p=powerTravel;powerTravel=null;last=now;if(state.vault.at(-1)===p.p&&canUse(p.target))act('power',p.target);else paint();}return;}if(beamUntil&&now>=beamUntil){board.classList?.remove('twUnderAttack');mini.classList?.remove('twUnderAttack');beamUntil=0;}

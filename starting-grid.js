@@ -1,11 +1,11 @@
 /* Starting Grid: rendering, input and prototype entry adapter. */
-(function app(root,doc){
+(async function app(root,doc){
   'use strict';
-  const Catalog=root.StartingGridEngine,C=root.GridClubCredits.prototypeArcade;
-  const T=root.GridClubCredits.arcadeTime,learn=root.location.hash==='#learn';
+  const Catalog=root.StartingGridEngine,server=root.GridArcadeWalletSession,C=server||root.GridClubCredits.prototypeArcade;
+  const T=server||root.GridClubCredits.arcadeTime,learn=root.location.hash==='#learn';
   const owner=root.crypto.randomUUID?root.crypto.randomUUID():Array.from(root.crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
   let timePaused=!!doc.hidden;
-  if(!learn&&(timePaused?T.read()<=0:!T.begin(owner))){root.location.replace('./arcade.html#time');return;}
+  if(!learn&&(timePaused?T.read()<=0:!(server?await T.begin(owner):T.begin(owner)))){root.location.replace('./arcade.html#time');return;}
   let E=Catalog.createRaceFor('beginner','club'), trackId='beginner', carId='club', buying=false;
   const legacyKey='griddi-starting-grid-best-'+Catalog.RULES;
   const oldKey=(t,c)=>t==='beginner'&&c==='club'?legacyKey:legacyKey+':'+t+':'+c;
@@ -324,7 +324,7 @@
   async function buy(){
     if(busy()||panel!=='garage'||playMode!=='solo'||C.ownsCar(carId))return;
     const c=carId;buying=true;quote();
-    try{const fn=()=>C.unlockCar(c),r=navigator.locks?await navigator.locks.request('griddi-prototype-arcade-entry',fn):fn();message(r.ok?'Car unlocked!':r.reason==='insufficient'?'Not enough Club Credits.':'Unlock could not be saved.');}catch(_){message('Unable to unlock car.');}finally{buying=false;quote();}
+    try{const fn=()=>server?C.unlockCar(c,root.crypto.randomUUID()):C.unlockCar(c),r=navigator.locks?await navigator.locks.request('griddi-prototype-arcade-entry',fn):await fn();message(r.ok?'Car unlocked!':r.reason==='insufficient'?'Not enough Club Credits.':'Unlock could not be saved.');}catch(_){message('Unable to unlock car.');}finally{buying=false;quote();}
   }
   function fmt(ms){return (ms/1000).toFixed(2)+' s';}
   function paintArcadeTime(ms){
@@ -499,7 +499,7 @@
     if(mode==='finish'){if(now>=flagUntil||doc.hidden)revealResult();else raf=requestAnimationFrame(tick);return;}
     if(mode!=='race'&&mode!=='countdown')return;
     const dt=previous?now-previous:0;previous=now;
-    if(dt>500){end('interrupted');return;}
+    if(dt>500||(server&&!learn&&!T.canPlay(owner))){end('interrupted');return;}
     if(abandonHold){abandonHold.ms+=dt;if(abandonHold.ms>=1000){end('abandoned');return;}}
     if(mode==='countdown'){
       countdown-=dt;
@@ -523,7 +523,7 @@
     starting=true;quote();
     try{
       if(doc.hidden||root.GridAccountBetaLocked||(!learn&&!T.canPlay(owner))){message('Arcade time is unavailable.');return;}
-      const receipt={balance:root.GridClubCredits.balance()};
+      const receipt={balance:(server?server.balance():root.GridClubCredits.balance())};
       saveSelection();closePanel(true);if(!replay)qualification='';if(replay&&$('raceFinishDialog').open)$('raceFinishDialog').close();
       $('recordCircuit').value=trackId;
       best=readBest();s=E.create();clearInput();lastRace=null;$('lapDeltaNote').hidden=true;$('homeRaceRecords').hidden=true;$('lastRaceBox').hidden=true;$('result').replaceChildren();$('splits').replaceChildren();
@@ -582,7 +582,7 @@
   root.addEventListener('blur',()=>{cancelAbandon();clearInput();});
   function interrupt(){if(mode==='finish')revealResult();else if(active())end('interrupted');else clearInput();}
   function suspend(){if(!learn&&!timePaused){timePaused=true;T.stop(owner);}interrupt();}
-  function resume(){if(doc.hidden)return;if(!learn&&timePaused&&!root.GridAccountBetaLocked){timePaused=false;T.begin(owner);}best=readBest()||best;quote();}
+  async function resume(){if(doc.hidden)return;if(!learn&&timePaused&&!root.GridAccountBetaLocked){timePaused=false;if(server){if(!await T.begin(owner))timePaused=true;if(doc.hidden){timePaused=true;void T.stop(owner);}}else T.begin(owner);}best=readBest()||best;quote();}
   doc.addEventListener('visibilitychange',()=>{if(doc.hidden)suspend();else resume();});
   root.addEventListener('pagehide',suspend);
   root.addEventListener('pageshow',resume);
@@ -605,6 +605,6 @@
   $('setupDialog').addEventListener('cancel',ev=>{ev.preventDefault();if(!busy()){closePanel();quote();}});
   loadSelection();$('recordCircuit').value=trackId;$('myStats').open=!learn;setRaceUI(false);best=readBest();quote();hud();draw();
   if(!learn&&root.location.search==='?from=practice')openPanel('circuit');
-  setInterval(()=>{if(!active()&&!root.GridAccountBetaLocked){const ms=T.read();paintArcadeTime(ms);$('sgArcadeTime').textContent=learn?'Free practice':T.format(ms)+' left';$('setupWallet').textContent='◉ '+root.GridClubCredits.balance()+(learn?' · Free practice':' · '+T.format(ms)+' left');if(mode==='postrace'){$('raceAgain').disabled=starting||root.GridAccountBetaLocked||(!learn&&!T.canPlay(owner));$('finishAddTime').hidden=learn||T.canPlay(owner);$('finishTime').textContent=learn?'Free practice':'Arcade time remaining: '+T.format(ms);}if(panel==='car'&&!learn){$('price').textContent=ms>0?'Arcade time remaining: '+T.format(ms):'Arcade time has expired.';if(!T.canPlay(owner)){$('start').disabled=true;$('earn').hidden=false;}}}},1000);
+  setInterval(()=>{if(!active()&&!root.GridAccountBetaLocked){const ms=T.read();paintArcadeTime(ms);$('sgArcadeTime').textContent=learn?'Free practice':T.format(ms)+' left';$('setupWallet').textContent='◉ '+(server?server.balance():root.GridClubCredits.balance())+(learn?' · Free practice':' · '+T.format(ms)+' left');if(mode==='postrace'){$('raceAgain').disabled=starting||root.GridAccountBetaLocked||(!learn&&!T.canPlay(owner));$('finishAddTime').hidden=learn||T.canPlay(owner);$('finishTime').textContent=learn?'Free practice':'Arcade time remaining: '+T.format(ms);}if(panel==='car'&&!learn){$('price').textContent=ms>0?'Arcade time remaining: '+T.format(ms):'Arcade time has expired.';if(!T.canPlay(owner)){$('start').disabled=true;$('earn').hidden=false;}}}},1000);
 
 })(globalThis,document);

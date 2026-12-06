@@ -1,7 +1,7 @@
 /* Arcade gateway, using the shared player-local beta ledger. */
 (function(root,doc){
 'use strict';
-const $=id=>doc.getElementById(id),credits=root.GridClubCredits,time=credits.arcadeTime,dialog=$('arcadeTimeDialog'),playDialog=$('arcadePlayDialog');
+const $=id=>doc.getElementById(id),credits=root.GridClubCredits,server=root.GridArcadeWalletSession,time=server||credits.arcadeTime,dialog=$('arcadeTimeDialog'),playDialog=$('arcadePlayDialog');
 let busy=false,pendingGame=null,playGame=null,request=0,ad=null;
 const adDialog=$('arcadeAdDialog'),AD_MS=30000;
 const options=Array.from(dialog.querySelectorAll('[data-minutes]'));
@@ -9,14 +9,14 @@ const games=Array.from(doc.querySelectorAll('a[data-arcade-game]'));
 const id=()=>root.crypto.randomUUID?root.crypto.randomUUID():Array.from(root.crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
 function refresh(){
  const locked=!!root.GridAccountBetaLocked;
- const balance=credits.balance(),remaining=time.read();
+ const balance=server?server.balance():credits.balance(),remaining=time.read();
  $('arcadeWallet').textContent='◉ '+balance;$('arcadeTime').textContent=time.format(remaining);
  const dial=time.indicator(remaining);$('arcadeTimeDial').style.background='conic-gradient(from 0deg, var(--arcade-empty) '+((1-dial.fraction)*360)+'deg, var(--arcade-'+ dial.tone+') 0deg)';
  $('arcadeDialogBalance').textContent=time.format(remaining)+' remaining';
  $('arcadeAvailableCredits').textContent='Available: ◉ '+balance;
  $('arcadePlayBalance').textContent=time.format(remaining);
  $('arcadePlayNow').disabled=locked||!playGame||remaining<=0;
- options.forEach(b=>b.disabled=locked||busy||balance<time.tiers[b.dataset.minutes]);$('arcadeAd').disabled=locked||busy;
+ options.forEach(b=>b.disabled=locked||busy||balance<time.tiers[b.dataset.minutes]);$('arcadeAd').disabled=locked||busy||(server&&!server.adsEnabled());
 }
 function open(game=null){if(root.GridAccountBetaLocked||doc.body.classList.contains('beta-gated'))return;request++;pendingGame=game;refresh();$('arcadeTimeStatus').textContent='';if(!dialog.open)dialog.showModal();}
 function dismiss(){cancelAd();request++;pendingGame=null;if(dialog.open)dialog.close();}
@@ -26,7 +26,7 @@ async function transact(fn){
  const token=request;busy=true;refresh();
  try{
   const run=()=>root.GridAccountBetaLocked||token!==request?{message:'Account unavailable.'}:fn();
-  const result=navigator.locks?await navigator.locks.request('griddi-prototype-arcade-entry',run):run();
+  const result=navigator.locks?await navigator.locks.request('griddi-prototype-arcade-entry',run):await run();
   if(token!==request||!dialog.open||root.GridAccountBetaLocked)return;
   $('arcadeTimeStatus').textContent=result.message;
   if(result.converted&&pendingGame&&time.read()>0){
@@ -35,10 +35,10 @@ async function transact(fn){
  }catch(_){if(token===request&&dialog.open)$('arcadeTimeStatus').textContent='Could not save. Please check your balance.';}
  finally{busy=false;refresh();}
 }
-options.forEach(b=>b.addEventListener('click',()=>transact(()=>{const minutes=Number(b.dataset.minutes),r=time.convert(minutes,id());return {converted:r.ok,message:r.ok?minutes+' minutes added.':r.reason==='insufficient'?'Not enough Club Credits.':'Could not save Arcade time.'};})));
-function cancelAd(message){
+options.forEach(b=>b.addEventListener('click',()=>transact(async()=>{const minutes=Number(b.dataset.minutes),r=await time.convert(minutes,id());return {converted:r.ok,message:r.ok?minutes+' minutes added.':r.reason==='insufficient'?'Not enough Club Credits.':'Could not save Arcade time.'};})));
+function cancelAd(message,finished=false){
  if(!ad)return;
- clearInterval(ad.timer);ad=null;if(adDialog.open)adDialog.close();
+ const old=ad;clearInterval(ad.timer);ad=null;if(server&&!finished)void server.adCancel(old.id).catch(()=>{});if(adDialog.open)adDialog.close();
  if(message&&dialog.open)$('arcadeTimeStatus').textContent=message;
 }
 function adTick(){
@@ -47,12 +47,14 @@ function adTick(){
  const left=Math.max(0,AD_MS-(performance.now()-ad.started));
  $('arcadeAdCountdown').textContent=Math.ceil(left/1000)+'s';$('arcadeAdProgress').value=AD_MS-left;
  if(left>0)return;
- const receipt=ad.id;cancelAd();
- transact(()=>{const r=time.grantTestAd(receipt);return {converted:r.ok,message:r.ok?'5 minutes of Arcade Time added.':'Could not save Arcade Time.'};});
+ const receipt=ad.id;cancelAd(undefined,true);
+ transact(async()=>{const r=server?await server.adFinish(receipt):time.grantTestAd(receipt);return {converted:r.ok,message:r.ok?'5 minutes of Arcade Time added.':'Could not save Arcade Time.'};});
 }
-$('arcadeAd').addEventListener('click',()=>{
+$('arcadeAd').addEventListener('click',async()=>{
  if(ad||busy||doc.hidden||root.GridAccountBetaLocked||!dialog.open)return;
- ad={id:id(),token:request,started:performance.now(),timer:0};
+ const receipt=id(),token=request;
+ if(server){busy=true;refresh();try{await server.adStart(receipt);if(token!==request||doc.hidden||root.GridAccountBetaLocked||!dialog.open){void server.adCancel(receipt).catch(()=>{});return;}}catch(_){if(dialog.open)$('arcadeTimeStatus').textContent='Advert unavailable. Please try again.';return;}finally{busy=false;refresh();}}
+ ad={id:receipt,token,started:performance.now(),timer:0};
  $('arcadeAdCountdown').textContent='30s';$('arcadeAdProgress').value=0;
  adDialog.showModal();ad.timer=setInterval(adTick,100);
 });
@@ -70,5 +72,6 @@ root.GridArcadeHomeBack=()=>{if(!dialog.open&&!playDialog.open&&!root.GridAccoun
 doc.querySelector('.arcadeDeck').addEventListener('click',ev=>{if(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey)return;ev.preventDefault();root.GridArcadeHomeBack();});
 refresh();root.addEventListener('storage',refresh);root.addEventListener('pageshow',refresh);doc.addEventListener('visibilitychange',()=>{if(doc.hidden)cancelAd('Advert interrupted. No Arcade Time added.');else refresh();});
 setInterval(refresh,1000);
+if(server){const sync=()=>{if(!doc.hidden&&!root.GridAccountBetaLocked&&!busy&&!ad)void server.profile().then(refresh).catch(()=>{});};setInterval(sync,15000);root.addEventListener('pageshow',sync);doc.addEventListener('visibilitychange',sync);}
 if(['#time','#time-towers'].includes(root.location.hash)){const ready=setInterval(()=>{if(root.GridAccountBetaLocked){clearInterval(ready);return;}if(!doc.body.classList.contains('beta-gated')){clearInterval(ready);open(games.find(g=>g.dataset.arcadeGame===(root.location.hash==='#time-towers'?'Towers':'Starting Grid'))||null);}},100);}
 })(globalThis,document);
