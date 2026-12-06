@@ -140,7 +140,7 @@
    closeResult();
    const dialog=el('gcDailyResult'),primary=el('gcDailyPrimary'),board=el('gcDailyBoard'),menu=el('gcDailyMenu'),done=el('gcDailyDone'),holder=el('gcDailyIcon');
    const next=nextGame(game),amount=Math.max(0,Math.floor(Number(options.earned)||0));
-   const active={game,day:options.day||date(),collected:!amount,observer:null,lastStatus:''};result=active;
+   const active={game,day:options.day||date(),collected:!amount&&!options.pending,pending:!!options.pending,observer:null,lastStatus:''};result=active;
    const mini=el('gcDailyMini');mini.hidden=true;mini._gcBoardToken=null;mini.replaceChildren();
    dialog.dataset.game=game;dialog.dataset.outcome='won';
    holder.replaceChildren();
@@ -166,6 +166,7 @@
    function allowed(){return result===active&&active.collected&&options.canCollect?.()!==false;}
    function controls(){
      board.disabled=menu.disabled=!active.collected;
+     primary.disabled=active.pending;
      done.style.visibility=active.collected?'visible':'hidden';
    }
    function leave(action){if(!allowed())return;closeResult(game);action();}
@@ -177,8 +178,9 @@
    controls();
    dialog.oncancel=event=>{event.preventDefault();leave(()=>home(game));};
    dialog.showModal();
-   if(active.collected)revealResultBoard(active);
-   root.GridClubVault?.show('gcDailyVault',{earned:amount,balance:options.balance,wallet:options.wallet,getBalance:options.getBalance,primary:'gcDailyPrimary',canCollect:options.canCollect,onCollected:()=>{options.onCollected?.();active.collected=true;if(result===active){controls();revealResultBoard(active);}}});
+   function present(earned){if(result!==active)return;active.pending=false;active.collected=!earned;primary.textContent=next?label(next):'Back to menu ›';controls();if(active.collected)revealResultBoard(active);root.GridClubVault?.show('gcDailyVault',{earned,balance:options.balance,wallet:options.wallet,getBalance:options.getBalance,primary:'gcDailyPrimary',canCollect:options.canCollect,onCollected:()=>{options.onCollected?.();active.collected=true;if(result===active){controls();revealResultBoard(active);}}});}
+   if(options.pending){primary.textContent='Confirming credits…';controls();Promise.resolve(options.pending).then(reply=>{if(result!==active||root.GridAccountBetaLocked)return;if(reply?.pending){rank.textContent='Result saved. Credit verification pending.';rank.hidden=false;}present(Math.max(0,Math.floor(Number(reply?.reward)||0)));}).catch(()=>{if(result!==active||root.GridAccountBetaLocked)return;rank.textContent='Result saved. Credit verification pending.';rank.hidden=false;present(0);});}
+   else present(amount);
    return true;
  }
  function resultOpen(game){return result?.game===game&&!!el('gcDailyResult')?.open;}

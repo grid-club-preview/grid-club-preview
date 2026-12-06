@@ -916,7 +916,8 @@
           reply=await GridRanked.call('submit',{attemptId:a.attemptId,day:today(),events:trace.events});
         }else return;
         saveVerifiedResult(result,reply);
-        await refreshLeaderboard(result);
+        void refreshLeaderboard(result);
+        return reply;
       }catch(e){
         console.warn('Pending daily submission will retry while challenge remains active:',e);
         if(mode==='daily'&&!$('gameScreen').hidden&&game?.finishedAt){
@@ -941,7 +942,7 @@
     status.textContent='Achievement saved. Submitting your result…';
     await retryPendingDaily();
   }
-  function showWin(result) {
+  function showWin(result,pending=null) {
     const sharedDaily=mode==='daily'&&result.date===today()&&dailySolved();
     const title=$('winTitle');
     title.textContent=result.headline||'Nice one.';
@@ -1032,9 +1033,9 @@
     journey.update('dotTrails',dailyComplete,'dotDailyNextWin','dotDailyTomorrowWin','returnWinHome');
     if(sharedDaily){
       $('win').classList.remove('show');
-      journey.showResult('dotTrails',{day:result.date,detailSource:'winMessage',statusSource:'resultStatus',earned:vaultError?0:vaultEarned,balance:walletBalance(),wallet:'gameWallet',getBalance:walletBalance,onBoard:()=>{showDailyScreen();requestAnimationFrame(()=>$('dotDailyEntries').scrollIntoView({block:'center'}));}});
+      journey.showResult('dotTrails',{day:result.date,detailSource:'winMessage',statusSource:'resultStatus',pending,earned:vaultError?0:vaultEarned,balance:walletBalance(),wallet:'gameWallet',getBalance:walletBalance,onBoard:()=>{showDailyScreen();requestAnimationFrame(()=>$('dotDailyEntries').scrollIntoView({block:'center'}));}});
     }else $('win').classList.add('show');
-    if(mode==='daily')submitRankedResult(result);
+    if(mode==='daily'&&!pending)void submitRankedResult(result);
   }
   function refreshPlayPrompt(){
     const el=$('playPrompt');
@@ -1082,7 +1083,13 @@
       notified=true;
       if(mode==='daily'&&rankEligible&&rankedAttempt)freezeRankedOnCompletion();
       const result=recordCompletion();
-      if(serverWallet()&&(mode==='level'||mode==='daily')){const completed=game,kind=mode,id=levelId;creditPending=true;$('gameScreen').inert=true;void(async()=>{try{if(kind==='level'){const reply=await globalThis.GridClubCredits.verifyStage('dot',id,{paths:completed.paths});if(game!==completed)return;if(levelReward){levelReward.stageBonus=reply.already?0:reply.reward||0;levelReward.saveFailed ||= !!reply.pending;}}else{await retryPendingDaily();const record=dailyRecord();if(record?.verified){Object.assign(result,{verified:true,sync:record.sync,serverElapsedMs:record.serverElapsedMs,serverMoves:record.serverMoves});const reply=await globalThis.GridClubCredits.verifiedDaily('dot',result.date);result.dailyCredits=reply.reward||0;result.dailyCreditSaveFailed=!!reply.pending;const stats=readStats(),item=stats.games.dotTrails;for(const x of [...item.results,...Object.values(item.daily),item.lastResult])if(x?.attemptId===result.attemptId){x.dailyCredits=result.dailyCredits;x.dailyCreditSaveFailed=result.dailyCreditSaveFailed;}writeJSON(STATS_KEY,stats);}}}finally{creditPending=false;$('gameScreen').inert=false;if(game===completed&&mode===kind&&!globalThis.GridAccountBetaLocked){showWin(result);updateHome();persist();}}})();}else showWin(result);
+      if(serverWallet()&&mode==='daily'){
+        const completed=game;creditPending=true;
+        const pending=(async()=>{try{const submitted=await retryPendingDaily();const record=dailyRecord();if(!record?.verified)return {reward:0,pending:record?.sync==='pending'&&rankEligible};Object.assign(result,{verified:true,sync:record.sync,serverElapsedMs:record.serverElapsedMs,serverMoves:record.serverMoves});const reply=submitted?.walletReward??await globalThis.GridClubCredits.verifiedDaily('dot',result.date);result.dailyCredits=reply.reward||0;result.dailyCreditSaveFailed=!!reply.pending;const stats=readStats(),item=stats.games.dotTrails;for(const x of [...item.results,...Object.values(item.daily),item.lastResult])if(x?.attemptId===result.attemptId){x.dailyCredits=result.dailyCredits;x.dailyCreditSaveFailed=result.dailyCreditSaveFailed;}writeJSON(STATS_KEY,stats);return reply;}finally{creditPending=false;if(game===completed&&mode==='daily'&&!globalThis.GridAccountBetaLocked){updateHome();persist();}}})();
+        showWin(result,pending);
+      }else if(serverWallet()&&mode==='level'){
+        const completed=game,id=levelId;creditPending=true;$('gameScreen').inert=true;void(async()=>{try{const reply=await globalThis.GridClubCredits.verifyStage('dot',id,{paths:completed.paths});if(game!==completed)return;if(levelReward){levelReward.stageBonus=reply.already?0:reply.reward||0;levelReward.saveFailed ||= !!reply.pending;}}finally{creditPending=false;$('gameScreen').inert=false;if(game===completed&&mode==='level'&&!globalThis.GridAccountBetaLocked){showWin(result);updateHome();persist();}}})();
+      }else showWin(result);
       if(navigator.vibrate)navigator.vibrate([30,40,50]);
       updateHome();persist();
     }

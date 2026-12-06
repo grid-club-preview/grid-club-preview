@@ -2,7 +2,7 @@
 (function(root,doc){
 'use strict';
 const $=id=>doc.getElementById(id);
-const visible=id=>{const el=$(id);return !!el&&!el.hidden;};
+const visible=id=>{const el=$(id);return !!el&&!el.hidden&&!el.closest('[hidden]');};
 const current=()=>{
  if(doc.querySelector?.('dialog[open]'))return null;
  if(doc.body?.classList.contains('arcadeHome'))return doc.body.classList.contains('beta-gated')?null:['arcade-home',root.GridArcadeHomeBack];
@@ -10,8 +10,8 @@ const current=()=>{
  const playing=[['blocksOutScreen','boPlay'],['gridZeroScreen','gzPlay'],['gridZeroScreen','gzCampaign','gzcPlay'],['gridZeroScreen','gzDaily','gzdPlay'],['wordRescueScreen','wrPlay'],['pipeShiftScreen','pipe-game'],['gameScreen']];
  if(playing.some(ids=>ids.every(visible)))return null;
  if(visible('home'))return null;
- if(visible('blocksOutScreen'))return [visible('boPlay')?'blocks-out-play':'blocks-out-menu',root.BlocksOutApp?.back];
- if(visible('gridZeroScreen'))return [visible('gzPlay')?'grid-zero-play':'grid-zero-menu',root.GridZeroApp?.back];
+ if(visible('blocksOutScreen'))return [visible('boDaily')?'blocks-out-daily':visible('boLevels')?'blocks-out-levels':visible('boStats')?'blocks-out-stats':'blocks-out-menu',root.BlocksOutApp?.back];
+ if(visible('gridZeroScreen'))return [visible('gzDaily')?'grid-zero-daily':visible('gzCampaign')?'grid-zero-campaign':visible('gzLeaderboard')?'grid-zero-board':visible('gzStatsPanel')?'grid-zero-stats':'grid-zero-menu',root.GridZeroApp?.back];
  if(visible('wordRescueScreen')){
    if(visible('wrRules'))return null;
    return visible('wrPlay')?['word-play',root.WordRescueApp?.back]:visible('wrLeaderboard')?['word-leaderboard',root.WordRescueApp?.back]:visible('wrStats')?['word-stats',root.WordRescueApp?.back]:visible('wrCampaign')?['word-campaign',root.WordRescueApp?.back]:visible('wrDaily')?['word-daily',root.WordRescueApp?.back]:visible('wrMenu')?['word-menu',root.WordRescueApp?.back]:null;
@@ -30,7 +30,10 @@ let touch=null,pointer=null;
 // Native iOS Back can bypass DOM edge gestures. Arm a same-document
 // entry when opening a puzzle so Back does not revisit the Arcade.
 const deck=$('home'),history=root.history,guardKey='griddiPuzzleBack';
-let lastCustomBack=0;
+let customBack=null;
+const roots={freeStart:['difficultyScreen','gameScreen','dotDailyScreen','levelsScreen','statsScreen'],pipeShiftEntry:['pipeShiftScreen'],wrEntry:['wordRescueScreen'],gzEntry:['gridZeroScreen'],boEntry:['blocksOutScreen']};
+const allRoots=Object.values(roots).flat();
+if(deck)for(const [id,owned] of Object.entries(roots)){const tile=$(id),open=tile?.onclick;if(typeof open!=='function')continue;tile.onclick=function(ev){customBack=null;touch=pointer=null;const apps=[['difficultyScreen',root.GridDotTrailsApp],['pipeShiftScreen',root.PipeShiftApp],['wordRescueScreen',root.WordRescueApp],['gridZeroScreen',root.GridZeroApp],['blocksOutScreen',root.BlocksOutApp]];for(const [screen,app] of apps){const group=screen==='difficultyScreen'?roots.freeStart:[screen];if(!owned.includes(screen)&&group.some(visible))app?.home?.();}for(const screen of allRoots)if(!owned.includes(screen)&&$(screen))$(screen).hidden=true;open.call(this,ev);root.scrollTo?.(0,0);};}
 function gameOpen(){return !!deck&&deck.hidden;}
 function arm(){
  if(!history?.pushState||!gameOpen()||history.state?.[guardKey])return;
@@ -43,7 +46,8 @@ if(deck&&history?.pushState&&root.addEventListener){
    touch=pointer=null;
    if(!gameOpen())return;
    const route=current();
-   if(Date.now()-lastCustomBack>500){
+   const duplicate=customBack&&Date.now()-customBack.at<500&&customBack.after===route?.[0];customBack=null;
+   if(!duplicate){
      const modal=doc.querySelector?.('dialog[open]');
      if(modal)modal.close();
      else if(route&&typeof route[1]==='function')route[1]();
@@ -74,8 +78,8 @@ function finish(g,x,y,ev){
  // Clear both recognisers before navigation, so we never go back twice.
  touch=pointer=null;
  if(ev.cancelable)ev.preventDefault();
- lastCustomBack=Date.now();
  route[1]();
+ customBack={at:Date.now(),after:current()?.[0]};
 }
 doc.addEventListener('touchstart',ev=>{
  if(ev.touches.length!==1){touch=pointer=null;return;}
