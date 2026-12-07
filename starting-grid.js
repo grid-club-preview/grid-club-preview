@@ -28,6 +28,7 @@
     $('sgBottomDock').hidden=racing;$('sgBottomDock').inert=racing;
     $('playModes').hidden=racing||learn;$('playModes').inert=racing||learn;
     doc.body.classList.toggle('sg-learn',learn);
+    doc.body.classList.toggle('sg-garage-home',solo&&!learn);
     doc.documentElement?.classList.toggle('sg-learn',learn);
     $('homeGarage').hidden=learn;$('myStats').hidden=learn;$('normalHowToPlay').hidden=learn;$('practiceInstructions').hidden=!learn;
     const practiceResults=learn&&mode==='result'&&!!lastRace?.completed;
