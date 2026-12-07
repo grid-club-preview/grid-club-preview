@@ -30,7 +30,7 @@
     doc.body.classList.toggle('sg-learn',learn);
     doc.body.classList.toggle('sg-garage-home',solo&&!learn);
     doc.documentElement?.classList.toggle('sg-learn',learn);
-    $('homeGarage').hidden=learn;$('myStats').hidden=learn;$('normalHowToPlay').hidden=learn;$('practiceInstructions').hidden=!learn;
+    $('sgHomeLogo').hidden=learn;$('homeGarage').hidden=learn;$('myStats').hidden=learn;$('normalHowToPlay').hidden=learn;$('practiceInstructions').hidden=!learn;
     const practiceResults=learn&&mode==='result'&&!!lastRace?.completed;
     doc.body.classList.toggle('sg-practice-results',practiceResults);
     $('practiceRaceNow').hidden=!practiceResults||racing;
@@ -304,7 +304,7 @@
       button.setAttribute('aria-label',car.name+', '+(owned?'owned':'unlock for '+car.price+' Club Credits'));
       const art=doc.createElement('canvas');art.width=240;art.height=240;art.setAttribute('aria-hidden','true');
       const name=doc.createElement('strong');name.textContent=car.name;
-      const spec=doc.createElement('small'),gears=Catalog.gearing[car.id].length;spec.textContent=gears+' gear'+(gears===1?'':'s');
+      const spec=doc.createElement('small'),gears=Catalog.gearing[car.id].length;spec.textContent=gears+'-speed';
       const state=doc.createElement('span');state.className='garageState';state.textContent=owned?'✓ Owned':'🔒 ◉ '+car.price;
       button.append(art,name,spec,state);grid.append(button);drawCarPreview(art,car);
       button.addEventListener('click',()=>openPanel('garage',car.id));
@@ -533,6 +533,8 @@
     if(mode!=='postrace')return;
     if($('raceFinishDialog').open)$('raceFinishDialog').close();
     mode='result';$('recordCircuit').value=trackId;$('status').textContent=qualification;setRaceUI(false);hud();draw();quote();
+    // Return to the top, not the former scroll position or the dialog's focus target.
+    root.scrollTo(0,0);requestAnimationFrame(()=>{if(mode==='result'&&panel==='home')root.scrollTo(0,0);});
   }
   function tick(now){
     if(mode==='finish'){if(now>=flagUntil||doc.hidden)revealResult();else raf=requestAnimationFrame(tick);return;}
