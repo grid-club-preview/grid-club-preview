@@ -150,15 +150,29 @@ body.towers-page .twShell{height:var(--tw-visible-height,100dvh);grid-template-r
 #twGame .twSide{overflow:visible}
 @media(orientation:landscape) and (max-height:550px){#twGame{grid-template-rows:auto minmax(0,1fr) auto}#twGame .twSide .twPreview .twNext{width:auto;display:flex}#twGame .twSide .twPreview .twNext .twCell{width:clamp(0px,calc(var(--fit-height,0px)*.1),22px);font-size:clamp(1px,calc(var(--fit-height,0px)*.06),11px)}#twGame .twSide .twOpponent{grid-template-rows:10px minmax(0,1fr) 10px}}
 
-/* Menu-only Towers wordmark: six columns land to spell GRIDDI, then burst. */
+/* Towers: five settled columns, one falling piece, burst and two-tier brand reveal. */
 .twMenuLogo{width:min(100%,340px);margin:0 auto 8px;overflow:hidden;isolation:isolate;pointer-events:none}
-.twMenuLogo svg{display:block;width:100%;height:auto;max-height:106px;overflow:hidden}
-.twLogoColumn{animation:twLogoDrop 10s cubic-bezier(.35,.03,.65,1) infinite;animation-delay:var(--drop-delay);transform:translateY(-90px)}
+.twMenuLogo svg{display:block;width:100%;height:auto;max-height:112px;overflow:hidden}
+.twLogoBlocks{animation:twLogoBoardVisibility 10s linear infinite}
+.twLogoIncoming{animation:twLogoLastDrop 10s cubic-bezier(.35,.03,.65,1) infinite}
 .twLogoTile{transform-box:fill-box;transform-origin:center;animation:twLogoExplode 10s ease-out infinite}
-.twLogoWordmark{transform-box:fill-box;transform-origin:center;animation:twLogoReveal 10s ease-out infinite}
-.twLogoBurst{transform-box:fill-box;transform-origin:center;animation:twLogoFlash 10s ease-out infinite;opacity:0}
-@keyframes twLogoDrop{0%,2%{transform:translateY(-90px)}14%{transform:translateY(2px)}15%,100%{transform:translateY(0)}}
-@keyframes twLogoExplode{0%,22%{opacity:1;transform:none}29%,99.99%{opacity:0;transform:translate(var(--burst-x),var(--burst-y)) rotate(var(--burst-spin)) scale(.35)}100%{opacity:0;transform:none}}
-@keyframes twLogoReveal{0%,23%{opacity:0;transform:scale(.88)}30%{opacity:1;transform:scale(1.035)}34%,100%{opacity:1;transform:scale(1)}}
-@keyframes twLogoFlash{0%,22%{opacity:0;transform:scale(.15)}24%{opacity:.85;transform:scale(.65)}29%,100%{opacity:0;transform:scale(1.15)}}
-@media(prefers-reduced-motion:reduce){.twLogoColumn,.twLogoTile,.twLogoWordmark,.twLogoBurst{animation:none}.twLogoBlocks,.twLogoBurst{display:none}.twLogoWordmark{opacity:1;transform:none}}
+.twLogoTitleLetter,.twLogoBrandTile{transform-box:fill-box;transform-origin:center;animation-duration:10s;animation-timing-function:ease-out;animation-iteration-count:infinite}
+.twLogoBurst{transform-box:fill-box;transform-origin:center;animation:twLogoFlash 10s ease-out infinite}
+@keyframes twLogoBoardVisibility{0%,29%{opacity:1}30%,100%{opacity:0}}
+@keyframes twLogoLastDrop{0%,11%{opacity:0;transform:translateY(-91px)}12%{opacity:1;transform:translateY(-91px)}19%{opacity:1;transform:translateY(2px)}20%,100%{opacity:1;transform:none}}
+@keyframes twLogoExplode{0%,22%{opacity:1;transform:none}29%,100%{opacity:0;transform:translate(var(--burst-x),var(--burst-y)) rotate(var(--burst-spin)) scale(.3)}}
+@keyframes twLogoFlash{0%,22%{opacity:0;transform:scale(.15)}23%{opacity:.8;transform:scale(.55)}29%,100%{opacity:0;transform:scale(1.15)}}
+@keyframes twLogoBrand0{0%,34%{opacity:0;transform:scaleX(.05) scaleY(.75)}36.1%{opacity:1;transform:scaleX(1.14) scaleY(1.04)}37.300000000000004%,94%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
+@keyframes twLogoTitle0{0%,25%{opacity:0;transform:translate(var(--arrival-x),var(--arrival-y)) scale(.15) rotate(var(--arrival-angle))}29.5%{opacity:1;transform:scale(1.10)}31.5%,94%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
+@keyframes twLogoBrand1{0%,34.72%{opacity:0;transform:scaleX(.05) scaleY(.75)}36.82%{opacity:1;transform:scaleX(1.14) scaleY(1.04)}38.02%,94%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
+@keyframes twLogoTitle1{0%,25.65%{opacity:0;transform:translate(var(--arrival-x),var(--arrival-y)) scale(.15) rotate(var(--arrival-angle))}30.15%{opacity:1;transform:scale(1.10)}32.15%,94%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
+@keyframes twLogoBrand2{0%,35.44%{opacity:0;transform:scaleX(.05) scaleY(.75)}37.54%{opacity:1;transform:scaleX(1.14) scaleY(1.04)}38.74%,94%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
+@keyframes twLogoTitle2{0%,26.3%{opacity:0;transform:translate(var(--arrival-x),var(--arrival-y)) scale(.15) rotate(var(--arrival-angle))}30.8%{opacity:1;transform:scale(1.10)}32.8%,94%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
+@keyframes twLogoBrand3{0%,36.16%{opacity:0;transform:scaleX(.05) scaleY(.75)}38.26%{opacity:1;transform:scaleX(1.14) scaleY(1.04)}39.46%,94%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
+@keyframes twLogoTitle3{0%,26.95%{opacity:0;transform:translate(var(--arrival-x),var(--arrival-y)) scale(.15) rotate(var(--arrival-angle))}31.45%{opacity:1;transform:scale(1.10)}33.45%,94%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
+@keyframes twLogoBrand4{0%,36.88%{opacity:0;transform:scaleX(.05) scaleY(.75)}38.980000000000004%{opacity:1;transform:scaleX(1.14) scaleY(1.04)}40.18000000000001%,94%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
+@keyframes twLogoTitle4{0%,27.6%{opacity:0;transform:translate(var(--arrival-x),var(--arrival-y)) scale(.15) rotate(var(--arrival-angle))}32.1%{opacity:1;transform:scale(1.10)}34.1%,94%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
+@keyframes twLogoBrand5{0%,37.6%{opacity:0;transform:scaleX(.05) scaleY(.75)}39.7%{opacity:1;transform:scaleX(1.14) scaleY(1.04)}40.900000000000006%,94%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
+@keyframes twLogoTitle5{0%,28.25%{opacity:0;transform:translate(var(--arrival-x),var(--arrival-y)) scale(.15) rotate(var(--arrival-angle))}32.75%{opacity:1;transform:scale(1.10)}34.75%,94%{opacity:1;transform:none}98%,100%{opacity:0;transform:none}}
+
+@media(prefers-reduced-motion:reduce){.twLogoBlocks,.twLogoBurst{display:none}.twLogoTitleLetter,.twLogoBrandTile{animation:none!important;opacity:1;transform:none}}
