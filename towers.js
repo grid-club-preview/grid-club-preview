@@ -153,21 +153,24 @@ function add(){releaseGame();root.location.assign('./arcade.html#time-towers');}
 $('twStart').addEventListener('click',()=>begin('towers'));$('twPowerStart').addEventListener('click',()=>begin('power'));$('twDuelStart').addEventListener('click',()=>begin('duel'));$('twAttackTest').addEventListener('click',()=>begin('duel',true));$('twReplay').addEventListener('click',()=>begin(mode,trial));$('twModes').addEventListener('click',()=>{phase='menu';state=null;duel=null;mode='towers';effect=null;paint();});$('twBack').addEventListener('click',back);$('twAdd').addEventListener('click',add);$('twMenuAdd').addEventListener('click',add);
 for(const [id,action,arg] of [['twLeft','move',-1],['twRight','move',1],['twRotate','rotate']])$(id).addEventListener('click',()=>act(action,arg));
 $('twAttack').addEventListener('click',()=>activate('opponent'));$('twDefend').addEventListener('click',()=>activate('self'));
-// A deliberate swipe acts only on the falling column that was active at touch-down.
+// A deliberate tap or swipe acts only on the column active at touch-down.
 function cancelSwipe(){boardSwipe=null;}
-function swipeAction(dx,dy,width,height){
+function gridGesture(dx,dy,width,height,duration,travel){
+ if(duration>850)return null;
  const horizontal=Math.max(22,Math.min(40,width/6*.7));
  const vertical=Math.max(28,Math.min(44,height/13));
  const ax=Math.abs(dx),ay=Math.abs(dy);
  if(dy>=vertical&&dy>=ax*1.5)return ['drop'];
  if(ax>=horizontal&&ax>=ay*1.5)return ['move',Math.sign(dx)];
+ if(duration<=300&&Math.hypot(dx,dy)<=12&&travel<=12)return ['rotate'];
  return null;
 }
-board.addEventListener('pointerdown',ev=>{if(ev.isPrimary===false){cancelSwipe();return;}if(!permitted()||effect||powerTravel||hold||!state?.active||ev.button!==0)return;if(ev.pointerType!=='touch'&&ev.pointerType!=='pen')return;boardSwipe={id:ev.pointerId,x:ev.clientX,y:ev.clientY,at:performance.now(),piece:state.active};board.setPointerCapture?.(ev.pointerId);});
+board.addEventListener('pointerdown',ev=>{if(ev.isPrimary===false){cancelSwipe();return;}if(!permitted()||effect||powerTravel||hold||!state?.active||ev.button!==0)return;if(ev.pointerType!=='touch'&&ev.pointerType!=='pen')return;boardSwipe={id:ev.pointerId,x:ev.clientX,y:ev.clientY,at:performance.now(),piece:state.active,travel:0};board.setPointerCapture?.(ev.pointerId);});
+board.addEventListener('pointermove',ev=>{const s=boardSwipe;if(s&&s.id===ev.pointerId)s.travel=Math.max(s.travel,Math.hypot(ev.clientX-s.x,ev.clientY-s.y));});
 board.addEventListener('pointerup',ev=>{
  const s=boardSwipe;if(!s||s.id!==ev.pointerId)return;cancelSwipe();
  if(!permitted()||effect||powerTravel||hold||state?.active!==s.piece||performance.now()-s.at>850)return;
- const action=swipeAction(ev.clientX-s.x,ev.clientY-s.y,board.clientWidth||0,board.clientHeight||0);
+ const action=gridGesture(ev.clientX-s.x,ev.clientY-s.y,board.clientWidth||0,board.clientHeight||0,performance.now()-s.at,s.travel);
  if(action){lastTouch=null;act(...action);}
 });
 for(const type of ['pointercancel','lostpointercapture'])board.addEventListener(type,ev=>{if(boardSwipe?.id===ev.pointerId)cancelSwipe();});
