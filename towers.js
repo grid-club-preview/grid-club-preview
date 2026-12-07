@@ -155,4 +155,20 @@ setInterval(()=>{if(paused||leasePending||root.GridAccountBetaLocked)return;if(s
  if(noticeUntil&&now>=noticeUntil){noticeUntil=0;paint();}
  }else{for(const id of ['twStart','twPowerStart','twDuelStart','twAttackTest'])$(id).disabled=!ready();$('twMenuAdd').hidden=T.read()>0;$('twReplay').hidden=!ready();$('twAdd').hidden=T.read()>0;}},40);
 paint();
+  // One automatic play per document. Tapping or keyboard activation replays it.
+  {const logo=$('twHomeLogo'),motion=root.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const play=()=>{if(logo.hidden||motion?.matches||doc.hidden)return;logo.classList.remove('is-playing');void logo.offsetWidth;logo.classList.add('is-playing');};
+    logo.addEventListener('click',play);
+    logo.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();play();}});
+    logo.addEventListener('animationend',ev=>{if(ev.animationName==='twLogoBrand5')logo.classList.remove('is-playing');});
+    motion?.addEventListener?.('change',()=>{if(motion.matches)logo.classList.remove('is-playing');});
+    // The account splash may still cover the menu while this script loads.
+    const auto=()=>{if(doc.hidden||doc.body.classList.contains('beta-gated')||doc.body.inert)return;
+      observer.disconnect();doc.removeEventListener('visibilitychange',auto);
+      if(!logo.hidden)root.requestAnimationFrame(play);
+    };
+    const observer=new MutationObserver(auto);
+    observer.observe(doc.body,{attributes:true,attributeFilter:['class','inert']});
+    doc.addEventListener('visibilitychange',auto);auto();
+  }
 })(globalThis,document);
