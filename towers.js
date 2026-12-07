@@ -126,7 +126,7 @@ async function begin(selected=mode,test=false){
   const now=performance.now();last=lastTick=now;countStart=now;botDue=now+4250;
   // Menus and the Duel countdown do not consume Arcade Time.
   phase='countdown';
-  if(duel){$('twCount').textContent='5';$('twCountdown').hidden=false;paintMini(now);}
+  $('twCount').textContent=duel?'5':'…';if(duel){$('twCountdown').hidden=false;paintMini(now);}
  }finally{leasePending=false;paint();}
  if(!duel&&phase==='countdown')void startGame();
 }
