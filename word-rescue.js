@@ -156,7 +156,7 @@ let campaignLevel=null;
 function campaignMenu(level=null){globalThis.GridClubDailyJourney?.closeResult('wordRescue');
  globalThis.GridClubVault?.show('wrCampaignVault',{earned:0});$('wrDaily').hidden=true;
  if(rankStarting||state?.rankEligible&&!state.won){unrank();save();}
- stop();boardRequest++;screen='campaign';$('wrMenu').hidden=true;$('wrPlay').hidden=true;$('wrLeaderboard').hidden=true;$('wrStats').hidden=true;$('wrCampaign').hidden=false;$('wrInfo').hidden=true;$('wrRules').hidden=true;
+ stop();boardRequest++;screen='campaign';$('wrFreePicker').hidden=true;globalThis.GridJustPlayAccess.leave('wordRescue');$('wrMenu').hidden=true;$('wrPlay').hidden=true;$('wrLeaderboard').hidden=true;$('wrStats').hidden=true;$('wrCampaign').hidden=false;$('wrInfo').hidden=true;$('wrRules').hidden=true;
  const p=campaignProgress(),list=$('wrCampaignList');list.replaceChildren();
  $('wrCampaignSummary').textContent='';
  $('wrCampaignTitle').textContent=level?'Level '+level:'Levels';
@@ -223,7 +223,7 @@ function dailyStatus(run){return run?.verified?'Your result is on the leaderboar
 function dailyMenu(){globalThis.GridClubDailyJourney?.closeResult('wordRescue');
  globalThis.GridClubVault?.show('wrCampaignVault',{earned:0}); if(state?.daily&&screen==='play'&&!state.won&&!state.expired){unrank('Round paused.');save();}
  else if(screen==='play'&&!state?.won&&!state?.expired){unrank();save();}
- stop();screen='daily';boardRequest++;$('wrMenu').hidden=true;$('wrPlay').hidden=true;$('wrCampaign').hidden=true;$('wrLeaderboard').hidden=true;$('wrStats').hidden=true;$('wrDaily').hidden=false;$('wrRules').hidden=true;$('wrInfo').hidden=true;
+ stop();screen='daily';$('wrFreePicker').hidden=true;globalThis.GridJustPlayAccess.leave('wordRescue');boardRequest++;$('wrMenu').hidden=true;$('wrPlay').hidden=true;$('wrCampaign').hidden=true;$('wrLeaderboard').hidden=true;$('wrStats').hidden=true;$('wrDaily').hidden=false;$('wrRules').hidden=true;$('wrInfo').hidden=true;
  const run=dailyStored(),total=tripleTotal(run?.stages||[]);
  $('wrDailyDate').textContent=day();$('wrDailyPlay').textContent=run?.completed?'Practise today’s rescue':run?'Continue today’s rescue':'Play today’s rescue';$('wrDailyPlay').classList.toggle('wrActionMain',!run?.completed);
  $('wrDailySummary').textContent=run?.completed?total.rescues+'/3 saved · '+total.score+' points':'';
@@ -342,7 +342,7 @@ function dailyObjective(s){
  return 'Rescue '+(s.daily.index+1)+'/3 · Bonuses '+[5,6,7].map(l=>l+' '+(lengths.has(l)?'✓':'○')).join(' · ')+' · '+total.score+' total pts';
 }
 
-function menu(){$('wrFreePicker').hidden=true;globalThis.GridJustPlayAccess.leave('wordRescue');globalThis.GridClubDailyJourney?.closeResult('wordRescue');
+function menu(){if(screen==='select')globalThis.GridPrepare?.cancel('word');$('wrFreePicker').hidden=true;globalThis.GridJustPlayAccess.leave('wordRescue');globalThis.GridClubDailyJourney?.closeResult('wordRescue');
  globalThis.GridClubVault?.show('wrCampaignVault',{earned:0});$('wrDaily').hidden=true;
  $('wrCampaign').hidden=true;
  if(rankStarting||state?.rankEligible&&!state.won){unrank();save();}
@@ -397,7 +397,7 @@ async function renderScoreboard(){
 function showScoreboard(mode=boardMode){
  $('wrDaily').hidden=true;
  if(screen==='play')save();
- stop();screen='leaderboard';boardMode=mode;
+ stop();screen='leaderboard';$('wrFreePicker').hidden=true;globalThis.GridJustPlayAccess.leave('wordRescue');boardMode=mode;
  $('wrMenu').hidden=true;$('wrPlay').hidden=true;$('wrLeaderboard').hidden=false;$('wrStats').hidden=true;$('wrInfo').hidden=true;
  renderScoreboard();
 }
@@ -431,7 +431,7 @@ function renderPersonalStats(){
 }
 function showStats(){
  $('wrDaily').hidden=true;
- boardRequest++;stop();screen='stats';$('wrMenu').hidden=true;$('wrPlay').hidden=true;$('wrLeaderboard').hidden=true;$('wrStats').hidden=false;$('wrInfo').hidden=true;
+ boardRequest++;stop();screen='stats';$('wrFreePicker').hidden=true;globalThis.GridJustPlayAccess.leave('wordRescue');$('wrMenu').hidden=true;$('wrPlay').hidden=true;$('wrLeaderboard').hidden=true;$('wrStats').hidden=false;$('wrInfo').hidden=true;
  renderPersonalStats();void globalThis.GridClubDailyJourney.statsBoard('wordRescue');
 }
 function persistRecord(){
