@@ -206,7 +206,7 @@
     const restored = core.restore(stored);
     // A past day's puzzle should not be shown as today's challenge.
     if (!restored || (forMode === 'daily' && stored.savedDay !== today())) return null;
-    if(forMode==='daily')restored.dailyDay=stored.savedDay;
+    if(forMode==='daily'){const spec=core.dailySpec(stored.savedDay);if(restored.level.size!==spec.size||restored.level.seed!==spec.seed)return null;restored.dailyDay=stored.savedDay;}
     if(forMode==='level'){
       restored.extraTimeMs=Number(stored.extraTimeMs||0);
       restored.extraTimeCount=Number(stored.extraTimeCount||0);
@@ -263,7 +263,7 @@
   function updateHome() {
     const solved=dailySolved();
     $('dailyStartText').textContent = (solved?'View today’s result':
-      savedGame('daily',11) ? 'Continue today’s puzzle' : 'Play today’s puzzle');
+      savedGame('daily',core.dailySpec(today()).size) ? 'Continue today’s puzzle' : 'Play today’s puzzle');
     $('dotMenuWallet').textContent=`◉ ${walletBalance()}`;
     $('freeStartText').textContent = 'Dot Trails';
     const progress=loadLevelState();
@@ -280,11 +280,11 @@
     return Math.floor(Math.random()*0x100000000);
   }
   function label() { return mode==='daily'?'Daily Challenge':mode==='practice'?'Daily practice':mode==='level'?`Level ${game?.level?.stage||levelCore.get(levelId)?.stage}`:labels[size]; }
-  function dailyLevelSeed() { return core.hash(`gridclub-dottrails-daily-v04a-${dailyStartDay}-11`); }
+  function dailyLevelSeed() { return core.dailySpec(dailyStartDay).seed; }
   function freshGame(kind=mode,n=size,id=levelId,date=dailyStartDay) {
     const fixed=kind==='level'?levelCore.get(id):null;
-    const seed = kind==='daily'||kind==='practice' ? core.hash(`gridclub-dottrails-daily-v04a-${date}-11`) : fixed?fixed.seed:randomSeed();
-    const plain=core.generate(n,seed,{daily:kind==='daily'||kind==='practice',freePlay:kind==='free'});
+    const daily=kind==='daily'||kind==='practice';
+    const plain=daily?core.daily(date):core.generate(n,fixed?fixed.seed:randomSeed(),{freePlay:kind==='free'});
     const curatedPath=Number.isInteger(fixed?.blockedPathIndex)?plain.solution[fixed.blockedPathIndex]:null;
     const blocked=fixed?.blocked?.length?core.withBlocked(plain,fixed.blocked):curatedPath?core.withBlocked(plain,curatedPath):plain;
     const puzzle=fixed?.extraPairs?core.withExtraPairs(blocked,fixed.extraPairs):blocked;
@@ -459,7 +459,7 @@
     $('dotDailyDay').textContent=day;
     const play=$('dotDailyPlay'),note=$('dotDailyResultNote');
     play.textContent=finished?"Practise today's puzzle":
-      savedGame('daily',11)?"Continue today's puzzle":"Play today's puzzle";
+      savedGame('daily',core.dailySpec(today()).size)?"Continue today's puzzle":"Play today's puzzle";
     if(result){
       const time=fmtSeconds(result.serverElapsedMs||result.elapsedMs);
       const state=result.verified?(result.assisted?'Verified · assisted, not ranked':'Verified'):
@@ -668,7 +668,7 @@
   async function start(nextMode, chosenSize, forceNew=false) {
     if(globalThis.GridPrepare.busy())return;if(nextMode==='daily'&&dailySolved()){showDailyScreen();return;}
     if(!$('gameScreen').hidden&&!game?.finishedAt)suspendSilently();
-    const n=nextMode==='daily'||nextMode==='practice'?11:core.SIZES.includes(chosenSize)?chosenSize:loadDifficulty(),date=today();
+    const date=today(),n=nextMode==='daily'||nextMode==='practice'?core.dailySpec(date).size:core.SIZES.includes(chosenSize)?chosenSize:loadDifficulty();
     const saved=nextMode==='practice'||forceNew?null:savedGame(nextMode,n);
     if(nextMode==='free'&&(!saved||saved.finishedAt)){if(globalThis.GridJustPlayAccess.enabled()&&!await globalThis.GridJustPlayAccess.authorize('dotTrails',n,{}))return;}
     const result=saved&&!saved.finishedAt?{value:saved}:await prepareDot(nextMode,n,levelId,date);
@@ -817,7 +817,7 @@
     const localAttemptId=game.attemptId, generation=++rankStartGeneration;
     gateRanked(true,'Preparing game…');if(!game.paused)core.pause(game);
     try{
-      const prepared=await globalThis.GridPrepare.run({owner:'dot',game:'Dot Trails',size:11,task:()=>{let timeout;return Promise.race([GridRanked.call('start',{day:dailyStartDay}),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Connection timeout')),10000);})]).catch(()=>null).finally(()=>clearTimeout(timeout));}});const reply=prepared?.value;if(!reply)throw Error('Ranked connection unavailable');
+      const prepared=await globalThis.GridPrepare.run({owner:'dot',game:'Dot Trails',size:game.level.size,task:()=>{let timeout;return Promise.race([GridRanked.call('start',{day:dailyStartDay}),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Connection timeout')),10000);})]).catch(()=>null).finally(()=>clearTimeout(timeout));}});const reply=prepared?.value;if(!reply)throw Error('Ranked connection unavailable');
       if(generation!==rankStartGeneration||mode!=='daily'||!game||game.attemptId!==localAttemptId||game.finishedAt)return;
       const hadServerAttempt=rankedAttempt===reply.attemptId && rankEligible,hadPriorAttempt=!!rankedAttempt;
       rankedAttempt=reply.attemptId;

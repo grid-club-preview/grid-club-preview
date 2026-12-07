@@ -121,6 +121,42 @@
       difficulty: options.daily ? 'daily' : String(size)
     };
   }
+  // Ranked Daily v2: larger touch targets, a mix of pair counts and obstacles.
+  // Freeze all earlier UTC boards and keep Free Play/Levels untouched.
+  const DAILY_V2_START='2026-12-09';
+  const DAILY_ROTATION=[[8,5],[10,7],[9,6],[12,9],[8,8],[11,10],[10,6]];
+  function dailySpec(day){
+    const stamp=Date.parse(day+'T00:00:00Z');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(stamp)||new Date(stamp).toISOString().slice(0,10)!==day)throw Error('Invalid daily date');
+    if(day<DAILY_V2_START)return {version:1,size:11,seed:hash('gridclub-dottrails-daily-v04a-'+day+'-11')};
+    const [pairs,blocked]=DAILY_ROTATION[Math.floor((stamp-Date.parse(DAILY_V2_START+'T00:00:00Z'))/86400000)%7];
+    return {version:2,size:9,pairs,blocked,seed:hash('griddi-dottrails-daily-v2:'+day)};
+  }
+  function daily(day){
+    const spec=dailySpec(day);
+    if(spec.version===1)return generate(11,spec.seed,{daily:true});
+    const {size,seed,pairs:count,blocked:obstacleCount}=spec,pick=random(seed);
+    let best=null,high=-Infinity;
+    for(let attempt=0;attempt<12;attempt++){
+      const route=bendRoute(snake(size),size,pick,size*size*15);
+      // Reserve 3 or 4 separated runs of blocked cells between complete paths.
+      const total=size*size-obstacleCount,base=Math.floor(total/count);
+      const lengths=Array.from({length:count},(_,i)=>base+(i<total%count?1:0));
+      const max=Math.ceil(total/count*1.75);
+      for(let i=0;i<count*8;i++){const a=pick(count),b=pick(count);if(a!==b&&lengths[a]>4&&lengths[b]<max){lengths[a]--;lengths[b]++;}}
+      const slots=Array.from({length:count+1},(_,i)=>i);
+      for(let i=slots.length-1;i>0;i--){const j=pick(i+1);[slots[i],slots[j]]=[slots[j],slots[i]];}
+      const groups=obstacleCount>=8?4:3,holes=new Map();
+      for(let i=0;i<groups;i++)holes.set(slots[i],Math.floor(obstacleCount/groups)+(i<obstacleCount%groups?1:0));
+      let at=0;const solution=[],blocked=[];
+      for(let i=0;i<=count;i++){const n=holes.get(i)||0;blocked.push(...route.slice(at,at+n));at+=n;if(i<count){solution.push(route.slice(at,at+lengths[i]));at+=lengths[i];}}
+      for(let i=count-1;i>0;i--){const j=pick(i+1);[solution[i],solution[j]]=[solution[j],solution[i]];}
+      const spread=new Set(blocked.map(p=>Math.floor(p.x/3)+3*Math.floor(p.y/3))).size;
+      const score=quality(solution)+spread*5;
+      if(score>high){high=score;best={size,seed,solution,blocked,pairs:solution.map((path,id)=>({id,a:path[0],b:path[path.length-1]})),difficulty:'daily',dailyVersion:2};}
+    }
+    return best;
+  }
   // Curated obstacles may be added ONLY to fixed numbered puzzles. The blocked
   // squares correspond to complete paths in the original reference solution,
   // so every remaining playable square still has an explicit valid route.
@@ -366,7 +402,7 @@
     // Reset clears lines, not the clock or previously used hints/moves.
     g.drag = null;g.tapClear = false;
   }
-  const core = { SIZES, hash, generate, withBlocked, withExtraPairs, isBlocked, playableCells, create, endpoint, owner, connected,
+  const core = { SIZES, hash, generate, daily, dailySpec, DAILY_V2_START, withBlocked, withExtraPairs, isBlocked, playableCells, create, endpoint, owner, connected,
     filled, begin, move, end, undo, hint, reset, adjacent, eq, samePath, quality,
     elapsed, pause, resume, serialize, restore, PAIR_RANGES };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;

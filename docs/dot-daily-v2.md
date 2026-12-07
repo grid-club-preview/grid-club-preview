@@ -1,0 +1,2 @@
+# Dot Trails Daily v2 (0.10.93)
+UTC cutover 9 December 2026. 9×9 only, seven-day rotation 8/10/9/12/8/11/10 pairs, 5/7/6/9/8/10/6 blocked squares. Multiple reserved route segments preserve solvability, candidate selection favours distributed obstacles. Earlier daily boards and regular Free Play/Levels unchanged. Server replay uses same dated generator and validates playable cells rather than 121. 661 checks including 100 future boards and 14 historical dates, known full solutions replayed through server engine. Human difficulty/phone testing pending.
