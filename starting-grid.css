@@ -258,3 +258,14 @@ html.sg-learn{background:#202020}body.sg-learn{background:linear-gradient(155deg
 .sgGameLogo.is-playing .sgLogoRacer{animation-name:sgLogoRacePass;animation-duration:9s;animation-timing-function:linear;animation-iteration-count:1}
 .sgGameLogo.is-playing .sgLogoRacer--formula{animation-name:sgLogoFastPass}
 @media(prefers-reduced-motion:reduce){.sgGameLogo.is-playing .sgLogoRacer{animation:none}}
+
+/* Setup pages: protect the title from the iOS status-bar fade; keep time in the action dock. */
+#setupDialog .setupDialogHead{padding-top:max(76px,calc(env(safe-area-inset-top,0px) + 22px))}
+#setupDialog .setupDialogBody{padding-top:12px;padding-bottom:14px}
+#setupDialog .setupAdvance{grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px}
+#setupDialog .setupAdvance .setupTimeReadout{grid-column:1;grid-row:1;display:grid;justify-items:center;gap:4px;margin:0;min-width:60px;color:#f2cd87}
+#setupDialog .setupAdvance .setupTimeReadout .arcadeTimeDial{width:20px;height:20px}
+#setupDialog .setupAdvance #chooseCar,#setupDialog .setupAdvance #start{grid-column:2;grid-row:1}
+#setupDialog .setupAdvance .creditOptions{grid-column:1/-1}
+#setupDialog #price:empty{display:none}#garageWallet{text-align:center;margin:0 0 10px}
+@media(orientation:landscape) and (max-height:500px){#setupDialog .setupDialogHead{padding-top:max(12px,calc(env(safe-area-inset-top,0px) + 8px))}}
