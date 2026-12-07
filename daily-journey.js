@@ -2,8 +2,8 @@
 (function(root){
  'use strict';
  const order=['dotTrails','pipeShift','wordRescue','zeroDown'];
- function activeOrder(){return root.BlocksOutApp?.dailyReady?order.concat('blocksOut'):order;}
- const names={dotTrails:'Dot Trails',pipeShift:'Pipe Shift',wordRescue:'Word Rescue',zeroDown:'Zero Down',blocksOut:'Blocks Out'};
+ function activeOrder(){return order.concat(root.BlocksOutApp?.dailyReady?['blocksOut']:[],root.WordsDownApp?.dailyReady?['wordsDown']:[]);}
+ const names={dotTrails:'Dot Trails',pipeShift:'Pipe Shift',wordRescue:'Word Rescue',zeroDown:'Zero Down',blocksOut:'Blocks Out',wordsDown:'Words Down'};
  function label(next){return next&&names[next]?'Next Daily Challenge • '+names[next]+' ›':'';}
  function update(from,complete,nextId,doneId,menuId){
    const next=complete?nextGame(from):null;
@@ -14,14 +14,14 @@
    dailyPresentation(from,complete);
    return next;
  }
- function home(from){const apps={dotTrails:root.GridDotTrailsApp,pipeShift:root.PipeShiftApp,wordRescue:root.WordRescueApp,zeroDown:root.GridZeroApp,blocksOut:root.BlocksOutApp};apps[from]?.home?.();}
+ function home(from){const apps={dotTrails:root.GridDotTrailsApp,pipeShift:root.PipeShiftApp,wordRescue:root.WordRescueApp,zeroDown:root.GridZeroApp,blocksOut:root.BlocksOutApp,wordsDown:root.WordsDownApp};apps[from]?.home?.();}
  const date=()=>new Date().toISOString().slice(0,10);
  function read(key){try{return JSON.parse((globalThis.GridPlayerStorage||localStorage).getItem(key)||'null')||{};}catch(_){return {};}}
  function status(){
    const day=date(),dot=read('gridclub-stats-v1').games?.dotTrails?.daily?.[day];
    const pipe=read('gridclub-pipeshift-progress-v1').daily?.[day];
    const word=read('gridclub-word-rescue-daily-v1')[day];
-   const zero=read('gridclub-zero-daily-v1')[day],blocks=read('griddi-blocks-daily-v1')[day];const completed={blocksOut:!!blocks?.completed,dotTrails:!!dot,pipeShift:!!pipe?.completed,wordRescue:!!word?.completed,zeroDown:!!zero?.completed};
+   const zero=read('gridclub-zero-daily-v1')[day],blocks=read('griddi-blocks-daily-v1')[day];const completed={wordsDown:!!read('griddi-words-down-daily-v1')[day]?.completed,blocksOut:!!blocks?.completed,dotTrails:!!dot,pipeShift:!!pipe?.completed,wordRescue:!!word?.completed,zeroDown:!!zero?.completed};
    const games=activeOrder();return {day,completed,count:games.filter(id=>completed[id]).length,total:games.length};
  }
  function nextGame(from){
@@ -34,12 +34,13 @@
  function remainingLabel(){const n=remaining();return n?`Daily Challenges remaining: ${n}`:'All Daily Challenges complete, more tomorrow';}
  function summary(){
    const s=status();
-   return `${s.count}/${s.total} complete today · Dot Trails ${s.completed.dotTrails?'✓':'○'} · Pipe Shift ${s.completed.pipeShift?'✓':'○'} · Word Rescue ${s.completed.wordRescue?'✓':'○'} · Zero Down ${s.completed.zeroDown?'✓':'○'}${root.BlocksOutApp?.dailyReady?' · Blocks Out '+(s.completed.blocksOut?'✓':'○'):''}`;
+   return `${s.count}/${s.total} complete today · Dot Trails ${s.completed.dotTrails?'✓':'○'} · Pipe Shift ${s.completed.pipeShift?'✓':'○'} · Word Rescue ${s.completed.wordRescue?'✓':'○'} · Zero Down ${s.completed.zeroDown?'✓':'○'}${root.BlocksOutApp?.dailyReady?' · Blocks Out '+(s.completed.blocksOut?'✓':'○'):''}${root.WordsDownApp?.dailyReady?' · Words Down '+(s.completed.wordsDown?'✓':'○'):''}`;
  }
  function visitNext(from){
    const next=nextGame(from);if(!next)return false;
-   root.WordRescueApp?.home?.();root.GridZeroApp?.home?.();if(from==='blocksOut'||next==='blocksOut')root.BlocksOutApp?.home?.();
-   if(next==='blocksOut'){root.GridDotTrailsApp?.home?.();root.PipeShiftApp?.home?.();if(!root.BlocksOutApp?.dailyReady)return false;root.BlocksOutApp.openDaily();}
+   root.WordsDownApp?.home?.();root.WordRescueApp?.home?.();root.GridZeroApp?.home?.();if(from==='blocksOut'||next==='blocksOut')root.BlocksOutApp?.home?.();
+   if(next==='wordsDown'){root.GridDotTrailsApp?.home?.();root.PipeShiftApp?.home?.();root.BlocksOutApp?.home?.();root.WordsDownApp.openDaily();}
+   else if(next==='blocksOut'){root.GridDotTrailsApp?.home?.();root.PipeShiftApp?.home?.();if(!root.BlocksOutApp?.dailyReady)return false;root.BlocksOutApp.openDaily();}
    else if(next==='zeroDown'){root.GridDotTrailsApp?.home?.();root.PipeShiftApp?.home?.();if(!root.GridZeroApp?.openDaily)return false;root.GridZeroApp.openDaily();}
    else if(next==='wordRescue'){root.GridDotTrailsApp?.home?.();root.PipeShiftApp?.home?.();if(!root.WordRescueApp?.openDaily)return false;root.WordRescueApp.openDaily();}
    else if(next==='pipeShift'){
@@ -54,7 +55,7 @@
    return true;
  }
  // Shared completed Daily Challenge dialog. Game engines retain their own scoring and submission.
- const icons={dotTrails:'freeStart',pipeShift:'pipeShiftEntry',wordRescue:'wrEntry',zeroDown:'gzEntry',blocksOut:'boEntry'};
+ const icons={dotTrails:'freeStart',pipeShift:'pipeShiftEntry',wordRescue:'wrEntry',zeroDown:'gzEntry',blocksOut:'boEntry',wordsDown:'wdEntry'};
  const el=id=>document.getElementById(id);
  const boardConfig={dotTrails:{id:'dot',action:'stats'},pipeShift:{id:'pipe',action:'pipe_leaderboard'},wordRescue:{id:'wr',action:'word_daily_board'},zeroDown:{id:'gz',action:'zero_daily_board'},blocksOut:{id:'bo',action:'blocks_daily_board'}};
  const countRequests=new Map();

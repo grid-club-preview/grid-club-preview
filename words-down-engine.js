@@ -1,0 +1,59 @@
+/* Words Down Daily v1. Deterministic, independent engine. */
+(function(root){
+'use strict';
+const N=6,TOTAL=15,RACK=7,BONUS=25;
+const SIX='PLANET SINGER SILVER BRIDGE STREAM GARDEN MARKET WINTER SUMMER FLOWER BRIGHT CANDLE PLANTS STONES PLAYER ROCKET LITTLE OCEANS BOTTLE FRIEND CAMERA ORANGE DRAGON TUNNEL RABBIT NATURE TRAVEL PURPLE MARBLE JACKET BANNER WIZARD CASTLE BASKET ANCHOR FOREST ISLAND VALLEY MEADOW PENCIL SCHOOL BUTTER CHEESE COFFEE POETRY MONKEY DONKEY PARROT TURTLE CARPET WINDOW HANDLE BUTTON POCKET TICKET LETTER PUZZLE SPRING AUTUMN SUNSET CLOUDS STARRY WONDER MEMORY WILLOW CIRCLE SQUARE RIBBON'.split(' ');
+const FIVE='PLANE TRAIN STONE WATER OCEAN PLANT CLOUD STORM EARTH BEACH RIVER GREEN BROWN WHITE BLACK LIGHT NIGHT HEART MUSIC PIANO BREAD APPLE GRAPE PEACH LEMON CHAIR TABLE HOUSE FLOOR ROOMS SHEEP HORSE TIGER EAGLE OTTER SHARK WHALE ROBIN TULIP DAISY MAPLE CEDAR FRUIT HONEY SUGAR CREAM SMILE DREAM CLOCK WATCH SHELL PEARL CORAL BRICK GLASS PAPER PAINT BRUSH GRASS FIELD STARS MOON? TRACK TRAIL TRUCK SPEED SPACE ROADS SHIPS BOATS SNAKE ZEBRA CAMEL BERRY'.split(' ').filter(w=>w.length===5&&/^[A-Z]+$/.test(w));
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function rng(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};}
+function shuffle(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function accepted(w){return root.GridClubWordRescueEngine?.isAcceptedWord(w)===true;}
+function daily(day){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||new Date(day+'T00:00:00Z').toISOString().slice(0,10)!==day)throw Error('Invalid day');
+ const r=rng(hash('griddi-words-down-v1:'+day)),pick=a=>a[Math.floor(r()*a.length)],six=SIX.filter(accepted),five=FIVE.filter(accepted);
+ for(let attempt=0;attempt<100;attempt++){
+  const a=pick(six),row=Math.floor(r()*6),col=Math.floor(r()*6);
+  if(!a)break;
+  const b=pick(six.filter(w=>w!==a&&w[row]===a[col]));if(!b)continue;
+  const lastRow=pick([0,1,2,3,4,5].filter(y=>Math.abs(y-row)>=2)),start=pick([0,1].filter(x=>col>=x&&col<x+5));
+  const c=pick(five.filter(w=>w[col-start]===b[lastRow]));if(!c)continue;
+  const words=[...a].map((l,x)=>({index:row*6+x,letter:l}));
+  const second=[...b].map((l,y)=>({index:y*6+col,letter:l})).filter(p=>p.index!==row*6+col);
+  const third=[...c].map((l,x)=>({index:lastRow*6+start+x,letter:l})).filter(p=>p.index!==lastRow*6+col);
+  const raw=[...words,...second,...third].map(p=>p.letter);
+  const letters=shuffle(raw.slice(0,7),r).concat(shuffle(raw.slice(7,13),r),shuffle(raw.slice(13),r));
+  const weights=shuffle([5,5,5,5,3,3,3,3,3,3,3,3,2,2,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1],r);
+  return {version:1,day,letters,weights,witness:[words,second,third]};
+ }
+ throw Error('Unable to prepare Words Down');
+}
+function create(p){return {board:Array(36).fill(null),rack:Array.from({length:7},(_,i)=>i),cursor:7,score:0,commits:[],finished:false};}
+function line(board,index,axis){
+ let x=index%6,y=Math.floor(index/6),dx=axis===0?1:0,dy=axis===1?1:0;
+ while(x-dx>=0&&y-dy>=0&&board[(y-dy)*6+x-dx]){x-=dx;y-=dy;}
+ const cells=[];while(x<6&&y<6&&board[y*6+x]){cells.push(y*6+x);x+=dx;y+=dy;}
+ return cells;
+}
+function inspect(p,s,placements){
+ const fail=message=>({ok:false,message});
+ if(s.finished)return fail('This puzzle is complete.');
+ if(!Array.isArray(placements)||!placements.length||placements.length>s.rack.length)return fail('Place letters to make a word.');
+ const positions=new Set(),tiles=new Set(),board=s.board.slice();
+ for(const t of placements){
+  if(!t||!Number.isInteger(t.index)||t.index<0||t.index>=36||board[t.index]||!s.rack.includes(t.tile)||tiles.has(t.tile)||positions.has(t.index))return fail('Choose unused letters and empty squares.');
+  positions.add(t.index);tiles.add(t.tile);board[t.index]=p.letters[t.tile];
+ }
+ const indexes=[...positions],row=indexes.every(i=>Math.floor(i/6)===Math.floor(indexes[0]/6)),col=indexes.every(i=>i%6===indexes[0]%6);
+ if(!row&&!col)return fail('Place new letters in one row or column.');
+ if(indexes.length>1){const main=line(board,indexes[0],row?0:1);if(!indexes.every(i=>main.includes(i)))return fail('Leave no gaps in your word.');}
+ if(s.commits.length&&!indexes.some(i=>[i%6>0?i-1:-1,i%6<5?i+1:-1,i-6,i+6].some(j=>j>=0&&j<36&&s.board[j])))return fail('Connect to a word already on the board.');
+ const words=new Map();
+ for(const i of indexes){let used=false;for(let axis=0;axis<2;axis++){const cells=line(board,i,axis);if(cells.length<2)continue;used=true;const word=cells.map(j=>board[j]).join('');if(cells.length<3||!accepted(word))return fail(word+' is not an accepted word.');words.set(axis+':'+cells[0],{word,cells,points:cells.reduce((n,j)=>n+p.weights[j],0)});}if(!used)return fail('Every new letter must form part of a word.');}
+ const list=[...words.values()];if(!list.length)return fail('Make a word of at least three letters.');
+ const bonus=s.commits.reduce((n,c)=>n+c.length,0)+placements.length===TOTAL?BONUS:0;
+ return {ok:true,board,words:list,points:list.reduce((n,w)=>n+w.points,0)+bonus,bonus};
+}
+function commit(p,s,placements){const result=inspect(p,s,placements);if(!result.ok)return result;const ids=new Set(placements.map(t=>t.tile));s.board=result.board;s.rack=s.rack.filter(i=>!ids.has(i));while(s.rack.length<7&&s.cursor<15)s.rack.push(s.cursor++);s.score+=result.points;s.commits.push(placements.map(t=>({index:t.index,tile:t.tile})));if(!s.rack.length&&s.cursor===15)s.finished=true;return result;}
+function replay(p,commits){if(!Array.isArray(commits)||commits.length>15)throw Error('Invalid history');const s=create(p);for(const c of commits){if(!commit(p,s,c).ok)throw Error('Invalid committed word');}return s;}
+root.WordsDownEngine=Object.freeze({daily,create,inspect,commit,replay,BONUS,TOTAL});
+})(globalThis);
