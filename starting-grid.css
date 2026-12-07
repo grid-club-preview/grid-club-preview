@@ -227,8 +227,8 @@ html.sg-learn{background:#202020}body.sg-learn{background:linear-gradient(155deg
 #raceHeader .arcadeTimeReadout{justify-content:flex-end;white-space:nowrap}#raceHeader .arcadeTimeReadout small{font-size:12px}.setupTimeReadout .setupWallet,#finishTime{margin:0}.setupTimeReadout{margin:0 0 10px}#raceFinishDialog .arcadeTimeReadout{margin:12px 0}.sg-racing #raceHeader .arcadeTimeReadout{display:none}
 
 /* Starting Grid home garage and live timing delta */
-.sg-setup:not(.sg-learn) #raceHeader h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.sg-setup:not(.sg-learn) #raceHeader>div:nth-child(2){flex:1}
+.sg-setup.sg-garage-home #raceHeader h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sg-setup.sg-garage-home #raceHeader>div:nth-child(2){flex:1}
 .sgGameLogo{display:flex;justify-content:center;align-items:center;gap:10px;margin:5px 0 16px;line-height:.94;font-size:clamp(23px,6vw,30px);font-style:italic;font-weight:950;letter-spacing:1px;color:#f3e7e9;transform:skewX(-4deg)}
 .sgGameLogo strong{display:block;color:#cf8497;font-size:1.62em;letter-spacing:.12em}
 .sgLogoFlag{width:48px;height:34px;align-self:flex-start;margin-top:4px;background:repeating-conic-gradient(#f3e7e9 0 25%,#684552 0 50%) 0 0/16px 16px;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}
