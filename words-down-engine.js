@@ -1,7 +1,7 @@
 /* Words Down Daily v1. Deterministic, independent engine. */
 (function(root){
 'use strict';
-const N=6,TOTAL=15,RACK=7,BONUS=25;
+const N=6,TOTAL=15,RACK=7,BONUS=25,TARGET_START='2026-12-08';
 const SIX='PLANET SINGER SILVER BRIDGE STREAM GARDEN MARKET WINTER SUMMER FLOWER BRIGHT CANDLE PLANTS STONES PLAYER ROCKET LITTLE OCEANS BOTTLE FRIEND CAMERA ORANGE DRAGON TUNNEL RABBIT NATURE TRAVEL PURPLE MARBLE JACKET BANNER WIZARD CASTLE BASKET ANCHOR FOREST ISLAND VALLEY MEADOW PENCIL SCHOOL BUTTER CHEESE COFFEE POETRY MONKEY DONKEY PARROT TURTLE CARPET WINDOW HANDLE BUTTON POCKET TICKET LETTER PUZZLE SPRING AUTUMN SUNSET CLOUDS STARRY WONDER MEMORY WILLOW CIRCLE SQUARE RIBBON'.split(' ');
 const FIVE='PLANE TRAIN STONE WATER OCEAN PLANT CLOUD STORM EARTH BEACH RIVER GREEN BROWN WHITE BLACK LIGHT NIGHT HEART MUSIC PIANO BREAD APPLE GRAPE PEACH LEMON CHAIR TABLE HOUSE FLOOR ROOMS SHEEP HORSE TIGER EAGLE OTTER SHARK WHALE ROBIN TULIP DAISY MAPLE CEDAR FRUIT HONEY SUGAR CREAM SMILE DREAM CLOCK WATCH SHELL PEARL CORAL BRICK GLASS PAPER PAINT BRUSH GRASS FIELD STARS MOON? TRACK TRAIL TRUCK SPEED SPACE ROADS SHIPS BOATS SNAKE ZEBRA CAMEL BERRY'.split(' ').filter(w=>w.length===5&&/^[A-Z]+$/.test(w));
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
@@ -23,7 +23,13 @@ function daily(day){
   const raw=[...words,...second,...third].map(p=>p.letter);
   const letters=shuffle(raw.slice(0,7),r).concat(shuffle(raw.slice(7,13),r),shuffle(raw.slice(13),r));
   const weights=shuffle([5,5,5,5,3,3,3,3,3,3,3,3,2,2,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1],r);
-  return {version:1,day,letters,weights,witness:[words,second,third]};
+  const puzzle={version:1,day,letters,weights,witness:[words,second,third]};
+  if(day>=TARGET_START){
+   // Score a complete known arrangement, including both shared squares and the full-rack bonus.
+   const witnessScore=BONUS+raw.reduce((sum,_,i)=>sum+weights[[...words,...second,...third][i].index],0)+weights[row*6+col]+weights[lastRow*6+col];
+   puzzle.version=2;puzzle.target=Math.floor(witnessScore*.85/5)*5;
+  }
+  return puzzle;
  }
  throw Error('Unable to prepare Words Down');
 }
@@ -55,5 +61,7 @@ function inspect(p,s,placements){
 }
 function commit(p,s,placements){const result=inspect(p,s,placements);if(!result.ok)return result;const ids=new Set(placements.map(t=>t.tile));s.board=result.board;s.rack=s.rack.filter(i=>!ids.has(i));while(s.rack.length<7&&s.cursor<15)s.rack.push(s.cursor++);s.score+=result.points;s.commits.push(placements.map(t=>({index:t.index,tile:t.tile})));if(!s.rack.length&&s.cursor===15)s.finished=true;return result;}
 function replay(p,commits){if(!Array.isArray(commits)||commits.length>15)throw Error('Invalid history');const s=create(p);for(const c of commits){if(!commit(p,s,c).ok)throw Error('Invalid committed word');}return s;}
-root.WordsDownEngine=Object.freeze({daily,create,inspect,commit,replay,BONUS,TOTAL});
+const finalScore=(p,s)=>p.version===2?p.target-s.score:s.score;
+const achieved=(p,s)=>p.version===2?finalScore(p,s)<=0:true;
+root.WordsDownEngine=Object.freeze({daily,create,inspect,commit,replay,finalScore,achieved,TARGET_START,BONUS,TOTAL});
 })(globalThis);

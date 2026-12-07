@@ -6,3 +6,6 @@
 
 ## 0.10.90
 Pointer Events drag from rack to grid, move uncommitted grid tiles and return them to the rack; tap placement retained. Blank reserve tiles show hidden letter count. Finish › label. Grid Words remains a non-playable roadmap item. 30 simulated UI assertions passed; actual iPhone touch testing pending.
+
+## 0.10.91
+From 8 December 2026 UTC, Daily v2 uses countdown scoring. Target is 85% of known full arrangement score rounded down to a multiple of 5. Signed score = target minus earned points, including 25-point full-use bonus. Play continues below zero until finish or all tiles used. Positive finish is an unsuccessful target attempt, but still a submitted Daily result; practice cannot replace it. Earlier days retain v1. Same letter sequences and grids as v1. 366 daily replays and both legacy/new simulated UI tests passed. No ranked backend or rewards added; real device testing pending.
