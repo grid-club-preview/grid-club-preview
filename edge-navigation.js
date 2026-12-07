@@ -10,11 +10,11 @@ const current=()=>{
  const playing=[['blocksOutScreen','boPlay'],['gridZeroScreen','gzPlay'],['gridZeroScreen','gzCampaign','gzcPlay'],['gridZeroScreen','gzDaily','gzdPlay'],['wordRescueScreen','wrPlay'],['pipeShiftScreen','pipe-game'],['gameScreen']];
  if(playing.some(ids=>ids.every(visible)))return null;
  if(visible('home'))return null;
- if(visible('blocksOutScreen'))return [visible('boDaily')?'blocks-out-daily':visible('boLevels')?'blocks-out-levels':visible('boStats')?'blocks-out-stats':'blocks-out-menu',root.BlocksOutApp?.back];
- if(visible('gridZeroScreen'))return [visible('gzDaily')?'grid-zero-daily':visible('gzCampaign')?'grid-zero-campaign':visible('gzLeaderboard')?'grid-zero-board':visible('gzStatsPanel')?'grid-zero-stats':'grid-zero-menu',root.GridZeroApp?.back];
+ if(visible('blocksOutScreen'))return [visible('boPicker')?'blocks-out-select':visible('boDaily')?'blocks-out-daily':visible('boLevels')?'blocks-out-levels':visible('boStats')?'blocks-out-stats':'blocks-out-menu',root.BlocksOutApp?.back];
+ if(visible('gridZeroScreen'))return [visible('gzDifficultyPicker')?'grid-zero-select':visible('gzDaily')?'grid-zero-daily':visible('gzCampaign')?'grid-zero-campaign':visible('gzLeaderboard')?'grid-zero-board':visible('gzStatsPanel')?'grid-zero-stats':'grid-zero-menu',root.GridZeroApp?.back];
  if(visible('wordRescueScreen')){
    if(visible('wrRules'))return null;
-   return visible('wrPlay')?['word-play',root.WordRescueApp?.back]:visible('wrLeaderboard')?['word-leaderboard',root.WordRescueApp?.back]:visible('wrStats')?['word-stats',root.WordRescueApp?.back]:visible('wrCampaign')?['word-campaign',root.WordRescueApp?.back]:visible('wrDaily')?['word-daily',root.WordRescueApp?.back]:visible('wrMenu')?['word-menu',root.WordRescueApp?.back]:null;
+   return visible('wrFreePicker')?['word-select',root.WordRescueApp?.back]:visible('wrPlay')?['word-play',root.WordRescueApp?.back]:visible('wrLeaderboard')?['word-leaderboard',root.WordRescueApp?.back]:visible('wrStats')?['word-stats',root.WordRescueApp?.back]:visible('wrCampaign')?['word-campaign',root.WordRescueApp?.back]:visible('wrDaily')?['word-daily',root.WordRescueApp?.back]:visible('wrMenu')?['word-menu',root.WordRescueApp?.back]:null;
  }
  if(visible('pipeShiftScreen')){
    for(const id of ['pipe-game','pipe-menu','pipe-random','pipe-stages','pipe-levels','pipe-stats','pipe-daily'])
@@ -31,7 +31,7 @@ let touch=null,pointer=null;
 // entry when opening a puzzle so Back does not revisit the Arcade.
 const deck=$('home'),history=root.history,guardKey='griddiPuzzleBack';
 let customBack=null;
-const roots={freeStart:['difficultyScreen','gameScreen','dotDailyScreen','levelsScreen','statsScreen'],pipeShiftEntry:['pipeShiftScreen'],wrEntry:['wordRescueScreen'],gzEntry:['gridZeroScreen'],boEntry:['blocksOutScreen']};
+const roots={freeStart:['difficultyScreen','randomScreen','gameScreen','dotDailyScreen','levelsScreen','statsScreen'],pipeShiftEntry:['pipeShiftScreen'],wrEntry:['wordRescueScreen'],gzEntry:['gridZeroScreen'],boEntry:['blocksOutScreen']};
 const allRoots=Object.values(roots).flat();
 if(deck)for(const [id,owned] of Object.entries(roots)){const tile=$(id),open=tile?.onclick;if(typeof open!=='function')continue;tile.onclick=function(ev){customBack=null;touch=pointer=null;const apps=[['difficultyScreen',root.GridDotTrailsApp],['pipeShiftScreen',root.PipeShiftApp],['wordRescueScreen',root.WordRescueApp],['gridZeroScreen',root.GridZeroApp],['blocksOutScreen',root.BlocksOutApp]];for(const [screen,app] of apps){const group=screen==='difficultyScreen'?roots.freeStart:[screen];if(!owned.includes(screen)&&group.some(visible))app?.home?.();}for(const screen of allRoots)if(!owned.includes(screen)&&$(screen))$(screen).hidden=true;open.call(this,ev);root.scrollTo?.(0,0);};}
 function gameOpen(){return !!deck&&deck.hidden;}

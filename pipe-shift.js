@@ -199,12 +199,12 @@ function route(name){
  $('pipeHintMenu').hidden=true;$('pipeHintStatus').hidden=true;
  $('pipeObjectiveHelp').hidden=true;$('pipeObjectiveInfo').setAttribute('aria-expanded','false');
  $('pipeBoard').classList.remove('pipeHintChoosing');section=name;
- const picker=$('pipe-random');if(name!=='random'&&picker.open)picker.close();for(const n of ['menu','random','stages','levels','game','stats','daily'])$('pipe-'+n).hidden=n!==name&&!(n==='menu'&&name==='random');if(name==='random'&&!picker.open)picker.showModal();
+ for(const n of ['menu','random','stages','levels','game','stats','daily'])$('pipe-'+n).hidden=n!==name;if(name!=='random'){globalThis.GridJustPlayAccess.leave('pipeShift');}
  $('pipeResult').hidden=true;$('pipeTimeout').hidden=true;$('pipeTimeIntro').hidden=true;selected=null;cancelDrag();
 }
 function home(){globalThis.GridPrepare?.cancel('pipe');cancelDrag();saveCurrent();route('menu');root.hidden=true;hub.hidden=false;}
 function lastRandom(){return Object.entries(progress.active).filter(([k,v])=>/^random:(beginner|apprentice|advanced|expert):(all|any)$/.test(k)&&v&&Number.isInteger(v.seed)).sort((a,b)=>(b[1].savedAt||0)-(a[1].savedAt||0))[0]?.[0]||null;}
-function menu(){saveCurrent();hub.hidden=true;root.hidden=false;route('menu');
+function menu(){if(section==='random')globalThis.GridPrepare?.cancel('pipe');saveCurrent();hub.hidden=true;root.hidden=false;route('menu');
  $('pipeMenuWallet').textContent=`◉ ${creditBalance()}`;$('pipeContinueLast').hidden=!lastRandom();
  const completed=Array.from({length:MAX},(_,i)=>i+1).filter(n=>!!progress.completed[n]).length;
  const remaining=MAX-completed;
@@ -250,8 +250,8 @@ function recordCompletion(kind,size,usedMoves){
  const bucket=kind==='random'?(stats.random[size]||(stats.random[size]={count:0,total:0})):kind==='daily'?(stats.daily||(stats.daily={count:0,total:0})):(stats.levels||(stats.levels={count:0,total:0}));
  bucket.count++;bucket.total+=usedMoves;
 }
-function randomMenu(){saveCurrent();hub.hidden=true;root.hidden=false;route('random');
- const goal=progress.randomGoal==='any'?'any':'all';
+function randomMenu(){saveCurrent();hub.hidden=true;root.hidden=false;route('random');$('pipeSelectWallet').textContent=`◉ ${creditBalance()}`;window.scrollTo(0,0);
+ const goal=progress.randomGoal==='any'?'any':'all';void globalThis.GridJustPlayAccess.open('pipeShift',{objective:goal});
  for(const objective of ['all','any'])$(objective==='all'?'pipeGoalAll':'pipeGoalAny')
    .setAttribute('aria-pressed',String(goal===objective));
  $('pipeGoalExplanation').textContent=goal==='all'?
@@ -736,7 +736,7 @@ function begin(p,kind,id,skipSave=false,confirmed=false){
  saveCurrent();
 }
 async function preparePipe(task,kind,id,seconds=0,skipSave=false,gridSize=0,beforeBegin=null){
- if(globalThis.GridPrepare.busy())return;saveCurrent();timerStop();const picker=$('pipe-random');if(picker.open){picker.close();picker.hidden=true;}const stageSize=gridSize||(kind==='levels'?e.stageOf(id)?.size:kind==='daily'||kind==='practice'?7:currentSize);
+ if(globalThis.GridPrepare.busy())return;saveCurrent();timerStop();const stageSize=gridSize||(kind==='levels'?e.stageOf(id)?.size:kind==='daily'||kind==='practice'?7:currentSize);
  const result=await globalThis.GridPrepare.run({owner:'pipe',game:'Pipe Shift',size:stageSize||5,timed:seconds?'Restore the flow in '+Math.ceil(seconds/1000)+'s or less'+(e.moveLimitFor(id)?' · '+e.moveLimitFor(id)+' moves maximum':''):'',timedTitle:'This level is timed',task});
  if(!result){if(!root.hidden)menu();return;}if(beforeBegin)beforeBegin();begin(result.value,kind,id,skipSave,!!seconds);
 }
@@ -744,11 +744,11 @@ function startLevel(n){
  if(!Number.isInteger(n)||n<1||n>MAX||!canStartLevel(n))return;
  const saved=progress.active[`level:${n}`];if(serverWallet()&&saved?.moves&&!Array.isArray(saved.campaignTrace)){if(!confirm('This unfinished stage predates server verification. Restart this stage? Completed stages and Club Credits are preserved.'))return;return preparePipe(()=>e.get(n),'levels',n,e.timerFor(n),true,0,()=>{try{(globalThis.GridPlayerStorage||localStorage).setItem('griddi-legacy-pipe-stage-'+n,JSON.stringify(saved));}catch(_){}});}const limit=saved?.timerBudgetMs||e.timerFor(n);return preparePipe(()=>e.get(n),'levels',n,(!saved||!saved.started&&!saved.expired)?limit:0);
 }
-function startRandom(tier,newPuzzle=false){
+async function startRandom(tier,newPuzzle=false){
  if(typeof tier==='number')tier=fallbackTier(tier);
  if(!Object.hasOwn(freeTiers,tier)||globalThis.GridPrepare.busy())return;
  const size=freeTiers[tier],goal=progress.randomGoal==='any'?'any':'all',key=`random:${tier}:${goal}`,saved=progress.active[key];
- const seed=!newPuzzle&&saved&&Number.isInteger(saved.seed)?saved.seed:freshRandomSeed(),version=!newPuzzle&&saved?.randomLayoutVersion;
+ if(newPuzzle||!saved){if(globalThis.GridJustPlayAccess.enabled()&&!await globalThis.GridJustPlayAccess.authorize('pipeShift',tier,{objective:goal}))return;}const seed=!newPuzzle&&saved&&Number.isInteger(saved.seed)?saved.seed:freshRandomSeed(),version=!newPuzzle&&saved?.randomLayoutVersion;
  return preparePipe(()=>{let p;if(saved&&![5,6].includes(version)&&!newPuzzle){const variant=version===1?true:version===2?2:version===3?3:false;p={...e.random(size,seed,variant),freeObjective:goal,freeTier:tier};}else p=e.freePlay(size,seed,goal,tier);return p;},'random',null,0,newPuzzle,size);
 }
 function svgPath(mask){const arms=e.DIRECTIONS.filter(d=>mask&d.bit),end=d=>({1:[50,0],2:[100,50],4:[50,100],8:[0,50]})[d.bit];
