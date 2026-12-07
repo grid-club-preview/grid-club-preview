@@ -21,19 +21,24 @@ function create(who,client,wallet,opts={}){
   if(!current())throw Error('Account changed');if(error)throw Error(error.message||'Arcade unavailable');return accept(d,started);
  }
  function read(){const ms=Number(data?.arcade_ms)||0;return Math.max(0,ms-(active&&data.arcade_lease_owner===active?Math.max(0,Math.min(now(),deadline)-sample):0));}
- function canPlay(owner){return current()&&active===owner&&data.arcade_lease_owner===owner&&now()<deadline&&read()>0;}
+ function canPlay(owner){return current()&&active===owner&&data.arcade_lease_owner===owner&&now()<deadline&&data.arcade_game_owner===owner;}
  function cancelTimer(){if(timer!==null){clear(timer);timer=null;}}
- function heartbeat(owner,k){return serial(async()=>{if(k!==epoch||active!==owner)return false;try{const d=await rpc('heartbeat',{owner});if(k!==epoch||!d.ok){if(k===epoch){active=null;cancelTimer();}return false;}return true;}catch(_){return false;}});}
- async function begin(owner){
+ function heartbeat(owner,k){return serial(async()=>{if(k!==epoch||active!==owner)return false;try{const d=await rpc('game_heartbeat',{owner});if(k!==epoch||!d.ok){if(k===epoch){active=null;cancelTimer();}return false;}return true;}catch(_){return false;}});}
+ async function begin(owner,resuming=false){
   if(!current())return false;
   const k=++epoch;cancelTimer();active=owner;deadline=0;
-  try{return await serial(async()=>{if(k!==epoch)return false;const d=await rpc('begin',{owner});if(k!==epoch){await rpc('stop',{owner});return false;}if(!d.ok){active=null;return false;}timer=interval(()=>{void heartbeat(owner,k).catch(()=>{});},5000);return canPlay(owner);});}catch(_){if(k===epoch){active=null;cancelTimer();}return false;}
+  try{return await serial(async()=>{if(k!==epoch)return false;const d=await rpc(resuming?'game_resume':'game_begin',{owner});if(k!==epoch){await rpc('game_stop',{owner});return false;}if(!d.ok){active=null;return false;}timer=interval(()=>{void heartbeat(owner,k).catch(()=>{});},5000);return canPlay(owner);});}catch(_){if(k===epoch){active=null;cancelTimer();}return false;}
  }
- async function stop(owner){
-  if(active!==owner)return true;
-  ++epoch;cancelTimer();active=null;deadline=0;
-  try{await serial(()=>rpc('stop',{owner}));return true;}catch(_){return false;}
+ async function endLease(owner,pause=false){
+  if(!owner)return true;
+  if(active===owner){const ms=read();++epoch;cancelTimer();active=null;deadline=0;data={...data,arcade_ms:ms};sample=now();}
+  try{const d=await serial(()=>rpc(pause?'game_pause':'game_stop',{owner}));return d.ok===true;}catch(_){return false;}
  }
+ const stop=owner=>endLease(owner);
+ const pause=owner=>endLease(owner,true);
+ const resume=owner=>begin(owner,true);
+ const welcomeAvailable=()=>current()&&data?.arcade_welcome_available===true;
+ const claimWelcome=()=>serial(()=>rpc('welcome_claim'));
  async function profile(){return serial(()=>rpc('profile'));}
  async function convert(minutes,id){
   if(!Object.hasOwn(tiers,minutes))return {ok:false,reason:'invalid'};
@@ -47,11 +52,11 @@ function create(who,client,wallet,opts={}){
  const adStart=id=>serial(()=>rpc('ad_start',{id}));
  const adFinish=id=>serial(()=>rpc('ad_finish',{id}));
  const adCancel=id=>serial(()=>rpc('ad_cancel',{id}));
- function indicator(ms=read()){return {fraction:Math.max(0,Math.min(1,ms/Math.max(capacity,ms,1))),tone:ms<=15000?'red':ms<=60000?'amber':'green'};}
+ function indicator(ms=read()){return {fraction:Math.max(0,Math.min(1,ms/Math.max(capacity,ms,1))),tone:ms<=15000?'red':ms<60000?'amber':'green'};}
  function format(ms=read()){const n=Math.ceil(Math.max(0,ms)/1000);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
  const balance=()=>Math.max(0,Number(data?.available)||0);
  const ownsCar=car=>car==='club'||!!data?.cars?.includes('car:'+car);
- return Object.freeze({server:true,tiers,read,indicator,format,begin,stop,canPlay,profile,convert,unlockCar,ownsCar,balance,quote:()=>({balance:balance()}),adStart,adFinish,adCancel,adsEnabled:()=>data.beta_ads_enabled===true,dispose(){closed=true;++epoch;cancelTimer();active=null;deadline=0;}});
+ return Object.freeze({server:true,tiers,read,indicator,format,begin,stop,pause,resume,canPlay,profile,welcomeAvailable,claimWelcome,convert,unlockCar,ownsCar,balance,quote:()=>({balance:balance()}),adStart,adFinish,adCancel,adsEnabled:()=>data.beta_ads_enabled===true,dispose(){closed=true;++epoch;cancelTimer();active=null;deadline=0;}});
 }
 root.GridArcadeWallet=Object.freeze({create});
 if(typeof module==='object'&&module.exports)module.exports=root.GridArcadeWallet;
