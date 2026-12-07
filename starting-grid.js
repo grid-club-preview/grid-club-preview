@@ -677,7 +677,14 @@
     logo.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();play();}});
     logo.addEventListener('animationend',ev=>{if(ev.animationName==='sgLogoFastPass')logo.classList.remove('is-playing');});
     motion?.addEventListener?.('change',()=>{if(motion.matches)logo.classList.remove('is-playing');});
-    root.requestAnimationFrame(()=>root.requestAnimationFrame(play));
+    // The account splash may still cover the menu while this script loads.
+    const auto=()=>{if(doc.hidden||doc.body.classList.contains('beta-gated')||doc.body.inert)return;
+      observer.disconnect();doc.removeEventListener('visibilitychange',auto);
+      if(!logo.hidden)root.requestAnimationFrame(play);
+    };
+    const observer=new MutationObserver(auto);
+    observer.observe(doc.body,{attributes:true,attributeFilter:['class','inert']});
+    doc.addEventListener('visibilitychange',auto);auto();
   }
   if(!learn&&!entryReady&&T.read()>0)message(leaseUnavailable);
   if(!learn&&root.location.search==='?from=practice')openPanel('circuit');
