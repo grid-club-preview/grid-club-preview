@@ -179,3 +179,6 @@ body.towers-page .twShell{height:var(--tw-visible-height,100dvh);grid-template-r
 
 .twMenuLogo[role="button"]:focus-visible{outline:2px solid #e0b9c4;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.twMenuLogo.is-playing .twLogoTitleLetter,.twMenuLogo.is-playing .twLogoBrandTile{animation:none!important;opacity:1;transform:none}}
+
+/* Do not instantiate zero-duration animations in the resting logo. */
+.twMenuLogo:not(.is-playing) .twLogoTitleLetter,.twMenuLogo:not(.is-playing) .twLogoBrandTile{animation-name:none!important}
