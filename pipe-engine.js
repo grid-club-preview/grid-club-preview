@@ -502,6 +502,31 @@ function dailyV3(day){
  }
  throw Error('Daily v3 board failed validation');
 }
+// Daily v4: accessible rotation, independent of Free Play difficulty.
+const DAILY_V4_START='2026-12-09';
+const DAILY_V4_ROTATION=Object.freeze([[5,'beginner','any'],[6,'apprentice','all'],[6,'apprentice','any'],[5,'beginner','all'],[6,'apprentice','any'],[7,'advanced','any'],[6,'apprentice','all']]);
+function dailySpec(day){
+ if(day>=DAILY_V4_START){const [size,tier,objective]=DAILY_V4_ROTATION[Math.floor((Date.parse(day+'T00:00:00Z')-Date.parse(DAILY_V4_START+'T00:00:00Z'))/86400000)%7];return {size,tier,objective};}
+ if(day>=DAILY_V3_START){const offset=Math.floor((Date.parse(day+'T00:00:00Z')-Date.parse(DAILY_V3_START+'T00:00:00Z'))/86400000);return {size:7,tier:offset%2===0?'advanced':'expert',objective:['any','all','all','any'][offset%4]};}
+ if(day>=DAILY_V2_START)return {size:7,objective:'all'};
+ const days=Math.floor(Date.parse(day+'T00:00:00Z')/86400000);return {size:[5,6,7,6,7,5,7][(days%7+7)%7],objective:'any'};
+}
+function dailyV4(day){
+ const {size,tier,objective}=dailySpec(day),all=objective==='all',base=hashSeed('gridclub-pipe-daily-v4:'+day);
+ const steps=size===5?12:size===6?22:32;
+ for(let attempt=0;attempt<32;attempt++){
+   const seed=(base+Math.imul(attempt,2654435761))>>>0;
+   try{
+     const solvedBoard=network({size,mode:size===7?'multiple':size===6&&seed%3===0?'stagger':'path',seed,complexity:size===5?1:2,fixedCount:size===5?0:1,walls:size===7?1:0,decoys:all?0:size===5?1:2,blocks:size===7?1:0,requireAllFlow:all});
+     const trial=scramble(solvedBoard,seed^0x5137af83,steps);
+     if(evaluate(trial.board).solved||!evaluate(solvedBoard).solved||hasShortWin(trial.board,2))continue;
+     const wrong=solvedBoard.filter((t,i)=>t.kind==='pipe'&&!t.decoy&&(trial.board[i].kind!=='pipe'||trial.board[i].mask!==t.mask)).length;
+     if(wrong<(size===5?2:3)||wrong>(size===5?5:size===6?8:11))continue;
+     return rotatePuzzle({mode:'daily',day,dailyVersion:4,size,seed,freeTier:tier,freeObjective:objective,requireAllFlow:all,timerMs:null,...trial,solvedBoard,initialMoves:trial.solutionMoves.length},orientationForRandom(seed));
+   }catch(_){}
+ }
+ throw Error('Daily v4 board failed validation');
+}
 function daily(day){
  if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||
    Number.isNaN(Date.parse(day+'T00:00:00Z')))throw Error('Invalid UTC day');
@@ -509,6 +534,10 @@ function daily(day){
    const cached=dailyCache.get(day);
    return {...cached,board:clone(cached.board),solvedBoard:clone(cached.solvedBoard),
      solutionMoves:cached.solutionMoves.map(m=>({...m}))};
+ }
+ if(day>=DAILY_V4_START){
+   const p=dailyV4(day);dailyCache.set(day,p);
+   return {...p,board:clone(p.board),solvedBoard:clone(p.solvedBoard),solutionMoves:p.solutionMoves.map(m=>({...m}))};
  }
  if(day>=DAILY_V3_START){
    const p=dailyV3(day);dailyCache.set(day,p);
@@ -655,5 +684,5 @@ function freePlay(size,seed,objective='all',tier=size===5?'beginner':size===6?'a
  return puzzle;
 }
 function validateBoard(b){const size=sizeOf(b);return !!size&&b.every(t=>t&&['empty','wall','block','pipe','source','sink'].includes(t.kind)&&Number.isInteger(t.mask)&&t.mask>=0&&t.mask<=15&&typeof t.fixed==='boolean'&&(t.kind==='pipe'||t.kind==='source'||t.kind==='sink'||t.mask===0))&&[1,2].includes(b.filter(t=>t.kind==='source').length)&&[1,2].includes(b.filter(t=>t.kind==='sink').length);}
-return Object.freeze({SIZE,MAX_LEVEL,MOVE_CAPS_V9,MOVE_CAPS_V10,TIMED_TRIALS_V10,DAILY_V2_START,DAILY_V3_START,N,E,S,W,DIRECTIONS,STAGES,stageCount,objectiveForLevel,sizeOf,at,id,adjacent,direction,clone,rng,get,random,freePlay,daily,hashSeed,stageOf,timerFor,moveLimitFor,move,canMove,straightSlidePath,legalMoves,evaluate,traceLeak,validateBoard,signature});
+return Object.freeze({SIZE,MAX_LEVEL,MOVE_CAPS_V9,MOVE_CAPS_V10,TIMED_TRIALS_V10,DAILY_V2_START,DAILY_V3_START,DAILY_V4_START,dailySpec,N,E,S,W,DIRECTIONS,STAGES,stageCount,objectiveForLevel,sizeOf,at,id,adjacent,direction,clone,rng,get,random,freePlay,daily,hashSeed,stageOf,timerFor,moveLimitFor,move,canMove,straightSlidePath,legalMoves,evaluate,traceLeak,validateBoard,signature});
 });

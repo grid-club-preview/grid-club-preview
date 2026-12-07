@@ -309,7 +309,7 @@ function dailyMenu(){
  saveCurrent();hub.hidden=true;root.hidden=false;route('daily');
  const day=utcToday(),record=progress.daily?.[day];
  $('pipeDailyDay').textContent=day;
- const objective=day>=e.DAILY_V3_START?['any','all','all','any'][Math.floor((Date.parse(day+'T00:00:00Z')-Date.parse(e.DAILY_V3_START+'T00:00:00Z'))/86400000)%4]:day>=e.DAILY_V2_START?'all':'any';$('pipeDailyDifficulty').textContent=objective==='all'?'Use all pipes':'Use any pipes';
+ const {objective}=e.dailySpec(day);$('pipeDailyDifficulty').textContent=objective==='all'?'Use all pipes':'Use any pipes';
  $('pipeDailyPlay').textContent=record?.completed?'Practise today’s puzzle':progress.active[`daily:${day}`]?'Continue today’s puzzle':'Play today’s puzzle';
  $('pipeDailyNote').textContent=record?.completed?`Your first result: ${record.moves} moves`:'';
  $('pipeDailyNote').hidden=!record?.completed;
@@ -323,7 +323,7 @@ function dailyMenu(){
 }
 function startDaily(){
  const day=utcToday(),practice=!!progress.daily?.[day]?.completed;
- return preparePipe(()=>e.daily(day),practice?'practice':'daily',null,0,practice);
+ return preparePipe(()=>e.daily(day),practice?'practice':'daily',null,0,practice,e.dailySpec(day).size);
 }
 async function syncDailyStart(){
  if(mode!=='daily')return null;
