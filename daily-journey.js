@@ -4,11 +4,12 @@
  const order=['dotTrails','pipeShift','wordRescue','zeroDown'];
  function activeOrder(){return order.concat(root.BlocksOutApp?.dailyReady?['blocksOut']:[],root.WordsDownApp?.dailyReady?['wordsDown']:[]);}
  const names={dotTrails:'Dot Trails',pipeShift:'Pipe Shift',wordRescue:'Word Rescue',zeroDown:'Zero Down',blocksOut:'Blocks Out',wordsDown:'Words Down'};
- function label(next){return next&&names[next]?'Next Daily Challenge • '+names[next]+' ›':'';}
+ const HUB_LABEL='More Daily Challenges ›';
+ function label(){return HUB_LABEL;}
  function update(from,complete,nextId,doneId,menuId){
    const next=complete?nextGame(from):null;
    const button=document.getElementById(nextId),finished=document.getElementById(doneId),menu=document.getElementById(menuId);
-   if(button){button.hidden=!next;if(next)button.textContent=label(next);}
+   if(button){button.hidden=!complete;if(complete)button.textContent=HUB_LABEL;}
    if(finished){finished.hidden=!complete||!!next;finished.textContent='All Daily Challenges complete ✔️';}
    if(menu)menu.hidden=!complete;
    dailyPresentation(from,complete);
@@ -36,24 +37,65 @@
    const s=status();
    return `${s.count}/${s.total} complete today · Dot Trails ${s.completed.dotTrails?'✓':'○'} · Pipe Shift ${s.completed.pipeShift?'✓':'○'} · Word Rescue ${s.completed.wordRescue?'✓':'○'} · Zero Down ${s.completed.zeroDown?'✓':'○'}${root.BlocksOutApp?.dailyReady?' · Blocks Out '+(s.completed.blocksOut?'✓':'○'):''}${root.WordsDownApp?.dailyReady?' · Words Down '+(s.completed.wordsDown?'✓':'○'):''}`;
  }
- function visitNext(from){
-   const next=nextGame(from);if(!next)return false;
-   root.WordsDownApp?.home?.();root.WordRescueApp?.home?.();root.GridZeroApp?.home?.();if(from==='blocksOut'||next==='blocksOut')root.BlocksOutApp?.home?.();
-   if(next==='wordsDown'){root.GridDotTrailsApp?.home?.();root.PipeShiftApp?.home?.();root.BlocksOutApp?.home?.();root.WordsDownApp.openDaily();}
-   else if(next==='blocksOut'){root.GridDotTrailsApp?.home?.();root.PipeShiftApp?.home?.();if(!root.BlocksOutApp?.dailyReady)return false;root.BlocksOutApp.openDaily();}
-   else if(next==='zeroDown'){root.GridDotTrailsApp?.home?.();root.PipeShiftApp?.home?.();if(!root.GridZeroApp?.openDaily)return false;root.GridZeroApp.openDaily();}
-   else if(next==='wordRescue'){root.GridDotTrailsApp?.home?.();root.PipeShiftApp?.home?.();if(!root.WordRescueApp?.openDaily)return false;root.WordRescueApp.openDaily();}
-   else if(next==='pipeShift'){
-     if(!root.PipeShiftApp?.dailyMenu)return false;
-     root.GridDotTrailsApp?.home?.();
-     root.PipeShiftApp.dailyMenu();
-   }else{
-     if(!root.GridDotTrailsApp?.openDaily)return false;
-     root.PipeShiftApp?.home?.();
-     root.GridDotTrailsApp.openDaily();
+ // Central Daily Challenge hub. The existing per-game saved records remain authoritative.
+ const hubRoutes={
+   dotTrails:{roots:['difficultyScreen','randomScreen','gameScreen','dotDailyScreen','levelsScreen','statsScreen'],landing:'dotDailyScreen',back:'dotDailyBack',app:()=>root.GridDotTrailsApp,open:'openDaily'},
+   pipeShift:{roots:['pipeShiftScreen'],landing:'pipe-daily',back:'pipeDailyBack',app:()=>root.PipeShiftApp,open:'dailyMenu'},
+   wordRescue:{roots:['wordRescueScreen'],landing:'wrDaily',back:'wrBack',app:()=>root.WordRescueApp,open:'openDaily'},
+   zeroDown:{roots:['gridZeroScreen'],landing:'gzdMenu',back:'gzBack',app:()=>root.GridZeroApp,open:'openDaily'},
+   blocksOut:{roots:['blocksOutScreen'],landing:'boDaily',back:'boBack',app:()=>root.BlocksOutApp,open:'openDaily'},
+   wordsDown:{roots:['wordsDownScreen'],landing:'wdMenu',back:'wdBack',app:()=>root.WordsDownApp,open:'openDaily'}
+ };
+ let hubOrigin=null,hubKey='',hubMounted=false;
+ function visible(id){const x=el(id);return !!x&&!x.hidden&&!x.closest('[hidden]');}
+ function clearHubOrigin(){hubOrigin=null;}
+ function closeVisibleGames(){for(const route of Object.values(hubRoutes))if(route.roots.some(visible))route.app()?.home?.();}
+ function renderHub(force=false){
+   if(!hubMounted)return;
+   const s=status(),games=activeOrder(),key=s.day+':'+games.map(id=>id+Number(s.completed[id])).join(',');
+   if(!force&&key===hubKey)return;hubKey=key;
+   el('gcHubHomeCount').textContent=s.count+' of '+s.total+' complete';
+   el('gcHubDate').textContent=new Date(s.day+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
+   el('gcHubProgress').textContent=s.count+' of '+s.total+' complete';
+   el('gcHubAllDone').hidden=s.count!==s.total;
+   const grid=el('gcHubGrid');grid.replaceChildren();
+   for(const id of games){
+     const done=s.completed[id],btn=node('button',undefined,'gcHubTile');btn.type='button';btn.dataset.game=id;btn.dataset.complete=String(done);
+     btn.setAttribute('aria-label',names[id]+(done?', completed. View result or practise':', not completed. Open daily challenge'));
+     const picture=node('span',undefined,'gcHubGameIcon'),icon=el(icons[id])?.querySelector('.tileIcon')?.cloneNode(true);
+     if(icon)picture.append(icon);
+     const tick=node('span','✓','gcHubTick');tick.setAttribute('aria-hidden','true');tick.hidden=!done;
+     btn.append(picture,node('strong',names[id]),node('small',done?'Complete':'Play today'),tick);
+     btn.onclick=()=>openGame(id);grid.append(btn);
    }
-   return true;
  }
+ function openHub(){
+   if(!hubMounted||root.GridAccountBetaLocked)return false;
+   closeVisibleGames();hubOrigin=null;el('home').hidden=true;el('gcDailyHub').hidden=false;renderHub(true);root.scrollTo?.(0,0);return true;
+ }
+ function closeHub(){
+   if(!hubMounted)return false;
+   hubOrigin=null;el('gcDailyHub').hidden=true;el('home').hidden=false;renderHub(true);root.scrollTo?.(0,0);return true;
+ }
+ function openGame(id){
+   const route=hubRoutes[id],app=route?.app();if(!hubMounted||root.GridAccountBetaLocked||!activeOrder().includes(id)||typeof app?.[route.open]!=='function')return false;
+   el('gcDailyHub').hidden=true;hubOrigin=id;app[route.open]();root.scrollTo?.(0,0);return true;
+ }
+ function backToHub(id){
+   if(hubOrigin!==id||!visible(hubRoutes[id]?.landing))return false;
+   return openHub();
+ }
+ function mountHub(){
+   if(hubMounted||!el('gcDailyHub')||!el('gcHubHome'))return;
+   hubMounted=true;el('gcHubHome').onclick=openHub;el('gcHubBack').onclick=closeHub;
+   for(const [id,route] of Object.entries(hubRoutes)){
+     const back=el(route.back),original=back?.onclick;
+     if(typeof original==='function')back.onclick=function(ev){if(!backToHub(id))original.call(this,ev);};
+   }
+   renderHub(true);
+ }
+ // Retain the legacy entry point used by every existing game; it now opens the hub.
+ function visitNext(){return openHub();}
  // Shared completed Daily Challenge dialog. Game engines retain their own scoring and submission.
  const icons={dotTrails:'freeStart',pipeShift:'pipeShiftEntry',wordRescue:'wrEntry',zeroDown:'gzEntry',blocksOut:'boEntry',wordsDown:'wdEntry'};
  const el=id=>document.getElementById(id);
@@ -171,15 +213,15 @@
      done.style.visibility=active.collected?'visible':'hidden';
    }
    function leave(action){if(!allowed())return;closeResult(game);action();}
-   primary.hidden=false;primary.disabled=false;primary.textContent=next?label(next):'Back to menu ›';
-   primary.onclick=()=>leave(()=>{if(!visitNext(game))home(game);});
+   primary.hidden=false;primary.disabled=false;primary.textContent=HUB_LABEL;
+   primary.onclick=()=>leave(()=>{if(!openHub())home(game);});
    board.onclick=()=>leave(()=>options.onBoard?.());board.hidden=typeof options.onBoard!=='function';
    menu.onclick=()=>leave(()=>home(game));menu.hidden=!next;
    done.hidden=!!next;done.textContent='All Daily Challenges complete ✔️';
    controls();
    dialog.oncancel=event=>{event.preventDefault();leave(()=>home(game));};
    dialog.showModal();
-   function present(earned){if(result!==active)return;active.pending=false;active.collected=!earned;primary.textContent=next?label(next):'Back to menu ›';controls();if(active.collected)revealResultBoard(active);root.GridClubVault?.show('gcDailyVault',{earned,balance:options.balance,wallet:options.wallet,getBalance:options.getBalance,primary:'gcDailyPrimary',canCollect:options.canCollect,onCollected:()=>{options.onCollected?.();active.collected=true;if(result===active){controls();revealResultBoard(active);}}});}
+   function present(earned){if(result!==active)return;active.pending=false;active.collected=!earned;primary.textContent=HUB_LABEL;controls();if(active.collected)revealResultBoard(active);root.GridClubVault?.show('gcDailyVault',{earned,balance:options.balance,wallet:options.wallet,getBalance:options.getBalance,primary:'gcDailyPrimary',canCollect:options.canCollect,onCollected:()=>{options.onCollected?.();active.collected=true;if(result===active){controls();revealResultBoard(active);}}});}
    if(options.pending){primary.textContent='Confirming credits…';controls();Promise.resolve(options.pending).then(reply=>{if(result!==active||root.GridAccountBetaLocked)return;if(reply?.pending){rank.textContent='Result saved. Credit verification pending.';rank.hidden=false;}present(Math.max(0,Math.floor(Number(reply?.reward)||0)));}).catch(()=>{if(result!==active||root.GridAccountBetaLocked)return;rank.textContent='Result saved. Credit verification pending.';rank.hidden=false;present(0);});}
    else present(amount);
    return true;
@@ -189,10 +231,10 @@
  let displayedDay=date();
  function updateCalendarIcons(day=displayedDay){const number=String(Number(day.slice(8,10)));for(const holder of document.querySelectorAll('[data-calendar-day]'))holder.textContent=number;}
  function populateIcons(){for(const holder of document.querySelectorAll('[data-daily-icon]')){if(holder.childElementCount)continue;const icon=el(icons[holder.dataset.dailyIcon])?.querySelector('.tileIcon')?.cloneNode(true);if(icon)holder.append(icon);}}
- function checkRollover(){if(document.hidden)return;const now=date();if(now===displayedDay)return;displayedDay=now;updateCalendarIcons(now);countRequests.clear();document.dispatchEvent(new Event('griddi-daily-rollover'));for(const [game,id] of Object.entries({dotTrails:'statsScreen',pipeShift:'pipe-stats',wordRescue:'wrStats',zeroDown:'gzStatsPanel',blocksOut:'boStats'})){const panel=el(id);if(panel&&!panel.hidden&&!panel.closest('[hidden]'))void statsBoard(game);}if(result?.collected)revealResultBoard(result);}
+ function checkRollover(){if(document.hidden)return;renderHub();const now=date();if(now===displayedDay)return;displayedDay=now;updateCalendarIcons(now);countRequests.clear();document.dispatchEvent(new Event('griddi-daily-rollover'));for(const [game,id] of Object.entries({dotTrails:'statsScreen',pipeShift:'pipe-stats',wordRescue:'wrStats',zeroDown:'gzStatsPanel',blocksOut:'boStats'})){const panel=el(id);if(panel&&!panel.hidden&&!panel.closest('[hidden]'))void statsBoard(game);}if(result?.collected)revealResultBoard(result);}
  populateIcons();updateCalendarIcons();
  document.addEventListener('visibilitychange',checkRollover);
  root.addEventListener('pageshow',checkRollover);root.addEventListener('focus',checkRollover);
  root.setInterval(checkRollover,1000);
- root.GridClubDailyJourney=Object.freeze({status,nextGame,remaining,remainingLabel,summary,visitNext,label,update,home,showResult,closeResult,resultOpen,cleanStatus,statsBoard,levelGrid});
+ root.GridClubDailyJourney=Object.freeze({status,nextGame,remaining,remainingLabel,summary,visitNext,label,update,home,openHub,closeHub,openGame,mountHub,backToHub,clearHubOrigin,renderHub,showResult,closeResult,resultOpen,cleanStatus,statsBoard,levelGrid});
 })(globalThis);

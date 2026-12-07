@@ -58,3 +58,24 @@
 .gcBlocksMenuLinks{grid-template-columns:1fr;}
 
 #home .challengeFriends{background:radial-gradient(ellipse at 50% 20%,#256d83,#1a4d64 55%,#153748);border-color:#5495a8;box-shadow:0 4px 14px #13374755}#home .challengeFriends:active{background:#26798e}
+
+/* Daily Challenges hub: 2-column cards with a translucent completion wash. */
+#gcDailyHub[hidden],#gcDailyHub [hidden]{display:none!important}
+#home .gcHubHome{margin:13px 0 0;border-color:#629a94;background:linear-gradient(145deg,#284a53,#203849)}
+#home .gcHubCalendar{background:transparent;overflow:visible;border:0}
+.gcHubIntro{text-align:center;margin:13px 0 16px}
+.gcHubIntro p{margin:5px 0;color:#a9bdcc;font-size:13px}
+#gcHubProgress{color:#a1e9de;font-size:20px;font-weight:800}
+.gcHubGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#gcDailyHub .gcHubTile{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:130px;padding:13px 6px;margin:0;border-radius:16px;border:1px solid #456276;background:linear-gradient(145deg,#253d50,#1e2c40);color:#e8f0f5;text-align:center;box-shadow:none;min-width:0}
+.gcHubGameIcon{display:grid;place-items:center;width:54px;height:54px;flex:none}
+.gcHubGameIcon .tileIcon{width:54px;height:54px;margin:0}
+.gcHubGameIcon svg{max-width:100%;max-height:100%}
+#gcDailyHub .gcHubTile strong{font-size:15px;line-height:1.2;font-weight:800;overflow-wrap:anywhere}
+#gcDailyHub .gcHubTile small{font-size:11px;color:#adc2d0;font-weight:600}
+#gcDailyHub .gcHubTile[data-complete=true]::after{content:"";position:absolute;inset:0;background:rgba(9,46,38,.50);pointer-events:none;z-index:1}
+#gcDailyHub .gcHubTile[data-complete=true]{border-color:#6bbba7}
+#gcDailyHub .gcHubTile[data-complete=true] strong,#gcDailyHub .gcHubTile[data-complete=true] small{position:relative;z-index:2;color:#defff1}
+.gcHubTick{position:absolute;top:8px;right:8px;z-index:3;display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#83dfb0;color:#133c31;font-size:19px;font-weight:900;box-shadow:0 2px 8px #102a36aa}
+#gcDailyHub .gcHubTile:focus-visible{outline:2px solid #81e2d3;outline-offset:2px}
+.gcHubAllDone{text-align:center;color:#a1e9de;font-weight:800;padding:13px 0}.gcHubAllDone small{display:block;color:#afc1cd;font-weight:500;font-size:13px;margin-top:4px}
