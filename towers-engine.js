@@ -1,5 +1,6 @@
 /* Towers: deterministic falling-letter engine. */
 (function(root){'use strict';
+const MATCH_DIRECTIONS=Object.freeze([[0,1],[1,0],[1,1],[1,-1]].map(Object.freeze));
 const W=6,H=13,MAX_POWERS=5,LETTERS=['G','R','I','D','D','I'],COLORS=['#a18ab9','#c07883','#76b6ad','#d9b96b','#a8adb5','#7e9dc8'];
 const empty=()=>Array.from({length:H},()=>Array(W).fill(null));
 const valid=(r,c)=>r>=0&&r<H&&c>=0&&c<W;
@@ -17,9 +18,9 @@ function matches(board){
    const coords=Array.from({length:6},(_,i)=>[r+dr*i,c+dc*i]);
    if(coords.every(([y,x],i)=>valid(y,x)&&letter(board[y][x])==='GRIDDI'[i])){words++;for(const [y,x] of coords){cells.add(y*W+x);wordCells.add(y*W+x);}}
   }
-  // Only maximal horizontal or vertical runs count; adjacent off-line tiles stay.
+  // Maximal straight runs in four axes; adjacent off-line tiles stay.
   const kind=board[r][c].kind,same=(y,x)=>valid(y,x)&&board[y][x]&&!board[y][x].stone&&board[y][x].kind===kind;
-  for(const [dr,dc] of [[0,1],[1,0]]){
+  for(const [dr,dc] of MATCH_DIRECTIONS){
    if(same(r-dr,c-dc))continue;
    let n=1;
    while(same(r+n*dr,c+n*dc))n++;
@@ -68,7 +69,7 @@ const at=(s,i)=>s.board[Math.floor(i/W)][i%W],put=(s,i,v)=>{s.board[Math.floor(i
 function clusterPlan(s,kind){
  const own=coords(s,v=>!v.stone&&v.kind===kind),others=coords(s,v=>!v.stone&&v.kind!==kind);if(own.length<2||!others.length)return null;
  const eligible=new Set([...own,...others]),ownSet=new Set(own);let best=null;
- for(const n of [3,2]){if(own.length<n)continue;for(let r=0;r<H;r++)for(let c=0;c<W;c++)for(const [dr,dc] of [[0,1],[1,0]]){
+ for(const n of [3,2]){if(own.length<n)continue;for(let r=0;r<H;r++)for(let c=0;c<W;c++)for(const [dr,dc] of MATCH_DIRECTIONS){
   const line=Array.from({length:n},(_,i)=>[r+i*dr,c+i*dc]);if(!line.every(([y,x])=>valid(y,x)&&eligible.has(y*W+x)))continue;
   const target=line.map(([y,x])=>y*W+x),missing=target.filter(i=>!ownSet.has(i)),donors=own.filter(i=>!target.includes(i));if(!missing.length||donors.length<missing.length)continue;
   const cost=missing.length*100+target.reduce((sum,i)=>sum+Math.min(...own.map(j=>Math.abs(i%W-j%W)+Math.abs(Math.floor(i/W)-Math.floor(j/W)))),0);if(!best||cost<best.cost)best={missing,donors,cost};
@@ -95,7 +96,8 @@ function usePower(s,opponent=null,target='self'){
 }
 // A Medusa is a single incoming stone; only edge-sharing tiles at its landing position petrify.
 function landMedusa(s){if(s.status!=='playing')return {index:-1,cells:[]};const cols=Array.from({length:W},(_,c)=>c).filter(c=>!s.board[0][c]);if(!cols.length){s.status='over';s.active=null;s.waves=[];return {index:-1,cells:[]};}const c=cols[Math.floor(random(s)*cols.length)];let r=H-1;while(s.board[r][c])r--;const index=r*W+c,cells=[];s.board[r][c]={kind:0,stone:true};for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){const y=r+dr,x=c+dc;if(valid(y,x)&&s.board[y][x]&&!s.board[y][x].stone){s.board[y][x]={kind:0,stone:true};cells.push(y*W+x);}}s.waves=[];protectActive(s);return {index,cells};}
-const interval=s=>Math.max(300,850-50*Math.floor(s.elapsed/20000));
+// Continuous progression: original initial slope, then taper to a gentler late-game floor.
+const interval=s=>{const ms=Math.max(0,Number(s.elapsed)||0);return Math.max(350,ms<=60000?850-ms*.0025:ms<=180000?700-(ms-60000)*.0019:472-(ms-180000)*.0012);};
 const ALPHABET='.012345abcdefABCDEF#*ghijklmnopqr';
 function encode(b){return b.flat().map(v=>!v?'.':v.stone?'#':v.rainbow?'*':v.medusa?'mnopqr'[v.kind]:v.shuffle?'ghijkl'[v.kind]:v.charged?(v.spin?'ABCDEF':'abcdef')[v.kind]:String(v.kind)).join('');}
 function decode(code){if(typeof code!=='string'||code.length!==W*H||[...code].some(c=>!ALPHABET.includes(c)))throw Error('Invalid tower snapshot');return Array.from({length:H},(_,r)=>Array.from({length:W},(_,c)=>{const v=code[r*W+c];return v==='.'?null:v==='#'?{kind:0,stone:true}:v==='*'?{...tile(0),rainbow:true}:/[m-r]/.test(v)?{...tile(v.charCodeAt(0)-109),medusa:true}:/[g-l]/.test(v)?{...tile(v.charCodeAt(0)-103),shuffle:true}:/[A-F]/.test(v)?tile(v.charCodeAt(0)-65,true,true):/[a-f]/.test(v)?tile(v.charCodeAt(0)-97,true):tile(Number(v));}));}
@@ -121,7 +123,7 @@ function chooseBot(s){
   const q={...s,board:snapshot(s.board),vault:s.vault.map(v=>({...v})),active:{...s.active,tiles:s.active.tiles.map(v=>({...v}))},next:s.next.map(v=>({...v})),outgoing:[],waves:[]};for(let i=0;i<rot;i++)rotate(q);
   const dx=Math.sign(col-q.active.col);while(q.active.col!==col&&move(q,dx)){}if(q.active.col!==col)continue;drop(q);if(q.status==='over')continue;
   const heights=Array.from({length:W},(_,c)=>{const r=q.board.findIndex(row=>row[c]);return r<0?0:H-r;});
-  let pairs=0;for(let r=0;r<H;r++)for(let c=0;c<W;c++){const v=q.board[r][c];if(!v||v.stone)continue;if(r+1<H&&q.board[r+1][c]?.kind===v.kind&&!q.board[r+1][c]?.stone)pairs++;if(c+1<W&&q.board[r][c+1]?.kind===v.kind&&!q.board[r][c+1]?.stone)pairs++;}
+  let pairs=0;for(let r=0;r<H;r++)for(let c=0;c<W;c++){const v=q.board[r][c];if(!v||v.stone)continue;for(const [dr,dc] of MATCH_DIRECTIONS){const y=r+dr,x=c+dc;if(valid(y,x)&&q.board[y][x]?.kind===v.kind&&!q.board[y][x]?.stone)pairs++;}}
   const value=(q.score-s.score)*.11+(q.words-s.words)*30+q.outgoing.length*3+pairs*2-Math.max(...heights)*3-heights.reduce((a,b)=>a+b*b,0)*.13+(nearWord(q.board)?8:0);if(!best||value>best.value)best={col,rot,value};
  }return best;
 }

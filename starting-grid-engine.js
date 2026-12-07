@@ -3,8 +3,8 @@
 const gearing=Object.freeze({club:Object.freeze([65]),sport:Object.freeze([70,95]),gt:Object.freeze([50,92,120]),formula:Object.freeze([55,110,150])});
 const startGears=Object.freeze({club:1,sport:1,gt:2,formula:2});
 const legacyRulesFor=(id,circuit='beginner')=>circuit==='beginner'?(id==='club'?'starting-grid-1':'starting-grid-gears-1'):['coastal','river-run'].includes(circuit)?'starting-grid-scenic-1':'starting-grid-scenic-2';
-const rulesFor=(id,circuit='beginner')=>legacyRulesFor(id,circuit)+'-recovery-1';
-const compatibleRules=(id,circuit='beginner')=>[rulesFor(id,circuit),legacyRulesFor(id,circuit)];
+const rulesFor=(id,circuit='beginner')=>legacyRulesFor(id,circuit)+'-recovery-2';
+const compatibleRules=(id,circuit='beginner')=>[rulesFor(id,circuit),legacyRulesFor(id,circuit)+'-recovery-1',legacyRulesFor(id,circuit)];
 const layouts={
  coastal:{w:432,h:600,points:[[90,85],[340,85],[340,460],[265,515],[90,515]],cut:76,narrow:[]},
  'river-run':{w:468,h:650,points:[[95,95],[365,95],[375,310],[310,420],[375,550],[95,550],[85,300]],cut:75,narrow:[[.35,.48,3]],bridges:true},
@@ -30,7 +30,7 @@ function roundedTrack(layout){
 }
 function makeEngine(circuit,vehicle,laps,recovery){
   'use strict';
-  const layout=layouts[circuit.id], RULES=(recovery?rulesFor:legacyRulesFor)(vehicle.id,circuit.id), W=layout?.w||360,H=layout?.h||500, HALF=circuit.half, EDGE_MARGIN=5, HZ=60, SPEED=vehicle.speed, TURN=vehicle.turn, PENALTY=300, LIMIT=90*HZ, RACE_LIMIT=LIMIT*laps;
+  const layout=layouts[circuit.id], RULES=recovery===2?rulesFor(vehicle.id,circuit.id):legacyRulesFor(vehicle.id,circuit.id)+(recovery===1?'-recovery-1':''), W=layout?.w||360,H=layout?.h||500, HALF=circuit.half, EDGE_MARGIN=5, HZ=60, SPEED=vehicle.speed, TURN=vehicle.turn, PENALTY=300, LIMIT=90*HZ, RACE_LIMIT=LIMIT*laps;
   const gears=gearing[vehicle.id],startGear=startGears[vehicle.id],maxGear=gears.length;
   const legacy=circuit.id==='beginner'&&vehicle.id==='club';
   const TAU=2*Math.PI, clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -90,8 +90,8 @@ function makeEngine(circuit,vehicle,laps,recovery){
       if(recovery){
         // Clear the rotated hull and leave enough room for the next steering input.
         const dx=s.x-p.x,dy=s.y-p.y,side=Math.sign(-Math.sin(tangent)*dx+Math.cos(tangent)*dy);
-        const inset=Math.max(0,edgeAt(p.p)-18),scale=Math.min(1,inset/Math.max(p.d,1e-9));
-        s.x=p.x+dx*scale;s.y=p.y+dy*scale;s.a=wrap(tangent-side*.16);
+        const inset=Math.max(0,edgeAt(p.p)-(recovery===2?15:18)),scale=Math.min(1,inset/Math.max(p.d,1e-9));
+        s.x=p.x+dx*scale;s.y=p.y+dy*scale;s.a=wrap(tangent-side*(recovery===2?.08:.16));
         if(contact(s,nearest(s.x,s.y,p.p,true))){s.x=p.x;s.y=p.y;s.a=tangent;}
       }else{
         const scale=Math.min(1,(edgeAt(p.p)-10)/Math.max(p.d,1e-9));
@@ -174,5 +174,5 @@ function makeEngine(circuit,vehicle,laps,recovery){
   return Object.freeze({RULES,W,H,N,HALF,EDGE_MARGIN,HZ,PENALTY,LIMIT,RACE_LIMIT,laps,circuit,vehicle,gears,startGear,maxGear,track,widthAt,edgeAt,contact,footprint,terrainAt,bridges,overpass,nearest,create,shift,step,elapsedMs,scoreMs,validBest,lapReference,lapDelta,ghost,record,raceRecord,validRace});
 }
 const raceLaps=Object.freeze({"beginner":1,"coastal":2,"river-run":2,"desert-ride":3,"alpine":3,"city-streets":3,"harbour":3,"loop-under":3,"volcano":3,"grand-prix":4});
-const createFor=(c,v,lapCount=1,rules=rulesFor(v,c))=>{const circuit=circuits.find(x=>x.id===c),vehicle=cars.find(x=>x.id===v);if(!circuit||!vehicle)throw Error('Unknown race configuration');if(!Number.isInteger(lapCount)||lapCount<1||lapCount>4)throw Error('Invalid lap count');if(!compatibleRules(v,c).includes(rules))throw Error('Race version mismatch');return makeEngine(circuit,vehicle,lapCount,rules===rulesFor(v,c));};
+const createFor=(c,v,lapCount=1,rules=rulesFor(v,c))=>{const circuit=circuits.find(x=>x.id===c),vehicle=cars.find(x=>x.id===v);if(!circuit||!vehicle)throw Error('Unknown race configuration');if(!Number.isInteger(lapCount)||lapCount<1||lapCount>4)throw Error('Invalid lap count');if(!compatibleRules(v,c).includes(rules))throw Error('Race version mismatch');return makeEngine(circuit,vehicle,lapCount,rules===rulesFor(v,c)?2:rules.endsWith('-recovery-1')?1:0);};
 const api=Object.freeze({...createFor('beginner','club'),cars,circuits,createFor,raceLaps,gearing,rulesFor,legacyRulesFor,compatibleRules,createRaceFor:(c,v,rules)=>createFor(c,v,raceLaps[c],rules)});if(typeof module==='object'&&module.exports)module.exports=api;else root.StartingGridEngine=api;})(globalThis);
