@@ -11,7 +11,7 @@ function recorder(){
  commands(){return commands.map(c=>({ticks:c.ticks,steer:c.steer,shifts:[...c.shifts]}));}};
 }
 function verify(E,circuit,car,rules,commands){
- const engine=E.createRaceFor(circuit,car),s=engine.create();
+ const engine=E.createRaceFor(circuit,car,rules),s=engine.create();
  if(rules!==engine.RULES||!Array.isArray(commands)||commands.length<1||commands.length>engine.RACE_LIMIT)throw Error('Invalid race trace');
  let ticks=0;
  for(const c of commands){
@@ -28,7 +28,7 @@ function verify(E,circuit,car,rules,commands){
 }
 function pose(E,verified,tick,existingEngine=null){
  if(!verified||verified.version!==VERSION||!Number.isFinite(tick)||tick<0)return null;
- const engine=existingEngine||E.createRaceFor(verified.race.circuitId,verified.race.carId);
+ const engine=existingEngine||E.createRaceFor(verified.race.circuitId,verified.race.carId,verified.race.rules);
  if(engine.circuit.id!==verified.race.circuitId||engine.vehicle.id!==verified.race.carId)return null;
  if(engine.RULES!==verified.race.rules)return null;
  let offset=0;

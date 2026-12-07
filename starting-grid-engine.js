@@ -2,7 +2,9 @@
 (function(root){const cars=Object.freeze([{"id":"club","name":"Go Kart","speed":65,"turn":1.65,"color":"#75e6c4","price":0,"description":"Forgiving starter car"},{"id":"sport","name":"Sport","speed":78,"turn":1.85,"color":"#7ba9e9","price":40,"description":"Balanced speed and agility"},{"id":"gt","name":"GT","speed":92,"turn":2.05,"color":"#edaa66","price":70,"description":"Fast, more demanding"},{"id":"formula","name":"Formula","speed":110,"turn":2.4,"color":"#c1a0e9","price":100,"description":"Fastest, precise steering"}].map(Object.freeze)),circuits=Object.freeze([{"id":"beginner","name":"Beginner Circuit","half":32,"description":"Gentle corners","qualify":20000},{"id":"coastal","name":"Coastal Circuit","half":31,"description":"Beachside straights and sweeping bends","qualify":26000},{"id":"river-run","name":"River Run","half":31,"description":"Two hump bridges over a winding river","qualify":18000},{"id":"desert-ride","name":"Dune Buggy","half":30,"description":"Desert hairpin and sweeping sand dunes","qualify":27000},{"id":"alpine","name":"Peak-a-Boo","half":29,"description":"Alpine switchbacks","qualify":28500},{"id":"city-streets","name":"Block Party","half":30,"description":"City blocks and right-angle turns","qualify":24500},{"id":"harbour","name":"Dock & Roll","half":31,"description":"Harbour quays and dockside dogleg","qualify":22000},{"id":"loop-under","name":"Double Take","half":30,"description":"Figure-eight flyover","qualify":26000},{"id":"volcano","name":"Lava Later","half":30,"description":"Volcanic crater and sweeping bends","qualify":23500},{"id":"grand-prix","name":"Grand Finale","half":32,"description":"Long straights and technical infield","qualify":null}].map(Object.freeze));
 const gearing=Object.freeze({club:Object.freeze([65]),sport:Object.freeze([70,95]),gt:Object.freeze([50,92,120]),formula:Object.freeze([55,110,150])});
 const startGears=Object.freeze({club:1,sport:1,gt:2,formula:2});
-const rulesFor=(id,circuit='beginner')=>circuit==='beginner'?(id==='club'?'starting-grid-1':'starting-grid-gears-1'):['coastal','river-run'].includes(circuit)?'starting-grid-scenic-1':'starting-grid-scenic-2';
+const legacyRulesFor=(id,circuit='beginner')=>circuit==='beginner'?(id==='club'?'starting-grid-1':'starting-grid-gears-1'):['coastal','river-run'].includes(circuit)?'starting-grid-scenic-1':'starting-grid-scenic-2';
+const rulesFor=(id,circuit='beginner')=>legacyRulesFor(id,circuit)+'-recovery-1';
+const compatibleRules=(id,circuit='beginner')=>[rulesFor(id,circuit),legacyRulesFor(id,circuit)];
 const layouts={
  coastal:{w:432,h:600,points:[[90,85],[340,85],[340,460],[265,515],[90,515]],cut:76,narrow:[]},
  'river-run':{w:468,h:650,points:[[95,95],[365,95],[375,310],[310,420],[375,550],[95,550],[85,300]],cut:75,narrow:[[.35,.48,3]],bridges:true},
@@ -26,9 +28,9 @@ function roundedTrack(layout){
  for(let i=0;i<n;i++){const d=i*total/n;while(j<dist.length-1&&dist[j]<d)j++;const t=(d-dist[j-1])/(dist[j]-dist[j-1]||1);out.push({x:raw[j-1][0]*(1-t)+raw[j][0]*t,y:raw[j-1][1]*(1-t)+raw[j][1]*t});}
  return out;
 }
-function makeEngine(circuit,vehicle,laps){
+function makeEngine(circuit,vehicle,laps,recovery){
   'use strict';
-  const layout=layouts[circuit.id], RULES=rulesFor(vehicle.id,circuit.id), W=layout?.w||360,H=layout?.h||500, HALF=circuit.half, EDGE_MARGIN=5, HZ=60, SPEED=vehicle.speed, TURN=vehicle.turn, PENALTY=300, LIMIT=90*HZ, RACE_LIMIT=LIMIT*laps;
+  const layout=layouts[circuit.id], RULES=(recovery?rulesFor:legacyRulesFor)(vehicle.id,circuit.id), W=layout?.w||360,H=layout?.h||500, HALF=circuit.half, EDGE_MARGIN=5, HZ=60, SPEED=vehicle.speed, TURN=vehicle.turn, PENALTY=300, LIMIT=90*HZ, RACE_LIMIT=LIMIT*laps;
   const gears=gearing[vehicle.id],startGear=startGears[vehicle.id],maxGear=gears.length;
   const legacy=circuit.id==='beginner'&&vehicle.id==='club';
   const TAU=2*Math.PI, clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -84,9 +86,17 @@ function makeEngine(circuit,vehicle,laps){
     let p=nearest(s.x,s.y,s.last);
     if(contact(s,p)){
       // Recover just inside the visible edge, tangent in the direction of travel.
-      const scale=Math.min(1,(edgeAt(p.p)-10)/Math.max(p.d,1e-9));
-      s.x=p.x+(s.x-p.x)*scale;s.y=p.y+(s.y-p.y)*scale;
-      s.a=Math.cos(s.a-p.heading)>=0?p.heading:wrap(p.heading+Math.PI);
+      const tangent=Math.cos(s.a-p.heading)>=0?p.heading:wrap(p.heading+Math.PI);
+      if(recovery){
+        // Clear the rotated hull and leave enough room for the next steering input.
+        const dx=s.x-p.x,dy=s.y-p.y,side=Math.sign(-Math.sin(tangent)*dx+Math.cos(tangent)*dy);
+        const inset=Math.max(0,edgeAt(p.p)-18),scale=Math.min(1,inset/Math.max(p.d,1e-9));
+        s.x=p.x+dx*scale;s.y=p.y+dy*scale;s.a=wrap(tangent-side*.16);
+        if(contact(s,nearest(s.x,s.y,p.p,true))){s.x=p.x;s.y=p.y;s.a=tangent;}
+      }else{
+        const scale=Math.min(1,(edgeAt(p.p)-10)/Math.max(p.d,1e-9));
+        s.x=p.x+(s.x-p.x)*scale;s.y=p.y+(s.y-p.y)*scale;s.a=tangent;
+      }
       if(maxGear>1){s.gear=1;s.speed=gears[0];}
       if(!s.cooldown){s.bumps++;s.cooldown=18;}
       p=nearest(s.x,s.y,s.last);
@@ -164,5 +174,5 @@ function makeEngine(circuit,vehicle,laps){
   return Object.freeze({RULES,W,H,N,HALF,EDGE_MARGIN,HZ,PENALTY,LIMIT,RACE_LIMIT,laps,circuit,vehicle,gears,startGear,maxGear,track,widthAt,edgeAt,contact,footprint,terrainAt,bridges,overpass,nearest,create,shift,step,elapsedMs,scoreMs,validBest,lapReference,lapDelta,ghost,record,raceRecord,validRace});
 }
 const raceLaps=Object.freeze({"beginner":1,"coastal":2,"river-run":2,"desert-ride":3,"alpine":3,"city-streets":3,"harbour":3,"loop-under":3,"volcano":3,"grand-prix":4});
-const createFor=(c,v,lapCount=1)=>{const circuit=circuits.find(x=>x.id===c),vehicle=cars.find(x=>x.id===v);if(!circuit||!vehicle)throw Error('Unknown race configuration');if(!Number.isInteger(lapCount)||lapCount<1||lapCount>4)throw Error('Invalid lap count');return makeEngine(circuit,vehicle,lapCount);};
-const api=Object.freeze({...createFor('beginner','club'),cars,circuits,createFor,raceLaps,gearing,rulesFor,createRaceFor:(c,v)=>createFor(c,v,raceLaps[c])});if(typeof module==='object'&&module.exports)module.exports=api;else root.StartingGridEngine=api;})(globalThis);
+const createFor=(c,v,lapCount=1,rules=rulesFor(v,c))=>{const circuit=circuits.find(x=>x.id===c),vehicle=cars.find(x=>x.id===v);if(!circuit||!vehicle)throw Error('Unknown race configuration');if(!Number.isInteger(lapCount)||lapCount<1||lapCount>4)throw Error('Invalid lap count');if(!compatibleRules(v,c).includes(rules))throw Error('Race version mismatch');return makeEngine(circuit,vehicle,lapCount,rules===rulesFor(v,c));};
+const api=Object.freeze({...createFor('beginner','club'),cars,circuits,createFor,raceLaps,gearing,rulesFor,legacyRulesFor,compatibleRules,createRaceFor:(c,v,rules)=>createFor(c,v,raceLaps[c],rules)});if(typeof module==='object'&&module.exports)module.exports=api;else root.StartingGridEngine=api;})(globalThis);
