@@ -59,7 +59,7 @@ function mount(who,client){
   el('gcInboxCount').textContent=String(unread);
   const target=el('gcInboxList');target.replaceChildren();
   if(!list.length)target.append(make('p','No notifications yet.','abHint'));
-  const labels={friend_request:'Friend request',friend_accepted:'Friend request accepted',challenge_invite:'Challenge invitation',challenge_accepted:'Challenge accepted',challenge_complete:'Challenge completed',challenge_reminder:'Challenge reminder',duel_invite:'Duel invitation'};
+  const labels={friend_request:'Friend request',friend_accepted:'Friend request accepted',challenge_invite:'Challenge invitation',challenge_accepted:'Challenge accepted',challenge_complete:'Challenge completed',challenge_reminder:'Challenge reminder',duel_invite:'Duel invitation',head2head_beaten:'Went Head2Head and beat your time.'};
   for(const n of list){
    const incoming=n.kind==='friend_request'&&friends.find(p=>p.player_id===n.actor&&p.status==='pending'&&!p.outgoing);
    let buttons=[];
@@ -69,7 +69,7 @@ function mount(who,client){
      if(!latest.some(p=>p.player_id===incoming.player_id&&p.status==='pending'&&!p.outgoing))return;
      await rpc('remove',args(incoming));
     },true)];
-   }else if(n.kind.startsWith('challenge_')&&n.object_id&&uuid.test(n.object_id)){buttons=[action('View challenge',async()=>{await rpc('mark_read',{id:n.id});root.location.assign('./challenge-friends.html?challenge_id='+encodeURIComponent(n.object_id));},true)];}else if(!n.read_at)buttons=[action('Mark read',()=>rpc('mark_read',{id:n.id}),true)];
+   }else if(n.kind==='head2head_beaten'&&uuid.test(n.object_id||'')){buttons=[action('Race again ›',async()=>{if(!n.read_at)await rpc('mark_read',{id:n.id});root.location.assign('./starting-grid.html?head2head='+encodeURIComponent(n.object_id));},true)];if(!n.read_at)buttons.push(action('Mark read',()=>rpc('mark_read',{id:n.id}),true));}else if(n.kind.startsWith('challenge_')&&n.object_id&&uuid.test(n.object_id)){buttons=[action('View challenge',async()=>{await rpc('mark_read',{id:n.id});root.location.assign('./challenge-friends.html?challenge_id='+encodeURIComponent(n.object_id));},true)];}else if(!n.read_at)buttons=[action('Mark read',()=>rpc('mark_read',{id:n.id}),true)];
    row(target,n.username,labels[n.kind]||'Notification',buttons);
   }
  }
