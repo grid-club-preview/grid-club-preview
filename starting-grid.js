@@ -670,6 +670,15 @@
   $('setupClose').addEventListener('click',()=>{if(!busy()){closePanel();quote();}});
   $('setupDialog').addEventListener('cancel',ev=>{ev.preventDefault();if(!busy()){closePanel();quote();}});
   loadSelection();$('recordCircuit').value=trackId;$('myStats').open=false;setRaceUI(false);best=readBest();quote();hud();draw();
+  // One automatic play per document. Tapping or keyboard activation replays it.
+  {const logo=$('sgHomeLogo'),motion=root.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const play=()=>{if(logo.hidden||motion?.matches||doc.hidden)return;logo.classList.remove('is-playing');void logo.offsetWidth;logo.classList.add('is-playing');};
+    logo.addEventListener('click',play);
+    logo.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();play();}});
+    logo.addEventListener('animationend',ev=>{if(ev.animationName==='sgLogoFastPass')logo.classList.remove('is-playing');});
+    motion?.addEventListener?.('change',()=>{if(motion.matches)logo.classList.remove('is-playing');});
+    root.requestAnimationFrame(()=>root.requestAnimationFrame(play));
+  }
   if(!learn&&!entryReady&&T.read()>0)message(leaseUnavailable);
   if(!learn&&root.location.search==='?from=practice')openPanel('circuit');
   setInterval(()=>{if(!active()&&!root.GridAccountBetaLocked){const ms=T.read();paintArcadeTime(ms);$('sgArcadeTime').textContent=learn?'Free practice':T.format(ms)+' left';$('setupWallet').textContent='◉ '+(server?server.balance():root.GridClubCredits.balance())+(learn?' · Free practice':' · '+T.format(ms)+' left');if(mode==='postrace'){$('raceAgain').disabled=starting||root.GridAccountBetaLocked||(!learn&&ms<=0);$('finishAddTime').hidden=learn||ms>0;$('finishTime').textContent=learn?'Free practice':'Arcade time remaining: '+T.format(ms);}if(panel==='car'&&!learn){$('price').textContent=ms>0?'Arcade time remaining: '+T.format(ms):'Arcade time has expired.';$('start').disabled=busy()||playMode!=='solo'||!C.ownsCar(carId)||!unlocked(trackId)||ms<=0;$('earn').hidden=ms>0;}}},1000);
