@@ -182,3 +182,5 @@ body.towers-page .twShell{height:var(--tw-visible-height,100dvh);grid-template-r
 
 /* Do not instantiate zero-duration animations in the resting logo. */
 .twMenuLogo:not(.is-playing) .twLogoTitleLetter,.twMenuLogo:not(.is-playing) .twLogoBrandTile{animation-name:none!important}
+
+.twTimeStack{display:grid;gap:1px;text-align:right;white-space:nowrap;line-height:1.1}.twTimeStack #twFinishGame{font-size:9px;letter-spacing:0;font-weight:650;color:#e0b9c4}#twMenuStatus:empty{display:none}#twMenuStatus{font-size:13px;color:#f2cd87;margin:4px 0 8px}
