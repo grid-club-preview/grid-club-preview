@@ -65,7 +65,7 @@ function makeEngine(circuit,vehicle,laps){
   }
   function create(){
     const p=track[0],a=legacy?0:Math.atan2(track[1].y-p.y,track[1].x-p.x);
-    return {x:p.x,y:p.y,a,gear:startGear,speed:gears[startGear-1],ticks:0,progress:0,last:0,bumps:0,cooldown:0,status:'racing',lapStart:0,lapBumps:0,lapRecords:[],samples:[[0,p.x,p.y,a]]};
+    return {x:p.x,y:p.y,a,gear:startGear,speed:gears[startGear-1],ticks:0,progress:0,last:0,bumps:0,cooldown:0,status:'racing',lapStart:0,lapBumps:0,lapRecords:[],samples:[[0,p.x,p.y,a]],timing:[[0,0]]};
   }
   function shift(s,delta){
     if(s.status!=='racing'||maxGear===1||![-1,1].includes(delta))return false;
@@ -99,12 +99,12 @@ function makeEngine(circuit,vehicle,laps){
     s.last=p.p;
     const crossed=s.progress>=(s.lapRecords.length+1)*N;
     const lapTick=s.ticks-s.lapStart;
-    if(lapTick%3===0||crossed||lapTick>=LIMIT)s.samples.push([lapTick,s.x,s.y,s.a]);
+    if(lapTick%3===0||crossed||lapTick>=LIMIT){s.samples.push([lapTick,s.x,s.y,s.a]);s.timing.push([clamp(s.progress-s.lapRecords.length*N,0,N),s.bumps-s.lapBumps]);}
     if(crossed){
       const raw=Math.round(lapTick*1000/HZ),bumps=s.bumps-s.lapBumps;
-      s.lapRecords.push({rules:RULES,circuitId:circuit.id,carId:vehicle.id,raw,bumps,score:raw+bumps*PENALTY,samples:s.samples});
+      s.lapRecords.push({rules:RULES,circuitId:circuit.id,carId:vehicle.id,raw,bumps,score:raw+bumps*PENALTY,samples:s.samples,timing:s.timing});
       if(s.lapRecords.length===laps)s.status='finished';
-      else {s.lapStart=s.ticks;s.lapBumps=s.bumps;s.samples=[[0,s.x,s.y,s.a]];}
+      else {s.lapStart=s.ticks;s.lapBumps=s.bumps;s.samples=[[0,s.x,s.y,s.a]];s.timing=[[0,0]];}
     }else if(lapTick>=LIMIT||s.ticks>=RACE_LIMIT)s.status='timeout';
     return s;
   }
@@ -115,6 +115,31 @@ function makeEngine(circuit,vehicle,laps){
     let last=-1;
     for(const f of b.samples){if(!Array.isArray(f)||f.length!==4||!f.every(Number.isFinite)||!Number.isInteger(f[0])||f[0]<=last||f[0]>LIMIT||f[1]<0||f[1]>W||f[2]<0||f[2]>H||Math.abs(f[3])>Math.PI+.001)return false;last=f[0];}
     return b.samples[0][0]===0&&Math.round(last*1000/HZ)===b.raw;
+  }
+  // First-arrival timing trace indexed by ordered circuit progress, not elapsed clock.
+  // Legacy ghosts have positions but no timestamped penalties; show a labelled raw delta.
+  function lapReference(b){
+    if(!validBest(b))return null;
+    const trace=b.timing, scored=Array.isArray(trace)&&trace.length===b.samples.length&&trace.every((v,i)=>Array.isArray(v)&&v.length===2&&Number.isFinite(v[0])&&v[0]>=0&&v[0]<=N&&Number.isInteger(v[1])&&v[1]>=0&&v[1]<=b.bumps&&(i===0||v[1]>=trace[i-1][1]))&&trace[0][0]===0&&trace[0][1]===0&&trace.at(-1)[0]===N&&trace.at(-1)[1]===b.bumps;
+    let last=0,progress=0;
+    const points=[[0,0]];
+    for(let i=1;i<b.samples.length;i++){
+      const f=b.samples[i],q=scored?null:nearest(f[1],f[2],last,true);
+      if(!scored){let d=q.p-last;if(d>N/2)d-=N;if(d< -N/2)d+=N;progress+=d;last=q.p;}
+      const at=i===b.samples.length-1?N:clamp(scored?trace[i][0]:progress,0,N);
+      const ms=f[0]*1000/HZ+(scored?trace[i][1]*PENALTY:0);
+      if(at>points.at(-1)[0])points.push([at,ms]);
+    }
+    if(points.length<2||points.at(-1)[0]!==N)return null;
+    return {points,rawOnly:!scored&&b.bumps>0};
+  }
+  function lapDelta(s,reference){
+    if(!s||!reference||s.status!=='racing')return null;
+    const p=clamp(s.progress-s.lapRecords.length*N,0,N),a=reference.points;
+    let lo=0,hi=a.length-1;
+    while(hi-lo>1){const mid=(lo+hi)>>1;if(a[mid][0]<=p)lo=mid;else hi=mid;}
+    const [x,t]=a[lo],[y,u]=a[hi],expected=t+(u-t)*clamp((p-x)/(y-x),0,1);
+    return (s.ticks-s.lapStart)*1000/HZ+(reference.rawOnly?0:(s.bumps-s.lapBumps)*PENALTY)-expected;
   }
   function ghost(b,tick){
     if(!b||tick>b.samples[b.samples.length-1][0])return null;
@@ -136,7 +161,7 @@ function makeEngine(circuit,vehicle,laps){
     if(!b.splits.every(l=>l&&Number.isInteger(l.raw)&&l.raw>=1000&&l.raw<=90000&&Number.isInteger(l.bumps)&&l.bumps>=0&&l.bumps<=LIMIT&&l.score===l.raw+l.bumps*PENALTY))return false;
     return b.splits.reduce((a,l)=>a+l.bumps,0)===b.bumps&&Math.abs(b.splits.reduce((a,l)=>a+l.raw,0)-b.raw)<=laps;
   }
-  return Object.freeze({RULES,W,H,N,HALF,EDGE_MARGIN,HZ,PENALTY,LIMIT,RACE_LIMIT,laps,circuit,vehicle,gears,startGear,maxGear,track,widthAt,edgeAt,contact,footprint,terrainAt,bridges,overpass,nearest,create,shift,step,elapsedMs,scoreMs,validBest,ghost,record,raceRecord,validRace});
+  return Object.freeze({RULES,W,H,N,HALF,EDGE_MARGIN,HZ,PENALTY,LIMIT,RACE_LIMIT,laps,circuit,vehicle,gears,startGear,maxGear,track,widthAt,edgeAt,contact,footprint,terrainAt,bridges,overpass,nearest,create,shift,step,elapsedMs,scoreMs,validBest,lapReference,lapDelta,ghost,record,raceRecord,validRace});
 }
 const raceLaps=Object.freeze({"beginner":1,"coastal":2,"river-run":2,"desert-ride":3,"alpine":3,"city-streets":3,"harbour":3,"loop-under":3,"volcano":3,"grand-prix":4});
 const createFor=(c,v,lapCount=1)=>{const circuit=circuits.find(x=>x.id===c),vehicle=cars.find(x=>x.id===v);if(!circuit||!vehicle)throw Error('Unknown race configuration');if(!Number.isInteger(lapCount)||lapCount<1||lapCount>4)throw Error('Invalid lap count');return makeEngine(circuit,vehicle,lapCount);};
