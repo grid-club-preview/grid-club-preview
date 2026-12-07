@@ -1,0 +1,3 @@
+# Pipe Shift Daily v4 (0.10.83)
+
+UTC cutover 2026-12-09. Seven-day cycle: Beginner any, Apprentice all, Apprentice any, Beginner all, Apprentice any, Advanced any, Apprentice all. Independent Daily generator uses 5/6/7 grids, capped 12/22/32 scramble steps, shorter networks, limited blockers, no gold transport mechanic. Free Play, Levels and rewards unchanged. Prior generators retained. 13 historical sample dates byte-identical; 70 consecutive new dates replayed with actual server verifier locally. Client menu and preparation size use shared dailySpec. Deployment must update both server environments before publishing client. Physical device and human completion times unverified.
