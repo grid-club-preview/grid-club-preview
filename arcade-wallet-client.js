@@ -38,7 +38,7 @@ function create(who,client,wallet,opts={}){
  const pause=owner=>endLease(owner,true);
  const resume=owner=>begin(owner,true);
  const welcomeAvailable=()=>current()&&data?.arcade_welcome_available===true;
- const claimWelcome=()=>serial(()=>rpc('welcome_claim'));
+ const claimWelcome=()=>serial(async()=>{const result=await rpc('welcome_claim');if(result.ok&&!result.already)capacity=Math.max(60000,Number(result.arcade_ms)||0);return result;});
  async function profile(){return serial(()=>rpc('profile'));}
  async function convert(minutes,id){
   if(!Object.hasOwn(tiers,minutes))return {ok:false,reason:'invalid'};
@@ -53,7 +53,7 @@ function create(who,client,wallet,opts={}){
  const adFinish=id=>serial(()=>rpc('ad_finish',{id}));
  const adCancel=id=>serial(()=>rpc('ad_cancel',{id}));
  function indicator(ms=read()){return {fraction:Math.max(0,Math.min(1,ms/Math.max(capacity,ms,1))),tone:ms<=15000?'red':ms<60000?'amber':'green'};}
- function format(ms=read()){const n=Math.ceil(Math.max(0,ms)/1000);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
+ function format(ms=read()){const n=ms<60000?Math.min(59,Math.ceil(Math.max(0,ms)/1000)):Math.ceil(ms/1000);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
  const balance=()=>Math.max(0,Number(data?.available)||0);
  const ownsCar=car=>car==='club'||!!data?.cars?.includes('car:'+car);
  return Object.freeze({server:true,tiers,read,indicator,format,begin,stop,pause,resume,canPlay,profile,welcomeAvailable,claimWelcome,convert,unlockCar,ownsCar,balance,quote:()=>({balance:balance()}),adStart,adFinish,adCancel,adsEnabled:()=>data.beta_ads_enabled===true,dispose(){closed=true;++epoch;cancelTimer();active=null;deadline=0;}});
