@@ -234,3 +234,7 @@ html.sg-learn{background:#202020}body.sg-learn{background:linear-gradient(155deg
 .sgLogoFlag{width:48px;height:34px;align-self:flex-start;margin-top:4px;background:repeating-conic-gradient(#f3e7e9 0 25%,#684552 0 50%) 0 0/16px 16px;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}
 #garageTitle{font-size:18px;margin:0 0 9px;color:#f3e7e9}.sgGarageGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sgGarageCard{display:grid;justify-items:center;gap:3px;min-width:0;padding:8px 5px;background:#42232f;border-color:#805163;text-align:center;color:#f3e7e9;touch-action:pan-y}.sgGarageCard canvas{width:min(100%,104px);aspect-ratio:1;touch-action:pan-y;pointer-events:none;border-radius:8px}.sgGarageCard.isLocked canvas{opacity:.46}.sgGarageCard small{font-weight:500;color:#e0b9c4;font-size:11px}.sgGarageCard .garageState{font-size:12px;color:#a5d8af}.sgGarageCard.isLocked .garageState{color:#f2cd87}.sgGarageCard:focus-visible{outline:2px solid #f7c5d1;outline-offset:2px}
 #liveDelta.sgDeltaAhead{color:#96d2aa}#liveDelta.sgDeltaBehind{color:#f4a6b2}#liveDelta{white-space:nowrap}
+
+/* Keep race results ahead of the collection, with breathing room between sections. */
+#menu #lastRaceBox:not([hidden]) + #homeGarage{margin-top:16px}
+#menu #sgHomeLogo[hidden]{display:none!important}
