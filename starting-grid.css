@@ -238,3 +238,16 @@ html.sg-learn{background:#202020}body.sg-learn{background:linear-gradient(155deg
 /* Keep race results ahead of the collection, with breathing room between sections. */
 #menu #lastRaceBox:not([hidden]) + #homeGarage{margin-top:16px}
 #menu #sgHomeLogo[hidden]{display:none!important}
+
+/* Four miniature racers sweep across the wordmark; no timers or gameplay work. */
+.sgGameLogo{position:relative;isolation:isolate;overflow:hidden;padding:4px 0 6px}
+.sgLogoRace{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1;transform:skewX(4deg)}
+.sgLogoRacer{position:absolute;left:-54px;width:clamp(34px,10vw,48px);height:auto;opacity:0;animation:sgLogoRacePass 9s linear infinite;filter:drop-shadow(0 2px 2px #160b11aa)}
+.sgLogoRacer svg{display:block;width:100%;height:auto}
+.sgLogoRacer--kart{top:38%;animation-delay:0s}
+.sgLogoRacer--sport{top:12%;animation-delay:.30s}
+.sgLogoRacer--gt{top:62%;animation-delay:.62s}
+.sgLogoRacer--formula{top:35%;animation-delay:.86s;animation-name:sgLogoFastPass}
+@keyframes sgLogoRacePass{0%{left:-54px;opacity:0}1%{opacity:1}25%{left:100%;opacity:1}26%,100%{left:100%;opacity:0}}
+@keyframes sgLogoFastPass{0%{left:-54px;opacity:0}1%{opacity:1}17%{left:100%;opacity:1}18%,100%{left:100%;opacity:0}}
+@media(prefers-reduced-motion:reduce){.sgLogoRace{display:none}.sgLogoRacer{animation:none}}
