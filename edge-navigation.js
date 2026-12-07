@@ -3,6 +3,7 @@
 'use strict';
 const $=id=>doc.getElementById(id);
 const visible=id=>{const el=$(id);return !!el&&!el.hidden&&!el.closest('[hidden]');};
+const gameBack=(id,fn)=>()=>{if(!root.GridClubDailyJourney?.backToHub?.(id))fn?.();};
 const current=()=>{
  if(doc.querySelector?.('dialog[open]'))return null;
  if(doc.body?.classList.contains('arcadeHome'))return doc.body.classList.contains('beta-gated')?null:['arcade-home',root.GridArcadeHomeBack];
@@ -10,31 +11,33 @@ const current=()=>{
  const playing=[['wordsDownScreen','wdPlay'],['blocksOutScreen','boPlay'],['gridZeroScreen','gzPlay'],['gridZeroScreen','gzCampaign','gzcPlay'],['gridZeroScreen','gzDaily','gzdPlay'],['wordRescueScreen','wrPlay'],['pipeShiftScreen','pipe-game'],['gameScreen']];
  if(playing.some(ids=>ids.every(visible)))return null;
  if(visible('home'))return null;
- if(visible('wordsDownScreen'))return [visible('wdResult')?'words-down-result':'words-down-menu',root.WordsDownApp?.back];
- if(visible('blocksOutScreen'))return [visible('boPicker')?'blocks-out-select':visible('boDaily')?'blocks-out-daily':visible('boLevels')?'blocks-out-levels':visible('boStats')?'blocks-out-stats':'blocks-out-menu',root.BlocksOutApp?.back];
- if(visible('gridZeroScreen'))return [visible('gzDifficultyPicker')?'grid-zero-select':visible('gzDaily')?'grid-zero-daily':visible('gzCampaign')?'grid-zero-campaign':visible('gzLeaderboard')?'grid-zero-board':visible('gzStatsPanel')?'grid-zero-stats':'grid-zero-menu',root.GridZeroApp?.back];
+ if(visible('gcDailyHub'))return ['daily-hub',root.GridClubDailyJourney?.closeHub];
+ if(visible('wordsDownScreen'))return [visible('wdResult')?'words-down-result':'words-down-menu',gameBack('wordsDown',root.WordsDownApp?.back)];
+ if(visible('blocksOutScreen'))return [visible('boPicker')?'blocks-out-select':visible('boDaily')?'blocks-out-daily':visible('boLevels')?'blocks-out-levels':visible('boStats')?'blocks-out-stats':'blocks-out-menu',gameBack('blocksOut',root.BlocksOutApp?.back)];
+ if(visible('gridZeroScreen'))return [visible('gzDifficultyPicker')?'grid-zero-select':visible('gzDaily')?'grid-zero-daily':visible('gzCampaign')?'grid-zero-campaign':visible('gzLeaderboard')?'grid-zero-board':visible('gzStatsPanel')?'grid-zero-stats':'grid-zero-menu',gameBack('zeroDown',root.GridZeroApp?.back)];
  if(visible('wordRescueScreen')){
    if(visible('wrRules'))return null;
-   return visible('wrFreePicker')?['word-select',root.WordRescueApp?.back]:visible('wrPlay')?['word-play',root.WordRescueApp?.back]:visible('wrLeaderboard')?['word-leaderboard',root.WordRescueApp?.back]:visible('wrStats')?['word-stats',root.WordRescueApp?.back]:visible('wrCampaign')?['word-campaign',root.WordRescueApp?.back]:visible('wrDaily')?['word-daily',root.WordRescueApp?.back]:visible('wrMenu')?['word-menu',root.WordRescueApp?.back]:null;
+   return visible('wrFreePicker')?['word-select',gameBack('wordRescue',root.WordRescueApp?.back)]:visible('wrPlay')?['word-play',gameBack('wordRescue',root.WordRescueApp?.back)]:visible('wrLeaderboard')?['word-leaderboard',gameBack('wordRescue',root.WordRescueApp?.back)]:visible('wrStats')?['word-stats',gameBack('wordRescue',root.WordRescueApp?.back)]:visible('wrCampaign')?['word-campaign',gameBack('wordRescue',root.WordRescueApp?.back)]:visible('wrDaily')?['word-daily',gameBack('wordRescue',root.WordRescueApp?.back)]:visible('wrMenu')?['word-menu',gameBack('wordRescue',root.WordRescueApp?.back)]:null;
  }
  if(visible('pipeShiftScreen')){
    for(const id of ['pipe-game','pipe-menu','pipe-random','pipe-stages','pipe-levels','pipe-stats','pipe-daily'])
-     if(visible(id))return [id,root.PipeShiftApp?.back];
+     if(visible(id))return [id,gameBack('pipeShift',root.PipeShiftApp?.back)];
    return null;
  }
  if(visible('pauseLayer')||visible('timeUpLayer'))return null;
  for(const id of ['dotDailyCompleteLayer','gameScreen','statsScreen','dotDailyScreen','randomScreen','levelsScreen','difficultyScreen'])
-   if(visible(id))return [id,root.GridDotTrailsApp?.back];
+   if(visible(id))return [id,gameBack('dotTrails',root.GridDotTrailsApp?.back)];
  return null;
 };
 let touch=null,pointer=null;
 // Native iOS Back can bypass DOM edge gestures. Arm a same-document
 // entry when opening a puzzle so Back does not revisit the Arcade.
 const deck=$('home'),history=root.history,guardKey='griddiPuzzleBack';
+ root.GridClubDailyJourney?.mountHub?.();
 let customBack=null;
 const roots={freeStart:['difficultyScreen','randomScreen','gameScreen','dotDailyScreen','levelsScreen','statsScreen'],pipeShiftEntry:['pipeShiftScreen'],wrEntry:['wordRescueScreen'],gzEntry:['gridZeroScreen'],boEntry:['blocksOutScreen'],wdEntry:['wordsDownScreen']};
 const allRoots=Object.values(roots).flat();
-if(deck)for(const [id,owned] of Object.entries(roots)){const tile=$(id),open=tile?.onclick;if(typeof open!=='function')continue;tile.onclick=function(ev){customBack=null;touch=pointer=null;const apps=[['difficultyScreen',root.GridDotTrailsApp],['pipeShiftScreen',root.PipeShiftApp],['wordRescueScreen',root.WordRescueApp],['gridZeroScreen',root.GridZeroApp],['blocksOutScreen',root.BlocksOutApp],['wordsDownScreen',root.WordsDownApp]];for(const [screen,app] of apps){const group=screen==='difficultyScreen'?roots.freeStart:[screen];if(!owned.includes(screen)&&group.some(visible))app?.home?.();}for(const screen of allRoots)if(!owned.includes(screen)&&$(screen))$(screen).hidden=true;open.call(this,ev);root.scrollTo?.(0,0);};}
+if(deck)for(const [id,owned] of Object.entries(roots)){const tile=$(id),open=tile?.onclick;if(typeof open!=='function')continue;tile.onclick=function(ev){root.GridClubDailyJourney?.clearHubOrigin?.();customBack=null;touch=pointer=null;const apps=[['difficultyScreen',root.GridDotTrailsApp],['pipeShiftScreen',root.PipeShiftApp],['wordRescueScreen',root.WordRescueApp],['gridZeroScreen',root.GridZeroApp],['blocksOutScreen',root.BlocksOutApp],['wordsDownScreen',root.WordsDownApp]];for(const [screen,app] of apps){const group=screen==='difficultyScreen'?roots.freeStart:[screen];if(!owned.includes(screen)&&group.some(visible))app?.home?.();}for(const screen of allRoots)if(!owned.includes(screen)&&$(screen))$(screen).hidden=true;open.call(this,ev);root.scrollTo?.(0,0);};}
 function gameOpen(){return !!deck&&deck.hidden;}
 function arm(){
  if(!history?.pushState||!gameOpen()||history.state?.[guardKey])return;
