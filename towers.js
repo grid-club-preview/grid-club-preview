@@ -127,10 +127,23 @@ function add(){T.stop(owner);root.location.assign('./arcade.html#time-towers');}
 $('twStart').addEventListener('click',()=>begin('towers'));$('twPowerStart').addEventListener('click',()=>begin('power'));$('twDuelStart').addEventListener('click',()=>begin('duel'));$('twAttackTest').addEventListener('click',()=>begin('duel',true));$('twReplay').addEventListener('click',()=>begin(mode,trial));$('twModes').addEventListener('click',()=>{phase='menu';state=null;duel=null;mode='towers';effect=null;paint();});$('twBack').addEventListener('click',back);$('twAdd').addEventListener('click',add);$('twMenuAdd').addEventListener('click',add);
 for(const [id,action,arg] of [['twLeft','move',-1],['twRight','move',1],['twRotate','rotate']])$(id).addEventListener('click',()=>act(action,arg));
 $('twAttack').addEventListener('click',()=>activate('opponent'));$('twDefend').addEventListener('click',()=>activate('self'));
-// A deliberate downward swipe on the main board hard-drops only the column that was active at touch-down.
+// A deliberate swipe acts only on the falling column that was active at touch-down.
 function cancelSwipe(){boardSwipe=null;}
+function swipeAction(dx,dy,width,height){
+ const horizontal=Math.max(22,Math.min(40,width/6*.7));
+ const vertical=Math.max(28,Math.min(44,height/13));
+ const ax=Math.abs(dx),ay=Math.abs(dy);
+ if(dy>=vertical&&dy>=ax*1.5)return ['drop'];
+ if(ax>=horizontal&&ax>=ay*1.5)return ['move',Math.sign(dx)];
+ return null;
+}
 board.addEventListener('pointerdown',ev=>{if(ev.isPrimary===false){cancelSwipe();return;}if(!permitted()||effect||powerTravel||hold||!state?.active||ev.button!==0)return;if(ev.pointerType!=='touch'&&ev.pointerType!=='pen')return;boardSwipe={id:ev.pointerId,x:ev.clientX,y:ev.clientY,at:performance.now(),piece:state.active};board.setPointerCapture?.(ev.pointerId);});
-board.addEventListener('pointerup',ev=>{const s=boardSwipe;if(!s||s.id!==ev.pointerId)return;cancelSwipe();const dx=ev.clientX-s.x,dy=ev.clientY-s.y,threshold=Math.max(28,Math.min(44,(board.clientHeight||0)/13));if(!permitted()||effect||powerTravel||hold||state.active!==s.piece||performance.now()-s.at>850||dy<threshold||dy<Math.abs(dx)*1.5)return;lastTouch=null;act('drop');});
+board.addEventListener('pointerup',ev=>{
+ const s=boardSwipe;if(!s||s.id!==ev.pointerId)return;cancelSwipe();
+ if(!permitted()||effect||powerTravel||hold||state?.active!==s.piece||performance.now()-s.at>850)return;
+ const action=swipeAction(ev.clientX-s.x,ev.clientY-s.y,board.clientWidth||0,board.clientHeight||0);
+ if(action){lastTouch=null;act(...action);}
+});
 for(const type of ['pointercancel','lostpointercapture'])board.addEventListener(type,ev=>{if(boardSwipe?.id===ev.pointerId)cancelSwipe();});
 doc.addEventListener('pointerdown',ev=>{if(ev.isPrimary===false||ev.target?.closest?.('button'))cancelSwipe();});
 function release(){hold=null;}
