@@ -120,25 +120,26 @@
    return save(r)?{ok:true}:{ok:false,reason:'storage'};
   }
   function indicator(ms=read()){
-   return {fraction:Math.max(0,Math.min(1,ms/Math.max(ms,state(load()).capacity,1))),tone:ms<=15000?'red':ms<=60000?'amber':'green'};
+   return {fraction:Math.max(0,Math.min(1,ms/Math.max(ms,state(load()).capacity,1))),tone:ms<=15000?'red':ms<60000?'amber':'green'};
   }
   function begin(owner){
    if(typeof owner!=='string'||!owner)return false;
    const r=load(),v=state(r),t=now(),ms=remaining(v,t);
-   if(!ms)return false;
-   // One active timer for all Arcade games. A second tab cannot reset it.
    if(v.started&&v.owner===owner)return true;
+   if(ms<60000||v.started&&v.owner&&v.owner!==owner&&ms>0)return false;
    r.arcadeTime={ms,capacity:v.capacity,started:t,owner};
    return save(r);
   }
-  function canPlay(owner){const v=state(load());return v.owner===owner&&remaining(v)>0;}
+  function canPlay(owner){const v=state(load());return !!owner&&v.owner===owner&&v.started>0;}
   function stop(owner){
    const r=load(),v=state(r);
-   if(!v.started||v.owner!==owner)return true;
+   if(!owner||v.owner!==owner)return true;
    r.arcadeTime={ms:remaining(v),capacity:v.capacity,started:0,owner:''};return save(r);
   }
+  function pause(owner){const r=load(),v=state(r);if(v.owner!==owner)return false;r.arcadeTime={ms:remaining(v),capacity:v.capacity,started:0,owner};return save(r);}
+  function resume(owner){const r=load(),v=state(r);if(!owner||v.owner!==owner)return false;if(v.started)return true;r.arcadeTime={ms:v.ms,capacity:v.capacity,started:now(),owner};return save(r);}
   function format(ms=read()){const n=Math.ceil(Math.max(0,ms)/1000);return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');}
-  return Object.freeze({tiers,read,convert,grantTestAd,indicator,begin,canPlay,stop,format});
+  return Object.freeze({tiers,read,convert,grantTestAd,indicator,begin,canPlay,stop,pause,resume,format});
  })();
  function levelRewardsEarned(game){const prefixes={dot:'stage:',pipe:'club:pipe:v8:stage:',word:'club:word-campaign-v1:',zero:'club:zero-campaign-v1:',blocks:'club:blocks-level-v1:'};const prefix=prefixes[game];if(!prefix)return 0;return load().ledger.filter(e=>e.id?.startsWith(prefix)&&Number(e.amount)>0).reduce((sum,e)=>sum+Number(e.amount),0)+(serverMode()?Number(root.GridAuthoritativeWalletSession?.state()?.campaign_earned?.[game])||0:0);}
  function rewardReceipt(id){return Math.max(0,Number(load().ledger.find(e=>e.id===id)?.amount)||0);}
