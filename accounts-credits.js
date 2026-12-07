@@ -19,11 +19,14 @@
       if(!s)return {kind:'signed-out',playerId:null};
       const {user}=unwrap(await client().auth.getUser(s.access_token));
       if(!user||user.id!==s.user.id)throw Error('Session changed');
-      const name=user.is_anonymous===false?String(user.user_metadata?.given_name||user.user_metadata?.full_name||user.user_metadata?.name||'').trim().split(/\s+/)[0].slice(0,32):'';
       const registered=user.is_anonymous===false;
       const google=registered&&Array.isArray(user.identities)?user.identities.find(i=>i.provider==='google'):null;
       const apple=registered&&Array.isArray(user.identities)?user.identities.find(i=>i.provider==='apple'):null;
       const provider=google?'google':apple?'apple':registered&&['google','apple'].includes(user.app_metadata?.provider)?user.app_metadata.provider:null;
+      // Linked identity data may contain a name absent from user_metadata.
+      const firstName=metadata=>[metadata?.given_name,metadata?.full_name,metadata?.name]
+        .find(value=>typeof value==='string'&&value.trim())?.trim().split(/\s+/)[0].slice(0,32)||'';
+      const name=registered?(firstName(user.user_metadata)||firstName((google||apple)?.identity_data)):'';
       const rawEmail=(google||apple)?.identity_data?.email||((provider&&user.email_confirmed_at)?user.email:'');
       const accountEmail=registered&&typeof rawEmail==='string'?rawEmail.slice(0,254):'';
       return {kind:registered?'account':'guest',playerId:user.id,firstName:name,provider,accountEmail};

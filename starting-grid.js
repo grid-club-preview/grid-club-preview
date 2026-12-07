@@ -37,7 +37,10 @@
   function hSelectionPaint(){
     $('h2hRandom').setAttribute('aria-pressed',String(hConfirmed&&hChoice.mode==='random'));
     for(const b of $('h2hFriends').querySelectorAll('button[data-opponent]'))b.setAttribute('aria-pressed',String(hConfirmed&&hChoice.mode==='friend'&&hChoice.opponent===b.dataset.opponent));
-    hText('h2hSelected',hConfirmed?hSelectionLabel+' · Press Race Now below.':'Select an opponent, then press Race Now.');
+    const showOpponent=playMode==='head';
+    $('raceNowOpponent').hidden=!showOpponent;
+    hText('raceNowOpponent',showOpponent?(hConfirmed?hSelectionLabel:'Select opponent'):'');
+    $('raceNow').classList.toggle('h2h-two-line',showOpponent);
     const button=$('raceNow');button.classList.toggle('h2h-ready',playMode==='head'&&hConfirmed&&!button.disabled);
   }
   function hChoose(choice,label){hChoice=choice;hConfirmed=true;hSelectionLabel=label;const b=$('raceNow');b.classList.remove('h2h-ready');void b.offsetWidth;quote();}
@@ -58,7 +61,7 @@
   function hSelectRematch(r){
     if(busy()||hPending)return;
     if(!unlocked(r.circuit)||!C.ownsCar(r.car)||!Catalog.compatibleRules(r.car,r.circuit).includes(r.rules))return;
-    trackId=r.circuit;carId=r.car;syncSelection();hPaintSelection();hChoose({mode:'rematch',rematch:r.id},'Race again against '+r.username);void hLoadFriends();
+    trackId=r.circuit;carId=r.car;syncSelection();hPaintSelection();hChoose({mode:'rematch',rematch:r.id},r.username+' ('+(Catalog.cars.find(c=>c.id===(r.opponent_car||r.car))?.name||r.opponent_car||r.car)+')');void hLoadFriends();
   }
   function hPaintSelection(){
     const tr=$('h2hCircuit'),ca=$('h2hCar');tr.replaceChildren();ca.replaceChildren();
@@ -76,8 +79,8 @@
         const b=doc.createElement('button');b.type='button';b.disabled=!f.eligible;
         b.dataset.opponent=f.player_id;
         const opponentCar=Catalog.cars.find(c=>c.id===f.car)?.name||f.car||'';
-        b.textContent=f.username+(f.eligible?' · '+(opponentCar?opponentCar+' · ':'')+fmt(f.score_ms):' · Needs to complete this circuit first.');
-        b.onclick=()=>hChoose({mode:'friend',opponent:f.player_id,opponentCar:f.car},'Opponent: '+f.username+' ('+(opponentCar?opponentCar+' · ':'')+fmt(f.score_ms)+')');
+        b.textContent=f.username+(f.eligible?(opponentCar?' ('+opponentCar+')':''):' · Needs to complete this circuit first.');
+        b.onclick=()=>hChoose({mode:'friend',opponent:f.player_id,opponentCar:f.car},f.username+(opponentCar?' ('+opponentCar+')':''));
         list.append(b);
       }
       if(hChoice.mode==='friend'&&!friends.some(f=>f.player_id===hChoice.opponent&&f.eligible))hReset();
@@ -113,7 +116,7 @@
         hText('h2hFinish','You ('+ownCar+') '+fmt(r.score_ms)+' · '+attempt.username+' ('+otherCar+') '+fmt(r.opponent_score_ms)+(difference?' · '+fmt(difference)+(r.score_ms<r.opponent_score_ms?' ahead':' behind'):'') );
         last.head2head={id:r.id,outcome,username:attempt.username,score:r.score_ms,opponentScore:r.opponent_score_ms,car:config.car,opponentCar:otherId};
         hText('raceAgain','Race again ›');
-        hChoose({mode:'rematch',rematch:r.id},'Race again against '+attempt.username);
+        hChoose({mode:'rematch',rematch:r.id},attempt.username+' ('+otherCar+')');
       }
       void hRefreshHistory().catch(()=>{});
     }).catch(err=>{if(lastRace===last){hText('h2hFinish','Online race not saved: '+err.message);$('h2hFinish').hidden=false;}})
@@ -131,6 +134,7 @@
     const racing=active()||mode==='postrace',solo=playMode==='solo',friends=playMode==='friends',head=playMode==='head';
     $('sgBottomDock').hidden=racing;$('sgBottomDock').inert=racing;
     $('playModes').hidden=racing||learn;$('playModes').inert=racing||learn;
+    doc.body.classList.toggle('sg-head2head',head&&!learn);
     doc.body.classList.toggle('sg-learn',learn);
     doc.body.classList.toggle('sg-garage-home',solo&&!learn);
     doc.documentElement?.classList.toggle('sg-learn',learn);
@@ -774,7 +778,7 @@
   $('justPlayMode').addEventListener('click',()=>setPlayMode('solo'));$('headToHeadMode').addEventListener('click',()=>setPlayMode('head'));$('friendsMode').addEventListener('click',()=>setPlayMode('friends'));
   $('raceNow').addEventListener('click',()=>learn||playMode==='head'?start():openPanel('circuit'));
   $('h2hCircuit').onchange=$('h2hCar').onchange=hOnChange;
-  $('h2hRandom').onclick=()=>hChoose({mode:'random'},'Random opponent selected');
+  $('h2hRandom').onclick=()=>hChoose({mode:'random'},'Random opponent');
   $('h2hStats').addEventListener('toggle',()=>{if($('h2hStats').open&&hReady)void hRefreshHistory().catch(()=>{});});
   $('h2hRefresh').onclick=()=>void hOpen();
   $('practiceRaceNow').addEventListener('click',()=>{if(!learn||mode!=='result'||!lastRace?.completed||busy()||root.GridAccountBetaLocked)return;root.location.assign('./starting-grid.html?from=practice');});
