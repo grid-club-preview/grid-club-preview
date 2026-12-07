@@ -225,3 +225,12 @@ html.sg-learn{background:#202020}body.sg-learn{background:linear-gradient(155deg
 /* Shared countdown dial with absolute time shown alongside. */
 .arcadeTimeReadout{--arcade-green:#9bd3a7;--arcade-amber:#f2c46b;--arcade-red:#ff8d8b;--arcade-empty:#694750;display:flex;align-items:center;justify-content:center;gap:6px;font-variant-numeric:tabular-nums}.arcadeTimeDial{display:inline-block;width:18px;height:18px;flex:0 0 18px;border-radius:50%;border:1px solid #e4b9c477;background:var(--arcade-empty)}.arcadeTimeDial[hidden]{display:none!important}
 #raceHeader .arcadeTimeReadout{justify-content:flex-end;white-space:nowrap}#raceHeader .arcadeTimeReadout small{font-size:12px}.setupTimeReadout .setupWallet,#finishTime{margin:0}.setupTimeReadout{margin:0 0 10px}#raceFinishDialog .arcadeTimeReadout{margin:12px 0}.sg-racing #raceHeader .arcadeTimeReadout{display:none}
+
+/* Starting Grid home garage and live timing delta */
+.sg-setup.sg-garage-home #raceHeader h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sg-setup.sg-garage-home #raceHeader>div:nth-child(2){flex:1}
+.sgGameLogo{display:flex;justify-content:center;align-items:center;gap:10px;margin:5px 0 16px;line-height:.94;font-size:clamp(23px,6vw,30px);font-style:italic;font-weight:950;letter-spacing:1px;color:#f3e7e9;transform:skewX(-4deg)}
+.sgGameLogo strong{display:block;color:#cf8497;font-size:1.62em;letter-spacing:.12em}
+.sgLogoFlag{width:48px;height:34px;align-self:flex-start;margin-top:4px;background:repeating-conic-gradient(#f3e7e9 0 25%,#684552 0 50%) 0 0/16px 16px;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}
+#garageTitle{font-size:18px;margin:0 0 9px;color:#f3e7e9}.sgGarageGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sgGarageCard{display:grid;justify-items:center;gap:3px;min-width:0;padding:8px 5px;background:#42232f;border-color:#805163;text-align:center;color:#f3e7e9;touch-action:pan-y}.sgGarageCard canvas{width:min(100%,104px);aspect-ratio:1;touch-action:pan-y;pointer-events:none;border-radius:8px}.sgGarageCard.isLocked canvas{opacity:.46}.sgGarageCard small{font-weight:500;color:#e0b9c4;font-size:11px}.sgGarageCard .garageState{font-size:12px;color:#a5d8af}.sgGarageCard.isLocked .garageState{color:#f2cd87}.sgGarageCard:focus-visible{outline:2px solid #f7c5d1;outline-offset:2px}
+#liveDelta.sgDeltaAhead{color:#96d2aa}#liveDelta.sgDeltaBehind{color:#f4a6b2}#liveDelta{white-space:nowrap}
