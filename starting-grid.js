@@ -50,18 +50,29 @@
     hText('h2hSummary',hHistory.length?wins+' wins · '+losses+' losses · '+(hHistory.length-wins-losses)+' ties (latest '+hHistory.length+')':'No Head2Head races yet.');
     hText('h2hStatsLabel','Head2Head stats'+(hHistory.length?' · '+hHistory.length+' races':''));
     for(const r of hHistory){
-      const row=doc.createElement('div'),label=doc.createElement('p'),b=doc.createElement('button');
-      const outcome=r.score_ms<r.opponent_score_ms?'Won':r.score_ms>r.opponent_score_ms?'Lost':'Tied';
-      label.textContent=outcome+' vs '+r.username+' · '+(Catalog.circuits.find(t=>t.id===r.circuit)?.name||r.circuit)+' · '+(Catalog.cars.find(c=>c.id===r.car)?.name||r.car);
-      const comparison=doc.createElement('p');comparison.textContent='You ('+(Catalog.cars.find(c=>c.id===r.car)?.name||r.car)+') '+fmt(r.score_ms)+' · '+r.username+' ('+(Catalog.cars.find(c=>c.id===(r.opponent_car||r.car))?.name||r.opponent_car||r.car)+') '+fmt(r.opponent_score_ms);
+      const row=doc.createElement('div'),circuit=doc.createElement('p'),spec=doc.createElement('dl'),b=doc.createElement('button');
+      row.className='h2hResult';circuit.className='h2hResultCircuit';spec.className='carSpecs h2hResultSpecs';
+      circuit.textContent=Catalog.circuits.find(t=>t.id===r.circuit)?.name||r.circuit;
+      const delta=r.score_ms-r.opponent_score_ms,outcome=delta<0?'Won':delta>0?'Lost':'Tied';
+      const ownCar=Catalog.cars.find(c=>c.id===r.car)?.name||r.car,otherId=r.opponent_car||r.car,otherCar=Catalog.cars.find(c=>c.id===otherId)?.name||otherId;
+      const cell=(name,value,extra='',className='')=>{
+        const tile=doc.createElement('div'),label=doc.createElement('dt'),detail=doc.createElement('dd');
+        tile.className='h2hResultCell '+className;label.textContent=name;detail.textContent=value;tile.append(label,detail);
+        if(extra){const sub=doc.createElement('small');sub.textContent=extra;tile.append(sub);}
+        spec.append(tile);return tile;
+      };
+      cell('Result',outcome,'','h2hOutcome h2h'+outcome);
+      cell('Opponent',r.username,fmt(r.opponent_score_ms));
+      cell('Time',fmt(r.score_ms),(delta<0?'−':delta>0?'+':'')+fmt(Math.abs(delta)), 'h2hTime h2h'+outcome);
+      cell('Car',ownCar,otherId!==r.car?'Opponent: '+otherCar:'Both players');
       b.type='button';b.textContent='Race again ›';b.disabled=!unlocked(r.circuit)||!C.ownsCar(r.car)||!Catalog.compatibleRules(r.car,r.circuit).includes(r.rules);
-      b.onclick=()=>hSelectRematch(r);row.append(label,comparison,b);list.append(row);
+      b.onclick=()=>hSelectRematch(r);row.append(circuit,spec,b);list.append(row);
     }
   }
   function hSelectRematch(r){
     if(busy()||hPending)return;
     if(!unlocked(r.circuit)||!C.ownsCar(r.car)||!Catalog.compatibleRules(r.car,r.circuit).includes(r.rules))return;
-    trackId=r.circuit;carId=r.car;syncSelection();hPaintSelection();hChoose({mode:'rematch',rematch:r.id},r.username+' ('+(Catalog.cars.find(c=>c.id===(r.opponent_car||r.car))?.name||r.opponent_car||r.car)+')');void hLoadFriends();
+    trackId=r.circuit;carId=r.car;syncSelection();hPaintSelection();hChoose({mode:'rematch',rematch:r.id},r.username);void hLoadFriends();
   }
   function hPaintSelection(){
     const tr=$('h2hCircuit'),ca=$('h2hCar');tr.replaceChildren();ca.replaceChildren();
@@ -78,9 +89,9 @@
       for(const f of friends){
         const b=doc.createElement('button');b.type='button';b.disabled=!f.eligible;
         b.dataset.opponent=f.player_id;
-        const opponentCar=Catalog.cars.find(c=>c.id===f.car)?.name||f.car||'';
-        b.textContent=f.username+(f.eligible?(opponentCar?' ('+opponentCar+')':''):' · Needs to complete this circuit first.');
-        b.onclick=()=>hChoose({mode:'friend',opponent:f.player_id,opponentCar:f.car},f.username+(opponentCar?' ('+opponentCar+')':''));
+        const name=doc.createElement('span');name.className='h2hFriendName';name.textContent=f.username;b.append(name);
+        if(!f.eligible){const note=doc.createElement('span');note.className='h2hFriendStatus';note.textContent='Needs to complete this circuit first.';b.append(note);}
+        b.onclick=()=>{if(f.eligible)hChoose({mode:'friend',opponent:f.player_id,opponentCar:f.car},f.username);};
         list.append(b);
       }
       if(hChoice.mode==='friend'&&!friends.some(f=>f.player_id===hChoice.opponent&&f.eligible))hReset();
@@ -116,7 +127,7 @@
         hText('h2hFinish','You ('+ownCar+') '+fmt(r.score_ms)+' · '+attempt.username+' ('+otherCar+') '+fmt(r.opponent_score_ms)+(difference?' · '+fmt(difference)+(r.score_ms<r.opponent_score_ms?' ahead':' behind'):'') );
         last.head2head={id:r.id,outcome,username:attempt.username,score:r.score_ms,opponentScore:r.opponent_score_ms,car:config.car,opponentCar:otherId};
         hText('raceAgain','Race again ›');
-        hChoose({mode:'rematch',rematch:r.id},attempt.username+' ('+otherCar+')');
+        hChoose({mode:'rematch',rematch:r.id},attempt.username);
       }
       void hRefreshHistory().catch(()=>{});
     }).catch(err=>{if(lastRace===last){hText('h2hFinish','Online race not saved: '+err.message);$('h2hFinish').hidden=false;}})
