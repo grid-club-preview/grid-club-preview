@@ -25,8 +25,10 @@
    }catch(_){return false;}
  }
  const serverMode=()=>!!root.GridPuzzleWalletSession;
+ const weeklyMode=(day=new Date().toISOString().slice(0,10))=>day>=(root.GridAuthoritativeWalletSession?.state()?.weekly_reward?.starts_on||'2026-12-09');
  function balance(){if(serverMode())return root.GridPuzzleWalletSession.balance();try{return load().credits;}catch(_){return 0;}}
  function award(id,amount,type){
+   if(typeof id==='string'&&/^club:(?:(?:dot|pipe|word):daily:|(?:zero|blocks)-daily-v1:)\d{4}-\d{2}-\d{2}$/.test(id)&&weeklyMode(id.slice(-10)))return {awarded:0,already:true,balance:balance()};
    if(serverMode())return {awarded:0,saveFailed:true,balance:balance()};
    if(typeof id!=='string'||!id.startsWith('club:')||!Number.isInteger(amount)||amount<=0||amount>60)
      return {awarded:0,saveFailed:true,balance:balance()};
@@ -40,7 +42,8 @@
  function awardLevel(game,n){
    const amount=levels.levelReward(game,n);
    const ids={pipe:'club:pipe:v8:stage:'+n,word:'club:word-campaign-v1:'+n+':complete',zero:'club:zero-campaign-v1:'+n};
-   if(!amount||!Object.prototype.hasOwnProperty.call(ids,game))return {awarded:0,saveFailed:true,balance:balance()};
+   if(!Number.isInteger(n)||n<1||n> (levels.REWARD_CURVES[game]?.length||0)||!Object.prototype.hasOwnProperty.call(ids,game))return {awarded:0,saveFailed:true,balance:balance()};
+   if(amount===0)return {awarded:0,already:true,balance:balance()};
    return award(ids[game],amount,game+'-level-up');
  }
  function spend(amount,kind,attemptId){
@@ -143,5 +146,5 @@
  })();
  function levelRewardsEarned(game){const prefixes={dot:'stage:',pipe:'club:pipe:v8:stage:',word:'club:word-campaign-v1:',zero:'club:zero-campaign-v1:',blocks:'club:blocks-level-v1:'};const prefix=prefixes[game];if(!prefix)return 0;return load().ledger.filter(e=>e.id?.startsWith(prefix)&&Number(e.amount)>0).reduce((sum,e)=>sum+Number(e.amount),0)+(serverMode()?Number(root.GridAuthoritativeWalletSession?.state()?.campaign_earned?.[game])||0:0);}
  function rewardReceipt(id){return Math.max(0,Number(load().ledger.find(e=>e.id===id)?.amount)||0);}
- root.GridClubCredits=Object.freeze({balance,award,awardLevel,spend,pay,serverMode,verifyStage,verifiedDaily,prototypeArcade,arcadeTime,levelRewardsEarned,rewardReceipt});
+ root.GridClubCredits=Object.freeze({balance,award,awardLevel,weeklyMode,spend,pay,serverMode,verifyStage,verifiedDaily,prototypeArcade,arcadeTime,levelRewardsEarned,rewardReceipt});
 })(globalThis);
