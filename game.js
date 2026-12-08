@@ -793,7 +793,7 @@
     if(ok&&!result.assisted&&(mode==='free'||mode==='level'))globalThis.GridPerformance?.record(result.attemptId,'dot:'+mode+':'+size+(mode==='level'?':'+levelId:''),elapsedMs);
     // Local completion earns one award per game per UTC day, even if the
     // leaderboard connection is unavailable. No credits for practice replays.
-    if(ok&&mode==='daily'&&result.firstDaily&&!serverWallet()){
+    if(ok&&mode==='daily'&&result.firstDaily&&!serverWallet()&&!globalThis.GridClubCredits?.weeklyMode?.(date)){
       const award=globalThis.GridClubCredits?.award('club:dot:daily:'+date,10,'daily-dot-trails');
       result.dailyCredits=award?.awarded||0;
       result.dailyCreditSaveFailed=!!award?.saveFailed;
@@ -1086,7 +1086,7 @@
       const result=recordCompletion();
       if(serverWallet()&&mode==='daily'){
         const completed=game;creditPending=true;
-        const pending=(async()=>{try{const submitted=await retryPendingDaily();const record=dailyRecord();if(!record?.verified)return {reward:0,pending:record?.sync==='pending'&&rankEligible};Object.assign(result,{verified:true,sync:record.sync,serverElapsedMs:record.serverElapsedMs,serverMoves:record.serverMoves});const reply=submitted?.walletReward??await globalThis.GridClubCredits.verifiedDaily('dot',result.date);result.dailyCredits=reply.reward||0;result.dailyCreditSaveFailed=!!reply.pending;const stats=readStats(),item=stats.games.dotTrails;for(const x of [...item.results,...Object.values(item.daily),item.lastResult])if(x?.attemptId===result.attemptId){x.dailyCredits=result.dailyCredits;x.dailyCreditSaveFailed=result.dailyCreditSaveFailed;}writeJSON(STATS_KEY,stats);return reply;}finally{creditPending=false;if(game===completed&&mode==='daily'&&!globalThis.GridAccountBetaLocked){updateHome();persist();}}})();
+        const pending=(async()=>{try{const submitted=await retryPendingDaily();const record=dailyRecord();if(!record?.verified)return {reward:0,pending:record?.sync==='pending'&&rankEligible};Object.assign(result,{verified:true,sync:record.sync,serverElapsedMs:record.serverElapsedMs,serverMoves:record.serverMoves});const reply=submitted?.walletReward??await globalThis.GridClubCredits.verifiedDaily('dot',result.date);result.dailyCredits=globalThis.GridClubCredits?.weeklyMode?.(result.date)?0:reply.reward||0;result.dailyCreditSaveFailed=!!reply.pending;const stats=readStats(),item=stats.games.dotTrails;for(const x of [...item.results,...Object.values(item.daily),item.lastResult])if(x?.attemptId===result.attemptId){x.dailyCredits=result.dailyCredits;x.dailyCreditSaveFailed=result.dailyCreditSaveFailed;}writeJSON(STATS_KEY,stats);return reply;}finally{creditPending=false;if(game===completed&&mode==='daily'&&!globalThis.GridAccountBetaLocked){updateHome();persist();}}})();
         showWin(result,pending);
       }else if(serverWallet()&&mode==='level'){
         const completed=game,id=levelId;creditPending=true;$('gameScreen').inert=true;void(async()=>{try{const reply=await globalThis.GridClubCredits.verifyStage('dot',id,{paths:completed.paths});if(game!==completed)return;if(levelReward){levelReward.stageBonus=reply.already?0:reply.reward||0;levelReward.saveFailed ||= !!reply.pending;}}finally{creditPending=false;$('gameScreen').inert=false;if(game===completed&&mode==='level'&&!globalThis.GridAccountBetaLocked){showWin(result);updateHome();persist();}}})();
