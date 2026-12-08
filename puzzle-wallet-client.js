@@ -20,7 +20,7 @@ function create(who,client,wallet,store){
  }
  async function post(row){
   const {data:s,error:e}=await client.auth.getSession();if(e||!current()||s.session?.user?.id!==who.playerId||(s.session.user.is_anonymous===true)!==(who.kind==='guest'))throw Error('Account changed');
-  const {data,error}=await client.functions.invoke(row.game==='word'?'word-campaign-proof':'campaign-proof',{body:{version:VERSION,game:row.game,stageId:row.stageId,proof:row.proof,expectedPlayer:who.playerId},headers:{Authorization:'Bearer '+s.session.access_token}});
+  const {data,error}=await client.functions.invoke(row.game==='wordsdown'?'words-down-api':row.game==='word'?'word-campaign-proof':'campaign-proof',{body:{version:VERSION,game:row.game,stageId:row.stageId,proof:row.proof,expectedPlayer:who.playerId},headers:{Authorization:'Bearer '+s.session.access_token}});
   if(!current())throw Error('Account changed');if(error||!data?.ok||!data.verified)throw Error(error?.message||data?.error||'Proof verification pending');
   if(data.enabled&&data.activated)wallet.adopt(data);
   const a=read();write(a.filter(x=>x.key!==row.key||JSON.stringify(x.proof)!==JSON.stringify(row.proof)));
