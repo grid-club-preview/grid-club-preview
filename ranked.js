@@ -37,7 +37,7 @@
       if(window.GridAccountBetaLocked||error||!session||session.user.id!==pinned)throw new Error('Account changed; return to Accounts');
       options={body:{action,...payload,expectedPlayer:pinned},headers:{Authorization:'Bearer '+session.access_token}};
     }
-    const {data,error}=await sb.functions.invoke(action.startsWith('blocks_daily_')?'blocks-daily-api':'daily-api',options);
+    const {data,error}=await sb.functions.invoke(action.startsWith('words_down_')?'words-down-api':action.startsWith('blocks_daily_')?'blocks-daily-api':'daily-api',options);
     if(error){
       let detail='';
       try {

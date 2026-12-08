@@ -8,7 +8,8 @@ const configs={
  pipeShift:{panel:'pipe-random',query:'[data-pipe-tier]',key:b=>b.dataset.pipeTier},
  wordRescue:{panel:'wrFreePicker',query:'[data-free-mode]',key:b=>b.dataset.freeMode},
  zeroDown:{panel:'gzDifficultyPicker',query:'[data-free-mode]',key:b=>b.dataset.freeMode},
- blocksOut:{panel:'boPicker',query:'[data-mode]',key:b=>b.dataset.mode}
+ blocksOut:{panel:'boPicker',query:'[data-mode]',key:b=>b.dataset.mode},
+ wordsDown:{panel:'wdPicker',query:'[data-wd-tier]',key:b=>b.dataset.wdTier}
 };
 let provider=null,scope=null,providerEpoch=0;const records=new Map(),pending=new Map();
 const identity=()=>root.GridAccountBetaLocked?null:root.GridAccountPinnedPlayer||null;

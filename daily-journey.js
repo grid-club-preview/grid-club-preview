@@ -63,7 +63,7 @@
      const rewards=node('div',undefined,'gcWeeklyMilestones');for(const m of milestones){const earned=awarded.some(a=>a.days===m.days),tile=node('div',undefined,'gcWeeklyMilestone');tile.dataset.earned=String(earned);tile.append(node('strong',(earned?'✓ ':'')+m.reward+' ◉'),node('small',m.days+' days · '+(earned?'Awarded':'Locked')));rewards.append(tile);}
      const next=milestones.find(m=>!awarded.some(a=>a.days===m.days)),status=node('p',!state||!fresh?'Weekly progress will appear after server confirmation.':next?(Math.max(0,next.days-days.length)+' more day'+(next.days-days.length===1?'':'s')+' to your next reward.'):'Weekly rewards earned ✓','gcWeeklyCopy');
      host.replaceChildren(title,copy,strip,rewards,status);
-     if(id==='wdDailyWeekly')host.append(node('p','Words Down is a local beta and does not yet count towards verified Weekly Rewards.','gcWeeklyCopy'));
+     if(id==='wdDailyWeekly'&&date()<'2026-12-09')host.append(node('p','Verified Words Down Daily Challenges start on 9 December.','gcWeeklyCopy'));
    }
  }
  function refreshWeekly(){
@@ -123,7 +123,7 @@
  // Shared completed Daily Challenge dialog. Game engines retain their own scoring and submission.
  const icons={dotTrails:'freeStart',pipeShift:'pipeShiftEntry',wordRescue:'wrEntry',zeroDown:'gzEntry',blocksOut:'boEntry',wordsDown:'wdEntry'};
  const el=id=>document.getElementById(id);
- const boardConfig={dotTrails:{id:'dot',action:'stats'},pipeShift:{id:'pipe',action:'pipe_leaderboard'},wordRescue:{id:'wr',action:'word_daily_board'},zeroDown:{id:'gz',action:'zero_daily_board'},blocksOut:{id:'bo',action:'blocks_daily_board'}};
+ const boardConfig={dotTrails:{id:'dot',action:'stats'},pipeShift:{id:'pipe',action:'pipe_leaderboard'},wordRescue:{id:'wr',action:'word_daily_board'},zeroDown:{id:'gz',action:'zero_daily_board'},blocksOut:{id:'bo',action:'blocks_daily_board'},wordsDown:{id:'wd',action:'words_down_board'}};
  const countRequests=new Map();
  function levelGrid(id,game,items,show=true){
    const host=el(id),rewards=el(id+'Rewards'),mastered=el(id+'Mastered');if(!host)return;
@@ -142,6 +142,7 @@
      const own=game==='dotTrails'?{elapsedMs:dot.yourTimeMs,moves:dot.yourMoves}:{moves:data.yourMoves,elapsedMs:data.yourElapsedMs};
      if(own.moves!=null||own.elapsedMs!=null)rows.push({rank:personalRank,name:data.yourName||'Player',isYou:true,...own});
    }
+   if(data.mine&&Number.isInteger(Number(data.mine.rank))&&!rows.some(r=>r.isYou))rows.push({...data.mine,rank:Number(data.mine.rank),isYou:true});
    const top=rows.filter(r=>r.rank<=10).slice(0,10),mine=rows.find(r=>r.isYou);
    if(mine&&!top.includes(mine))top.push(mine);
    return {total,rows:top,mine};
@@ -154,6 +155,7 @@
  function scoreText(game,row){
    if(game==='dotTrails')return fmtTime(row.elapsedMs??row.timeMs);
    if(game==='pipeShift'||game==='blocksOut')return String(row.moves??'—')+' moves'+(Number(row.elapsedMs)>0?' · '+fmtTime(row.elapsedMs):'');
+   if(game==='wordsDown')return String(row.used??'—')+'/15 letters · '+String(row.points??'—')+' pts · '+fmtTime(row.elapsedMs);
    if(game==='wordRescue')return String(row.rescues??'—')+'/3 · '+String(row.score??'—')+' pts';
    return String(row.restarts??'—')+' restart'+(row.restarts===1?'':'s')+' · '+fmtTime(row.elapsedMs);
  }
@@ -179,6 +181,7 @@
    refreshWeekly();const cfg=boardConfig[game];if(!cfg)return;const count=el(cfg.id+'DailyCount'),full=el(cfg.id+'DailyFull');
    if(full)full.hidden=!complete;
    if(game==='blocksOut'&&complete)void loadBoard(game,'boDailyBoard');
+   if(game==='wordsDown'){if(date()<'2026-12-09'){if(full)full.hidden=true;if(count)count.hidden=true;return;}if(complete)void loadBoard(game,'wdDailyBoard');}
    if(game==='zeroDown'){const button=el('gzdLeaderboard');if(button)button.hidden=!complete;if(complete)void loadBoard(game,'gzDailyInlineBoard');}
    if(!count)return;count.hidden=complete;if(complete)return;
    const day=date(),key=game+':'+day;
@@ -265,5 +268,5 @@
  document.addEventListener('visibilitychange',checkRollover);
  root.addEventListener('pageshow',checkRollover);root.addEventListener('focus',checkRollover);
  root.setInterval(checkRollover,1000);
- root.GridClubDailyJourney=Object.freeze({status,nextGame,remaining,remainingLabel,summary,visitNext,label,update,home,openHub,closeHub,openGame,mountHub,backToHub,clearHubOrigin,renderHub,showResult,closeResult,resultOpen,cleanStatus,statsBoard,levelGrid,renderWeeklyPanels});
+ root.GridClubDailyJourney=Object.freeze({status,nextGame,remaining,remainingLabel,summary,visitNext,label,update,home,openHub,closeHub,openGame,mountHub,backToHub,clearHubOrigin,renderHub,showResult,closeResult,resultOpen,cleanStatus,statsBoard,levelGrid,renderWeeklyPanels,dailyPresentation,loadBoard});
 })(globalThis);
