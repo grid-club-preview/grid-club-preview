@@ -53,7 +53,7 @@ function installResumeShield(who){
  return ()=>{ready=true;if(document.hidden)hide();else void check();};
 }
 function setIdentity(who){
- root.GridAccountBetaActive=true;root.GridAccountPinnedPlayer=who.playerId;
+ root.GridAccountBetaActive=true;root.GridAccountPinnedPlayer=who.playerId;root.GridAccountBetaKind=who.kind;
  root.GridPlayerStorage=who.legacy?migration.legacyStorage(local):root.GridPlayerStorageFactory.create(local,config.supabaseUrl,who.playerId);
  if(who.kind==='account')try{local.setItem(SEEN,'1');}catch(_){}
 }
