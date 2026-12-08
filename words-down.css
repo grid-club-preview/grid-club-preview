@@ -11,3 +11,6 @@
 .wdTargetProgress{font-size:12px;text-align:center;color:#b5eadf;margin:4px 0 9px;min-height:15px}#wdScore[data-achieved=true],#wdResultScore[data-achieved=true]{color:#83dfb0}#wdResultScore[data-achieved=false]{color:#edcf91}
 
 .wdResultStats{display:grid;gap:6px;width:max-content;max-width:100%;margin:14px auto 16px;font-size:15px;text-align:left;color:#e8f0f5}.wdResultStats>div{display:grid;grid-template-columns: minmax(0,1fr) auto;gap:18px;align-items:baseline}.wdResultStats dt{color:#c1d0db}.wdResultStats dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+
+/* Daily rules are left aligned; the challenge header remains centred. */
+#wdMenu .gzRules,#wdMenu .gzRulesCopy,#wdMenu .gzRulesCopy p{text-align:left}
