@@ -14,3 +14,8 @@
 
 /* Daily rules are left aligned; the challenge header remains centred. */
 #wdMenu .gzRules,#wdMenu .gzRulesCopy,#wdMenu .gzRulesCopy p{text-align:left}
+
+/* Permanent gameplay controls, with scroll clearance and mobile safe-area inset. */
+#wdPlay{padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+#wdDock{position:fixed;z-index:80;left:50%;bottom:0;transform:translateX(-50%);box-sizing:border-box;width:min(100%,440px);padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));background:#162a3b;border-top:1px solid #40566a;border-radius:12px 12px 0 0;box-shadow:0 -4px 18px #0004}
+#wdDock #wdCommit{margin:0 0 6px;min-height:42px}#wdDock .wdActions button{min-height:42px}#wdDock button:disabled{opacity:.45;cursor:default}
