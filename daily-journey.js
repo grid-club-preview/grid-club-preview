@@ -47,11 +47,35 @@
    wordsDown:{roots:['wordsDownScreen'],landing:'wdMenu',back:'wdBack',app:()=>root.WordsDownApp,open:'openDaily'}
  };
  let hubOrigin=null,hubKey='',hubMounted=false;
+ const weeklyMode=(d=date())=>root.GridClubCredits?.weeklyMode?.(d)===true;
+ const weeklyHosts=['gcHubWeekly','dotDailyWeekly','pipeDailyWeekly','wrDailyWeekly','gzDailyWeekly','boDailyWeekly','wdDailyWeekly'];
+ let weeklyRequest=null,weeklyFetchedAt=0;
+ function weekStart(d=date()){const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()-((t.getUTCDay()+6)%7));return t.toISOString().slice(0,10);}
+ function renderWeeklyPanels(){
+   const enabled=weeklyMode(),account=root.GridAccountBetaKind==='account',state=root.GridAuthoritativeWalletSession?.state()?.weekly_reward;
+   const week=weekStart(),fresh=state?.week_start===week,days=fresh&&Array.isArray(state.days)?state.days:[],awarded=fresh&&Array.isArray(state.awarded)?state.awarded:[],milestones=state?.milestones||[{days:5,reward:10},{days:7,reward:10}];
+   for(const id of weeklyHosts){
+     const host=el(id);if(!host)continue;host.hidden=!enabled;if(!enabled)continue;
+     const key=JSON.stringify([account,week,days,awarded,milestones,!!state,fresh]);if(host.dataset.weeklyKey===key)continue;host.dataset.weeklyKey=key;
+     if(!account){host.replaceChildren(node('p','Create an account to earn Daily challenge rewards','gcWeeklyGuest'));continue;}
+     const title=node('strong','Weekly Rewards'),copy=node('p','Complete a Daily Challenge successfully on different days this week.','gcWeeklyCopy');
+     const strip=node('div',undefined,'gcWeeklyDays');for(let i=0;i<7;i++){const t=new Date(week+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+i);const d=t.toISOString().slice(0,10),done=days.includes(d),cell=node('span',undefined,'gcWeeklyDay');cell.dataset.done=String(done);cell.setAttribute('aria-label',d+(done?' complete':' not complete'));cell.append(node('small',['M','T','W','T','F','S','S'][i]),node('b',done?'✓':'○'));strip.append(cell);}
+     const rewards=node('div',undefined,'gcWeeklyMilestones');for(const m of milestones){const earned=awarded.some(a=>a.days===m.days),tile=node('div',undefined,'gcWeeklyMilestone');tile.dataset.earned=String(earned);tile.append(node('strong',(earned?'✓ ':'')+m.reward+' ◉'),node('small',m.days+' days · '+(earned?'Awarded':'Locked')));rewards.append(tile);}
+     const next=milestones.find(m=>!awarded.some(a=>a.days===m.days)),status=node('p',!state||!fresh?'Weekly progress will appear after server confirmation.':next?(Math.max(0,next.days-days.length)+' more day'+(next.days-days.length===1?'':'s')+' to your next reward.'):'Weekly rewards earned ✓','gcWeeklyCopy');
+     host.replaceChildren(title,copy,strip,rewards,status);
+     if(id==='wdDailyWeekly')host.append(node('p','Words Down is a local beta and does not yet count towards verified Weekly Rewards.','gcWeeklyCopy'));
+   }
+ }
+ function refreshWeekly(){
+   renderWeeklyPanels();const wallet=root.GridAuthoritativeWalletSession;
+   if(!weeklyMode()||root.GridAccountBetaKind!=='account'||!wallet||root.GridAccountBetaLocked||weeklyRequest||Date.now()-weeklyFetchedAt<15000)return;
+   weeklyFetchedAt=Date.now();weeklyRequest=Promise.resolve(wallet.profile()).then(renderWeeklyPanels).catch(()=>{}).finally(()=>{weeklyRequest=null;});
+ }
  function visible(id){const x=el(id);return !!x&&!x.hidden&&!x.closest('[hidden]');}
  function clearHubOrigin(){hubOrigin=null;}
  function closeVisibleGames(){for(const route of Object.values(hubRoutes))if(route.roots.some(visible))route.app()?.home?.();}
  function renderHub(force=false){
-   if(!hubMounted)return;
+   renderWeeklyPanels();if(!hubMounted)return;
    const s=status(),games=activeOrder(),key=s.day+':'+games.map(id=>id+Number(s.completed[id])).join(',');
    if(!force&&key===hubKey)return;hubKey=key;
    el('gcHubHomeCount').textContent=s.count+' of '+s.total+' complete';
@@ -71,7 +95,7 @@
  }
  function openHub(){
    if(!hubMounted||root.GridAccountBetaLocked)return false;
-   closeVisibleGames();hubOrigin=null;el('home').hidden=true;el('gcDailyHub').hidden=false;renderHub(true);root.scrollTo?.(0,0);return true;
+   closeVisibleGames();hubOrigin=null;el('home').hidden=true;el('gcDailyHub').hidden=false;renderHub(true);refreshWeekly();root.scrollTo?.(0,0);return true;
  }
  function closeHub(){
    if(!hubMounted)return false;
@@ -152,7 +176,7 @@
  }
  function statsBoard(game){return loadBoard(game,boardConfig[game].id+'StatsDailyBoard');}
  function dailyPresentation(game,complete){
-   const cfg=boardConfig[game];if(!cfg)return;const count=el(cfg.id+'DailyCount'),full=el(cfg.id+'DailyFull');
+   refreshWeekly();const cfg=boardConfig[game];if(!cfg)return;const count=el(cfg.id+'DailyCount'),full=el(cfg.id+'DailyFull');
    if(full)full.hidden=!complete;
    if(game==='blocksOut'&&complete)void loadBoard(game,'boDailyBoard');
    if(game==='zeroDown'){const button=el('gzdLeaderboard');if(button)button.hidden=!complete;if(complete)void loadBoard(game,'gzDailyInlineBoard');}
@@ -182,8 +206,8 @@
    if(result?.game===game&&el('gcDailyResult').open)return true;
    closeResult();
    const dialog=el('gcDailyResult'),primary=el('gcDailyPrimary'),board=el('gcDailyBoard'),menu=el('gcDailyMenu'),done=el('gcDailyDone'),holder=el('gcDailyIcon');
-   const next=nextGame(game),amount=Math.max(0,Math.floor(Number(options.earned)||0));
-   const active={game,day:options.day||date(),collected:!amount&&!options.pending,pending:!!options.pending,observer:null,lastStatus:''};result=active;
+   const next=nextGame(game),weekly=weeklyMode(options.day||date()),amount=weekly?0:Math.max(0,Math.floor(Number(options.earned)||0));
+   const active={game,day:options.day||date(),collected:weekly||(!amount&&!options.pending),pending:!weekly&&!!options.pending,observer:null,lastStatus:''};result=active;
    const mini=el('gcDailyMini');mini.hidden=true;mini._gcBoardToken=null;mini.replaceChildren();
    dialog.dataset.game=game;dialog.dataset.outcome='won';
    holder.replaceChildren();
@@ -222,6 +246,11 @@
    dialog.oncancel=event=>{event.preventDefault();leave(()=>home(game));};
    dialog.showModal();
    function present(earned){if(result!==active)return;active.pending=false;active.collected=!earned;primary.textContent=HUB_LABEL;controls();if(active.collected)revealResultBoard(active);root.GridClubVault?.show('gcDailyVault',{earned,balance:options.balance,wallet:options.wallet,getBalance:options.getBalance,primary:'gcDailyPrimary',canCollect:options.canCollect,onCollected:()=>{options.onCollected?.();active.collected=true;if(result===active){controls();revealResultBoard(active);}}});}
+   if(weekly){
+     present(0);options.onCollected?.();renderWeeklyPanels();
+     if(options.pending)Promise.resolve(options.pending).then(reply=>{if(root.GridAccountBetaLocked)return;renderWeeklyPanels();if(result===active&&reply?.pending){rank.textContent='Result saved. Verification pending.';rank.hidden=false;}}).catch(()=>{if(result===active&&!root.GridAccountBetaLocked){rank.textContent='Result saved. Verification pending.';rank.hidden=false;}});
+     return true;
+   }
    if(options.pending){primary.textContent='Confirming credits…';controls();Promise.resolve(options.pending).then(reply=>{if(result!==active||root.GridAccountBetaLocked)return;if(reply?.pending){rank.textContent='Result saved. Credit verification pending.';rank.hidden=false;}present(Math.max(0,Math.floor(Number(reply?.reward)||0)));}).catch(()=>{if(result!==active||root.GridAccountBetaLocked)return;rank.textContent='Result saved. Credit verification pending.';rank.hidden=false;present(0);});}
    else present(amount);
    return true;
@@ -236,5 +265,5 @@
  document.addEventListener('visibilitychange',checkRollover);
  root.addEventListener('pageshow',checkRollover);root.addEventListener('focus',checkRollover);
  root.setInterval(checkRollover,1000);
- root.GridClubDailyJourney=Object.freeze({status,nextGame,remaining,remainingLabel,summary,visitNext,label,update,home,openHub,closeHub,openGame,mountHub,backToHub,clearHubOrigin,renderHub,showResult,closeResult,resultOpen,cleanStatus,statsBoard,levelGrid});
+ root.GridClubDailyJourney=Object.freeze({status,nextGame,remaining,remainingLabel,summary,visitNext,label,update,home,openHub,closeHub,openGame,mountHub,backToHub,clearHubOrigin,renderHub,showResult,closeResult,resultOpen,cleanStatus,statsBoard,levelGrid,renderWeeklyPanels});
 })(globalThis);
