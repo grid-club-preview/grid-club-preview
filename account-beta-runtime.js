@@ -172,7 +172,7 @@ async function loadUsername(who){
  const note=text=>{status.textContent=text;status.hidden=!text;};
  if(offline||!who.playerId||!root.GridAccountBetaClient){alias.textContent='Username unavailable offline.';return;}
  const rpc=async(name,args={})=>{
-  const before=await beta.who();if(before.playerId!==who.playerId)throw Error('Account changed');
+  const before=await beta.who();if(before.playerId!==who.playerId||root.GridAccountBetaLocked)throw Error('Account changed');
   const {data,error}=await root.GridAccountBetaClient.rpc(name,{p_expected_player:who.playerId,...args});
   if(error)throw error;
   const after=await beta.who();if(after.playerId!==who.playerId||root.GridAccountBetaLocked)throw Error('Account changed');
@@ -184,8 +184,28 @@ async function loadUsername(who){
  try{render(await rpc('gc_public_profile'));}
  catch(e){alias.textContent='Username unavailable.';show('accountBetaNameRetry',true);return;}
  const change=async name=>{note('');try{render(await rpc('gc_public_set_username',{p_name:name}));note('Username updated.');}catch(e){note(e?.message||'Could not update username. Try again.');}};
- $('accountBetaSaveName').onclick=run(async()=>change($('accountBetaName').value.trim()));
+ $('accountBetaSaveName').onclick=run(async()=>{
+  const input=$('accountBetaName'),name=input.value.trim();note('');
+  if(name===alias.textContent){note('Username unchanged.');return;}
+  if(!/^[A-Za-z][A-Za-z0-9]{2,23}$/.test(name)){note('Please choose another username (3–24 letters or numbers, starting with a letter)');input.focus();return;}
+  if(!(await confirmUsername())){input.focus();return;}
+  if(root.GridAccountBetaLocked)return;
+  await change(name);
+ });
  $('accountBetaRandomName').onclick=run(async()=>change(null));
+}
+function confirmUsername(){
+ const d=$('accountBetaUsernameConfirm'),back=$('accountBetaUsernameBack'),save=$('accountBetaUsernameSave');
+ if(!d||!d.showModal)return Promise.resolve(confirm("Your Griddi username will be visible to other players in leaderboards, multiplayer games and challenges. Choose a username that does not reveal personal information. Save new username?"));
+ return new Promise(resolve=>{
+  let settled=false;
+  const finish=choice=>{if(settled)return;settled=true;d.removeEventListener('cancel',cancel);d.removeEventListener('close',closed);back.onclick=null;save.onclick=null;if(d.open)d.close();resolve(choice);};
+  const cancel=e=>{e.preventDefault();finish(false);};
+  const closed=()=>finish(false);
+  d.addEventListener('cancel',cancel);d.addEventListener('close',closed);
+  back.disabled=false;save.disabled=false;back.onclick=()=>finish(false);save.onclick=()=>finish(true);
+  d.showModal();back.focus();
+ });
 }
 async function oauthReady(){
  if(!preview||!navigator.serviceWorker)return;
