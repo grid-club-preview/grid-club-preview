@@ -9,3 +9,6 @@ Pointer Events drag from rack to grid, move uncommitted grid tiles and return th
 
 ## 0.10.91
 From 8 December 2026 UTC, Daily v2 uses countdown scoring. Target is 85% of known full arrangement score rounded down to a multiple of 5. Signed score = target minus earned points, including 25-point full-use bonus. Play continues below zero until finish or all tiles used. Positive finish is an unsuccessful target attempt, but still a submitted Daily result; practice cannot replace it. Earlier days retain v1. Same letter sequences and grids as v1. 366 daily replays and both legacy/new simulated UI tests passed. No ranked backend or rewards added; real device testing pending.
+
+## 0.10.94
+From 9 December UTC: v3 target uses 85% of word-only witness score rounded down to five, bonus 10, three-letter minimum retained with explicit rejection. Four result rows: target, achieved (including bonus), letters used, elapsed time. Prior v1/v2 puzzles and results preserved. Future ranked leaderboard proposed: signed score ascending, elapsed time ascending as tie-break, letters used displayed. No ranked backend yet. 366 daily witnesses tested; historical replays and three UI simulations passed. Real device testing outstanding.

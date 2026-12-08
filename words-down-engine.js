@@ -1,7 +1,7 @@
 /* Words Down Daily v1. Deterministic, independent engine. */
 (function(root){
 'use strict';
-const N=6,TOTAL=15,RACK=7,BONUS=25,TARGET_START='2026-12-08';
+const N=6,TOTAL=15,RACK=7,BONUS=25,NEW_BONUS=10,TARGET_START='2026-12-08',BALANCE_START='2026-12-09';
 const SIX='PLANET SINGER SILVER BRIDGE STREAM GARDEN MARKET WINTER SUMMER FLOWER BRIGHT CANDLE PLANTS STONES PLAYER ROCKET LITTLE OCEANS BOTTLE FRIEND CAMERA ORANGE DRAGON TUNNEL RABBIT NATURE TRAVEL PURPLE MARBLE JACKET BANNER WIZARD CASTLE BASKET ANCHOR FOREST ISLAND VALLEY MEADOW PENCIL SCHOOL BUTTER CHEESE COFFEE POETRY MONKEY DONKEY PARROT TURTLE CARPET WINDOW HANDLE BUTTON POCKET TICKET LETTER PUZZLE SPRING AUTUMN SUNSET CLOUDS STARRY WONDER MEMORY WILLOW CIRCLE SQUARE RIBBON'.split(' ');
 const FIVE='PLANE TRAIN STONE WATER OCEAN PLANT CLOUD STORM EARTH BEACH RIVER GREEN BROWN WHITE BLACK LIGHT NIGHT HEART MUSIC PIANO BREAD APPLE GRAPE PEACH LEMON CHAIR TABLE HOUSE FLOOR ROOMS SHEEP HORSE TIGER EAGLE OTTER SHARK WHALE ROBIN TULIP DAISY MAPLE CEDAR FRUIT HONEY SUGAR CREAM SMILE DREAM CLOCK WATCH SHELL PEARL CORAL BRICK GLASS PAPER PAINT BRUSH GRASS FIELD STARS MOON? TRACK TRAIL TRUCK SPEED SPACE ROADS SHIPS BOATS SNAKE ZEBRA CAMEL BERRY'.split(' ').filter(w=>w.length===5&&/^[A-Z]+$/.test(w));
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
@@ -27,7 +27,7 @@ function daily(day){
   if(day>=TARGET_START){
    // Score a complete known arrangement, including both shared squares and the full-rack bonus.
    const witnessScore=BONUS+raw.reduce((sum,_,i)=>sum+weights[[...words,...second,...third][i].index],0)+weights[row*6+col]+weights[lastRow*6+col];
-   puzzle.version=2;puzzle.target=Math.floor(witnessScore*.85/5)*5;
+   if(day>=BALANCE_START){puzzle.version=3;puzzle.target=Math.floor((witnessScore-BONUS)*.85/5)*5;}else{puzzle.version=2;puzzle.target=Math.floor(witnessScore*.85/5)*5;}
   }
   return puzzle;
  }
@@ -54,14 +54,15 @@ function inspect(p,s,placements){
  if(indexes.length>1){const main=line(board,indexes[0],row?0:1);if(!indexes.every(i=>main.includes(i)))return fail('Leave no gaps in your word.');}
  if(s.commits.length&&!indexes.some(i=>[i%6>0?i-1:-1,i%6<5?i+1:-1,i-6,i+6].some(j=>j>=0&&j<36&&s.board[j])))return fail('Connect to a word already on the board.');
  const words=new Map();
- for(const i of indexes){let used=false;for(let axis=0;axis<2;axis++){const cells=line(board,i,axis);if(cells.length<2)continue;used=true;const word=cells.map(j=>board[j]).join('');if(cells.length<3||!accepted(word))return fail(word+' is not an accepted word.');words.set(axis+':'+cells[0],{word,cells,points:cells.reduce((n,j)=>n+p.weights[j],0)});}if(!used)return fail('Every new letter must form part of a word.');}
+ for(const i of indexes){let used=false;for(let axis=0;axis<2;axis++){const cells=line(board,i,axis);if(cells.length<2)continue;used=true;const word=cells.map(j=>board[j]).join('');if(cells.length<3)return fail(word+' is not an accepted word — minimum is 3 letters');if(!accepted(word))return fail(word+' is not an accepted word.');words.set(axis+':'+cells[0],{word,cells,points:cells.reduce((n,j)=>n+p.weights[j],0)});}if(!used)return fail('Every new letter must form part of a word.');}
  const list=[...words.values()];if(!list.length)return fail('Make a word of at least three letters.');
- const bonus=s.commits.reduce((n,c)=>n+c.length,0)+placements.length===TOTAL?BONUS:0;
+ const bonus=s.commits.reduce((n,c)=>n+c.length,0)+placements.length===TOTAL?bonusFor(p):0;
  return {ok:true,board,words:list,points:list.reduce((n,w)=>n+w.points,0)+bonus,bonus};
 }
 function commit(p,s,placements){const result=inspect(p,s,placements);if(!result.ok)return result;const ids=new Set(placements.map(t=>t.tile));s.board=result.board;s.rack=s.rack.filter(i=>!ids.has(i));while(s.rack.length<7&&s.cursor<15)s.rack.push(s.cursor++);s.score+=result.points;s.commits.push(placements.map(t=>({index:t.index,tile:t.tile})));if(!s.rack.length&&s.cursor===15)s.finished=true;return result;}
 function replay(p,commits){if(!Array.isArray(commits)||commits.length>15)throw Error('Invalid history');const s=create(p);for(const c of commits){if(!commit(p,s,c).ok)throw Error('Invalid committed word');}return s;}
-const finalScore=(p,s)=>p.version===2?p.target-s.score:s.score;
-const achieved=(p,s)=>p.version===2?finalScore(p,s)<=0:true;
-root.WordsDownEngine=Object.freeze({daily,create,inspect,commit,replay,finalScore,achieved,TARGET_START,BONUS,TOTAL});
+const bonusFor=p=>p.version>=3?NEW_BONUS:BONUS;
+const finalScore=(p,s)=>p.version>=2?p.target-s.score:s.score;
+const achieved=(p,s)=>p.version>=2?finalScore(p,s)<=0:true;
+root.WordsDownEngine=Object.freeze({daily,create,inspect,commit,replay,finalScore,achieved,bonusFor,TARGET_START,BALANCE_START,BONUS,TOTAL});
 })(globalThis);
