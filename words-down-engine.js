@@ -1,7 +1,7 @@
 /* Words Down Daily v1. Deterministic, independent engine. */
 (function(root){
 'use strict';
-const N=6,TOTAL=15,RACK=7,BONUS=25,NEW_BONUS=10,TARGET_START='2026-12-08',BALANCE_START='2026-12-09';
+const N=6,TOTAL=15,RACK=7,BONUS=25,NEW_BONUS=0,TARGET_START='2026-12-08',BALANCE_START='2026-12-09';
 const SIX='PLANET SINGER SILVER BRIDGE STREAM GARDEN MARKET WINTER SUMMER FLOWER BRIGHT CANDLE PLANTS STONES PLAYER ROCKET LITTLE OCEANS BOTTLE FRIEND CAMERA ORANGE DRAGON TUNNEL RABBIT NATURE TRAVEL PURPLE MARBLE JACKET BANNER WIZARD CASTLE BASKET ANCHOR FOREST ISLAND VALLEY MEADOW PENCIL SCHOOL BUTTER CHEESE COFFEE POETRY MONKEY DONKEY PARROT TURTLE CARPET WINDOW HANDLE BUTTON POCKET TICKET LETTER PUZZLE SPRING AUTUMN SUNSET CLOUDS STARRY WONDER MEMORY WILLOW CIRCLE SQUARE RIBBON'.split(' ');
 const FIVE='PLANE TRAIN STONE WATER OCEAN PLANT CLOUD STORM EARTH BEACH RIVER GREEN BROWN WHITE BLACK LIGHT NIGHT HEART MUSIC PIANO BREAD APPLE GRAPE PEACH LEMON CHAIR TABLE HOUSE FLOOR ROOMS SHEEP HORSE TIGER EAGLE OTTER SHARK WHALE ROBIN TULIP DAISY MAPLE CEDAR FRUIT HONEY SUGAR CREAM SMILE DREAM CLOCK WATCH SHELL PEARL CORAL BRICK GLASS PAPER PAINT BRUSH GRASS FIELD STARS MOON? TRACK TRAIL TRUCK SPEED SPACE ROADS SHIPS BOATS SNAKE ZEBRA CAMEL BERRY'.split(' ').filter(w=>w.length===5&&/^[A-Z]+$/.test(w));
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
@@ -25,9 +25,9 @@ function daily(day){
   const weights=shuffle([5,5,5,5,3,3,3,3,3,3,3,3,2,2,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1],r);
   const puzzle={version:1,day,letters,weights,witness:[words,second,third]};
   if(day>=TARGET_START){
-   // Score a complete known arrangement, including both shared squares and the full-rack bonus.
-   const witnessScore=BONUS+raw.reduce((sum,_,i)=>sum+weights[[...words,...second,...third][i].index],0)+weights[row*6+col]+weights[lastRow*6+col];
-   if(day>=BALANCE_START){puzzle.version=3;puzzle.target=Math.floor((witnessScore-BONUS)*.85/5)*5;}else{puzzle.version=2;puzzle.target=Math.floor(witnessScore*.85/5)*5;}
+   // Score a complete known arrangement, including both shared squares. Legacy v2 includes its original bonus.
+   const witnessScore=raw.reduce((sum,_,i)=>sum+weights[[...words,...second,...third][i].index],0)+weights[row*6+col]+weights[lastRow*6+col];
+   if(day>=BALANCE_START){puzzle.version=3;puzzle.target=Math.floor(witnessScore*.85/5)*5;}else{puzzle.version=2;puzzle.target=Math.floor((witnessScore+BONUS)*.85/5)*5;}
   }
   return puzzle;
  }
@@ -64,5 +64,8 @@ function replay(p,commits){if(!Array.isArray(commits)||commits.length>15)throw E
 const bonusFor=p=>p.version>=3?NEW_BONUS:BONUS;
 const finalScore=(p,s)=>p.version>=2?p.target-s.score:s.score;
 const achieved=(p,s)=>p.version>=2?finalScore(p,s)<=0:true;
-root.WordsDownEngine=Object.freeze({daily,create,inspect,commit,replay,finalScore,achieved,bonusFor,TARGET_START,BALANCE_START,BONUS,TOTAL});
+// Future ranked play: only completed, successful, bonus-free results are eligible.
+const isRankable=r=>r?.version>=3&&r.completed===true&&r.achieved===true&&Number.isInteger(r.used)&&r.used>=3&&r.used<=TOTAL&&Number.isFinite(r.earnedPoints)&&Number.isFinite(r.target)&&r.earnedPoints>=r.target&&Number.isFinite(r.elapsed)&&r.elapsed>=0;
+const compareRankedResults=(a,b)=>a.used-b.used||b.earnedPoints-a.earnedPoints||a.elapsed-b.elapsed;
+root.WordsDownEngine=Object.freeze({isRankable,compareRankedResults,daily,create,inspect,commit,replay,finalScore,achieved,bonusFor,TARGET_START,BALANCE_START,BONUS,TOTAL});
 })(globalThis);
