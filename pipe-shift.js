@@ -850,13 +850,13 @@ function slide(from,to){
      progress.daily[dailyDay]={completed:true,moves,events:dailyTrace.map(x=>({...x})),
       sync:dailyServerAttemptId?'pending':'local',serverAttemptId:dailyServerAttemptId,
       verified:false,day:dailyDay};
-     const award=serverWallet()?null:credits?.award('club:pipe:daily:'+dailyDay,10,'pipe-daily');
+     const award=serverWallet()||credits?.weeklyMode?.(dailyDay)?null:credits?.award('club:pipe:daily:'+dailyDay,10,'pipe-daily');
      creditReward.daily=award?.awarded||0;
      creditReward.saveFailed ||= !!award?.saveFailed;
    }
    delete progress.active[activeKey()];save();
    const show=(pending=null)=>{if(won&&section==='game'){render(check.flow);flowTimer=setTimeout(()=>{flowTimer=null;if(won&&section==='game')victory(pending);},950);}};
-   if(serverWallet()&&mode==='daily'&&!dailyPractice){const id=attemptId,day=dailyDay;creditPending=true;const pending=(async()=>{try{const submitted=await submitDaily();if(!progress.daily[day]?.verified)return {reward:0,pending:progress.daily[day]?.sync==='pending'};const reply=submitted?.walletReward??await credits.verifiedDaily('pipe',day);if(id===attemptId){creditReward.daily=reply.reward||0;creditReward.saveFailed ||= !!reply.pending;}return reply;}catch(_){return {reward:0,pending:true};}finally{creditPending=false;}})();show(pending);}
+   if(serverWallet()&&mode==='daily'&&!dailyPractice){const id=attemptId,day=dailyDay;creditPending=true;const pending=(async()=>{try{const submitted=await submitDaily();if(!progress.daily[day]?.verified)return {reward:0,pending:progress.daily[day]?.sync==='pending'};const reply=submitted?.walletReward??await credits.verifiedDaily('pipe',day);if(id===attemptId){creditReward.daily=credits?.weeklyMode?.(day)?0:reply.reward||0;creditReward.saveFailed ||= !!reply.pending;}return reply;}catch(_){return {reward:0,pending:true};}finally{creditPending=false;}})();show(pending);}
    else if(serverWallet()&&mode==='levels'){const id=attemptId,n=currentLevel,trace=campaignTrace.slice();creditPending=true;root.inert=true;void(async()=>{try{const reply=await credits.verifyStage('pipe',n,{events:trace});if(id===attemptId){creditReward.stage=reply.already?0:reply.reward||0;creditReward.saveFailed ||= !!reply.pending;}}finally{creditPending=false;root.inert=false;if(id===attemptId&&!globalThis.GridAccountBetaLocked)show();}})();}
    else{if(mode==='daily'&&!dailyPractice)void submitDaily();show();}
  }else if(moveLimit!==null&&moves>=moveLimit){timeout('moves');}

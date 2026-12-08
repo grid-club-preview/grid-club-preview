@@ -294,7 +294,7 @@ function finishDaily(run){
  const final=meta.index===2,total=tripleTotal(dailyRun.stages);
  if(final){dailyRun.completed=true;dailyRun.verified=false;}
  const saved=storeDaily(dailyRun);
- if(final&&!dailyRun.practice&&saved&&!serverWallet()){const amount=[0,3,6,10][total.rescues];if(amount){const award=globalThis.GridClubCredits?.award('club:word:daily:'+meta.day,amount,'word-daily');dailyRun.credits=award?.awarded||0;storeDaily(dailyRun);}}
+ if(final&&!dailyRun.practice&&saved&&!serverWallet()&&!credits?.weeklyMode?.(meta.day)){const amount=[0,3,6,10][total.rescues];if(amount){const award=globalThis.GridClubCredits?.award('club:word:daily:'+meta.day,amount,'word-daily');dailyRun.credits=award?.awarded||0;storeDaily(dailyRun);}}
  $('wrResultCampaignNote').hidden=false;$('wrResultCampaignNote').textContent=total.rescues+'/'+(meta.index+1)+' saved · '+total.score+' total points';
  $('wrTryAgain').textContent='Continue ›';if(final)$('wrResultModes').textContent='View results';
  if(dailyRun.practice||!dailyRun.eligible||!run.rankEligible||!run.dailyRanked){dailyRun.eligible=false;dailyRun.rankReason ||= run.rankReason||'No verified online session.';storeDaily(dailyRun);return;}
@@ -308,7 +308,7 @@ async function retryDailyPending(){
    const payload=active.pending,submit=()=>globalThis.GridRanked.call('word_daily_submit',payload);
    const reply=await Promise.race([submit().catch(()=>submit()),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Connection timeout')),12000);})]);
    if(reply.verified!==true)throw Error('HTTP 409 · Not verified');
-   if(payload.index===2){active.verified=true;if(serverWallet()){const reward=reply.walletReward??await credits.verifiedDaily('word',active.day);active.credits=reward.reward||0;active.creditPending=!!reward.pending;}}
+   if(payload.index===2){active.verified=true;if(serverWallet()){const reward=reply.walletReward??await credits.verifiedDaily('word',active.day);active.credits=credits?.weeklyMode?.(active.day)?0:reward.reward||0;active.creditPending=!!reward.pending;}}
    delete active.pending;
  }catch(error){
    const detail=String(error?.message||error);
@@ -317,7 +317,7 @@ async function retryDailyPending(){
 }
 
 let vaultAnimation=false;
-function vaultPending(){return !!(state?.daily&&dailyRun?.completed&&!dailyRun.practice&&dailyRun.credits&&!dailyRun.vaultFilled);}
+function vaultPending(){return !!(state?.daily&&!credits?.weeklyMode?.(dailyRun?.day)&&dailyRun?.completed&&!dailyRun.practice&&dailyRun.credits&&!dailyRun.vaultFilled);}
 function showWallet(){ $('wrWallet').textContent='◉ '+Math.max(0,balance()-(vaultPending()?dailyRun.credits:0));}
 function viewTriple(){
  const panel=$('wrTripleResults'),show=panel.hidden;panel.hidden=!show;
