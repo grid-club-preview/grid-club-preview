@@ -78,6 +78,37 @@ function sync(now){
  }
  if(events.length)paint();
 }
+const POWER_LABELS=Object.freeze({offensive:'Stone',defensive:'Gather',rainbow:'Clear row',shuffle:'Shuffle',shuffleAttack:'Attack Shuffle',medusa:'Medusa'});
+const POWER_SYMBOLS=Object.freeze({offensive:'⚡',defensive:'↻',rainbow:'★',shuffle:'⇄',shuffleAttack:'⇄↑',medusa:'🐍'});
+let renderedPowerState=null,renderedPowers=[];
+function paintVault(){
+ const vault=$('twVault'),label=$('twPowerName'),powers=state?.vault||[],top=powers.at(-1),sameState=state===renderedPowerState;
+ const changed=!sameState||powers.length!==renderedPowers.length||powers.some((p,i)=>p!==renderedPowers[i]);
+ // Compare object identity, not colour or stack size: equal-looking new powers and full-bank
+ // replacements still pulse; using a power and revealing an older one does not.
+ if(changed){
+  const collected=sameState&&!!top&&!renderedPowers.includes(top)&&phase==='playing';
+  vault.replaceChildren();
+  for(let i=0;i<E.MAX_POWERS;i++){
+   const el=doc.createElement('div'),p=powers[i-(E.MAX_POWERS-powers.length)],next=!!p&&i===E.MAX_POWERS-1;
+   el.className='twPower'+(p?(p.type==='rainbow'?' rainbow':' kind'+p.kind+(p.type==='medusa'?' medusaPower':p.type==='shuffleAttack'?' shuffleTile shuffleAttackTile':p.type==='shuffle'?' shuffleTile':'')):' vacant')+(next?' available':'')+(next&&collected?' twPowerCollected':'');
+   el.textContent=p?POWER_SYMBOLS[p.type]:'·';
+   if(p)el.setAttribute('aria-label',(POWER_LABELS[p.type]||p.type)+' '+E.LETTERS[p.kind]+(next?', next power':''));
+   vault.append(el);
+  }
+  renderedPowerState=state;renderedPowers=powers.slice();
+ }
+ const name=top?POWER_LABELS[top.type]||'Power':'';
+ if(label.textContent!==name)label.textContent=name;
+ label.classList.toggle('twPowerNameReady',!!stackTarget());
+}
+
+function updateResultActions(ms=T.read()){
+ const replay=$('twReplay'),low=ms<MIN_TIME;
+ replay.hidden=phase!=='over';replay.disabled=low||!ready();
+ replay.title=low?minimumNotice:'';
+ $('twAdd').hidden=phase!=='over';
+}
 function paint(){
  doc.documentElement?.classList.toggle('twGameActive',inGame());if(!inGame()){lastTouch=null;boardSwipe=null;}
  board.classList?.toggle('twExplosionActive',inGame()&&!!state?.attack);mini.classList?.toggle('twExplosionActive',inGame()&&!!duel&&duel.players[1].attack>0);
@@ -86,17 +117,16 @@ function paint(){
  $('twOpponent').hidden=!duel;$('twPowersPanel').hidden=mode==='towers';$('twGame').className=duel?'twDuel':mode==='towers'?'twClassic':'';resizeGame();
  for(const id of ['twStart','twPowerStart','twDuelStart','twAttackTest'])$(id).disabled=!ready();$('twMenuAdd').hidden=ms>=MIN_TIME||paused;
  for(const id of ['twLeft','twRight','twRotate','twDrop'])$(id).disabled=!!effect||paused||phase!=='playing';
- $('twReplay').hidden=phase!=='over';$('twReplay').disabled=!ready();$('twAdd').hidden=ms>=MIN_TIME;
+ updateResultActions(ms);
  if(!state)return;
  const landing=E.landing(state),wave=effect?.waves[effect.index],display=wave?(effect.stage==='flash'?wave.before:wave.after):state.board;
  cells.forEach((el,i)=>{const r=Math.floor(i/E.W),c=i%E.W,a=effect?null:state.active;let v=display[r][c],extra='';if(wave&&effect.stage==='flash'&&wave.cells.includes(i))extra=wave.wordCells.includes(i)?'spellClear':wave.explosionCells.includes(i)?'blastClear':'colourClear';if(!v&&a&&c===a.col&&r>=landing&&r<landing+3){v=a.tiles[r-landing];extra='landing';}if(a&&c===a.col&&r>=a.row&&r<a.row+3){v=a.tiles[r-a.row];extra='falling';}tile(el,v,extra);});
  $('twNext').replaceChildren();state.next.forEach(v=>{const el=doc.createElement('div');tile(el,v);$('twNext').append(el);});
- $('twVault').replaceChildren();const symbols={offensive:'⚡',defensive:'↻',rainbow:'★',shuffle:'⇄',shuffleAttack:'⇄↑',medusa:'🐍'};
- for(let i=0;i<E.MAX_POWERS;i++){const el=doc.createElement('div'),p=state.vault[i-(E.MAX_POWERS-state.vault.length)];el.className='twPower'+(p?(p.type==='rainbow'?' rainbow':' kind'+p.kind+(p.type==='medusa'?' medusaPower':p.type==='shuffleAttack'?' shuffleTile shuffleAttackTile':p.type==='shuffle'?' shuffleTile':'')):' vacant')+(p&&i===E.MAX_POWERS-1?' available':'');el.textContent=p?symbols[p.type]:'·';if(p)el.setAttribute('aria-label',(p.type==='shuffleAttack'?'Attacking shuffle':p.type==='shuffle'?'Defensive shuffle':p.type)+' '+E.LETTERS[p.kind]+(i===E.MAX_POWERS-1?', next power':''));$('twVault').append(el);}
+ paintVault();
  const conduit=$('twPowerLink');conduit.hidden=mode==='towers';conduit.classList?.toggle('twEnergised',!!powerTravel);if(powerTravel)conduit.style.setProperty?.('--power-color',powerTravel.color);
  $('twAttack').disabled=!canUse('opponent');$('twDefend').disabled=!canUse('self');
  const vault=$('twVault'),target=stackTarget();vault.setAttribute('aria-disabled',String(!target));vault.tabIndex=target?0:-1;
- vault.setAttribute('aria-label',target?'Use next power'+(target==='opponent'?' against opponent':''):'Power stack. No usable power');
+ vault.setAttribute('aria-label',target?'Use '+(POWER_LABELS[state.vault.at(-1)?.type]||'next power')+(target==='opponent'?' against opponent':''):'Power stack. No usable power');
  const now=performance.now();$('twFeedback').textContent=(now<noticeUntil?notice:wave?(wave.words?'GRIDDI explosion!':wave.power?'Rainbow row clear!':''):'')+(state.attack?' · '+(duel?'Explosion':'Bonus')+' · '+state.attack+' moves':'');
 }
 function finish(reason=''){if(phase!=='playing'&&phase!=='countdown')return;phase='over';effect=null;hold=null;powerTravel=null;releaseGame();state.active=null;goUntil=0;
@@ -223,7 +253,7 @@ setInterval(()=>{if(paused||leasePending||root.GridAccountBetaLocked)return;if(p
  if(hold&&hold.placed===state.placed&&now>=hold.next){hold.next=now+E.interval(state)/3;last=now;act('step');}
  else if(!hold&&now-last>=E.interval(state)){last=now;act('step');}
  if(noticeUntil&&now>=noticeUntil){noticeUntil=0;paint();}
- }else{for(const id of ['twStart','twPowerStart','twDuelStart','twAttackTest'])$(id).disabled=!ready();$('twMenuAdd').hidden=T.read()>=MIN_TIME;$('twReplay').hidden=phase!=='over';$('twReplay').disabled=!ready();$('twAdd').hidden=T.read()>=MIN_TIME;}},40);
+ }else{for(const id of ['twStart','twPowerStart','twDuelStart','twAttackTest'])$(id).disabled=!ready();$('twMenuAdd').hidden=T.read()>=MIN_TIME;updateResultActions();}},40);
 paint();
 if(server)setInterval(()=>{if(!doc.hidden&&!inGame()&&!leasePending&&!leaseEnding&&!root.GridAccountBetaLocked)void T.profile().then(paint).catch(()=>{});},15000);
   // One automatic play per document. Tapping or keyboard activation replays it.
