@@ -59,8 +59,8 @@ async function win(){
  if(verified)void root.GridRanked.call('zero_level_submit',{attemptId:verified.id,cells:verified.cells}).catch(()=>{});data.done[s.id]={elapsed:Math.round(active.elapsed),retries:active.retries};
  const levelDone=STAGES.filter(x=>x.level===s.level).every(x=>data.done[x.id]);
  if(!save()){notice('Progress could not be saved.');return;}
- if(serverWallet()){const original=active;busy=true;render();notice('Confirming completion…');try{const result=await credits.verifyStage('zero',s.id,{attempt:original.attempt,cells:original.campaignCells});if(active!==original||root.GridAccountBetaLocked)return;if(levelDone&&!result.already&&result.reward){data.pendingReward={level:s.level,earned:result.reward};save();}if(result.pending)notice('Credit verification pending.');}finally{busy=false;}if(data.pendingReward){showReward();return;}wallet();render();return;}
- if(levelDone){const a=credits?.awardLevel?.('zero',s.level);if(a?.awarded){data.pendingReward={level:s.level,earned:a.awarded};save();}if(data.pendingReward){showReward();return;}}
+ if(serverWallet()){const original=active;busy=true;render();notice('Confirming completion…');try{const result=await credits.verifyStage('zero',s.id,{attempt:original.attempt,cells:original.campaignCells});if(active!==original||root.GridAccountBetaLocked)return;if(levelDone&&!result.pending){const earned=result.already?0:Math.max(0,Number(result.reward)||0);data.pendingReward={level:s.level,earned,collected:!earned};save();}if(result.pending)notice('Credit verification pending.');}finally{busy=false;}if(data.pendingReward){showReward();return;}wallet();render();return;}
+ if(levelDone){const a=credits?.awardLevel?.('zero',s.level);if(a&&!a.saveFailed){const earned=a.awarded||0;data.pendingReward={level:s.level,earned,collected:!earned};save();}if(data.pendingReward){showReward();return;}}
  render();
 }
 function render(){
