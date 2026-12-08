@@ -8,7 +8,7 @@ const tile=(kind,charged=false,spin=false)=>({kind,charged:!!charged,spin:!!char
 const snapshot=board=>board.map(row=>row.map(v=>v?{...v}:null));
 const letter=v=>v&&!v.stone?LETTERS[v.kind]:null;
 function random(s,key='seed'){s[key]=(Math.imul(s[key],1664525)+1013904223)>>>0;return s[key]/4294967296;}
-function piece(s){return Array.from({length:3},()=>{const kind=Math.floor(random(s,'pieceSeed')*6),roll=random(s,'pieceSeed');if(s.mode==='towers')return tile(kind);const rare=1/150,medusa=s.mode==='duel'?rare:0;if(roll<rare)return {...tile(0),rainbow:true};if(roll<rare+medusa)return {...tile(kind),medusa:true};if(roll<2*rare+medusa)return {...tile(kind),shuffle:true};const adjusted=roll-(2*rare+medusa);return tile(kind,adjusted<.07,s.mode==='power'||adjusted<.035);});}
+function piece(s){return Array.from({length:3},()=>{const kind=Math.floor(random(s,'pieceSeed')*6),roll=random(s,'pieceSeed');if(s.mode==='towers')return tile(kind);const rare=1/150,medusa=s.mode==='duel'?rare:0;if(roll<rare)return {...tile(0),rainbow:true};if(roll<rare+medusa)return {...tile(kind),medusa:true};if(roll<2*rare+medusa)return {...tile(kind),shuffle:true,...(s.mode==='duel'&&roll>=1.5*rare+medusa?{shuffleAttack:true}:{})};const adjusted=roll-(2*rare+medusa);return tile(kind,adjusted<.07,s.mode==='power'||adjusted<.035);});}
 function pushPower(s,p){s.vault.push(p);if(s.vault.length>MAX_POWERS)s.vault.shift();}
 function matches(board){
  const cells=new Set(),wordCells=new Set();let words=0;
@@ -30,7 +30,7 @@ function matches(board){
  return {cells:[...cells].sort((a,b)=>a-b),wordCells:[...wordCells],words};
 }
 function gravity(board){const moves=[];for(let c=0;c<W;c++){let target=H-1;for(let r=H-1;r>=0;r--)if(board[r][c]){const v=board[r][c];board[r][c]=null;board[target][c]=v;if(target!==r)moves.push({from:r*W+c,to:target*W+c,rows:target-r});target--;}while(target>=0)board[target--][c]=null;}return moves;}
-function collect(s,v){if(s.mode==='towers'||v.stone)return;if(v.rainbow)pushPower(s,{type:'rainbow',kind:0});else if(v.medusa&&s.mode==='duel')pushPower(s,{type:'medusa',kind:v.kind});else if(v.shuffle)pushPower(s,{type:'shuffle',kind:v.kind});else if(v.charged)pushPower(s,{type:v.spin||s.mode==='power'?'defensive':'offensive',kind:v.kind});}
+function collect(s,v){if(s.mode==='towers'||v.stone)return;if(v.rainbow)pushPower(s,{type:'rainbow',kind:0});else if(v.medusa&&s.mode==='duel')pushPower(s,{type:'medusa',kind:v.kind});else if(v.shuffle)pushPower(s,{type:s.mode==='duel'&&v.shuffleAttack?'shuffleAttack':'shuffle',kind:v.kind});else if(v.charged)pushPower(s,{type:v.spin||s.mode==='power'?'defensive':'offensive',kind:v.kind});}
 function resolve(s,source='manual'){
  const waves=[],startedActive=s.attack>0;while(true){const m=matches(s.board);if(!m.cells.length)break;
   const before=snapshot(s.board),explosionCells=[],excluded=new Set(m.cells),wordSet=new Set(m.wordCells),ordinary=m.cells.filter(i=>!wordSet.has(i)),active=s.attack>0;
@@ -79,7 +79,8 @@ function canShuffle(s){return !!s&&s.status==='playing'&&new Set(coords(s,v=>!v.
 function shuffleBoard(s,source='power'){if(!canShuffle(s))return false;const indices=coords(s,v=>!v.stone),tiles=indices.map(i=>at(s,i)),original=tiles.slice();for(let i=tiles.length-1;i>0;i--){const j=Math.floor(random(s)*(i+1));[tiles[i],tiles[j]]=[tiles[j],tiles[i]];}if(tiles.every((v,i)=>v.kind===original[i].kind)){const k=tiles.findIndex(v=>v.kind!==tiles[0].kind);[tiles[0],tiles[k]]=[tiles[k],tiles[0]];}indices.forEach((i,k)=>put(s,i,tiles[k]));resolve(s,source);protectActive(s);return true;}
 function canPower(s,opponent=null,target='self'){if(s.status!=='playing'||!s.vault.length)return false;const p=s.vault.at(-1);
  if(p.type==='medusa')return s.mode==='duel'&&!!opponent&&opponent.status==='playing'&&opponent.board[0].some(v=>!v);
- if(p.type==='shuffle')return canShuffle(target==='opponent'?opponent:s);
+ if(p.type==='shuffle')return target==='self'&&canShuffle(s);
+ if(p.type==='shuffleAttack')return s.mode==='duel'&&target==='opponent'&&canShuffle(opponent);
  if(p.type==='rainbow')return s.board[H-1].some(Boolean);
  if(p.type==='offensive')return !!opponent&&coords(opponent,v=>!v.stone&&v.kind===p.kind).length>0;
  return p.type==='defensive'&&!!clusterPlan(s,p.kind);
@@ -89,7 +90,8 @@ function usePower(s,opponent=null,target='self'){
  if(!canPower(s,opponent,target))return false;const p=s.vault.pop();s.waves=[];
  if(p.type==='offensive')return {type:'stone',kind:p.kind};
  if(p.type==='medusa')return {type:'medusa',kind:p.kind};
- if(p.type==='shuffle'){if(target==='opponent')return {type:'shuffleAttack',kind:p.kind};shuffleBoard(s);return {type:'shuffle',kind:p.kind};}
+ if(p.type==='shuffleAttack')return {type:'shuffleAttack',kind:p.kind};
+ if(p.type==='shuffle'){shuffleBoard(s);return {type:'shuffle',kind:p.kind};}
  if(p.type==='rainbow'){const before=snapshot(s.board),cells=[];for(let c=0;c<W;c++)if(s.board[H-1][c]){cells.push((H-1)*W+c);s.board[H-1][c]=null;}s.score+=cells.length*10;s.cleared+=cells.length;const moves=gravity(s.board),wave={count:cells.length,words:0,power:true,cells,wordCells:cells,explosionCells:[],before,after:snapshot(s.board),moves};resolve(s,'power');s.waves.unshift(wave);}
  else{const plan=clusterPlan(s,p.kind);for(let k=0;k<plan.missing.length;k++){const to=plan.missing[k],from=plan.donors[k],v=at(s,to);put(s,to,at(s,from));put(s,from,v);}resolve(s,'power');}
  protectActive(s);return {type:p.type,kind:p.kind};
@@ -98,9 +100,9 @@ function usePower(s,opponent=null,target='self'){
 function landMedusa(s){if(s.status!=='playing')return {index:-1,cells:[]};const cols=Array.from({length:W},(_,c)=>c).filter(c=>!s.board[0][c]);if(!cols.length){s.status='over';s.active=null;s.waves=[];return {index:-1,cells:[]};}const c=cols[Math.floor(random(s)*cols.length)];let r=H-1;while(s.board[r][c])r--;const index=r*W+c,cells=[];s.board[r][c]={kind:0,stone:true};for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){const y=r+dr,x=c+dc;if(valid(y,x)&&s.board[y][x]&&!s.board[y][x].stone){s.board[y][x]={kind:0,stone:true};cells.push(y*W+x);}}s.waves=[];protectActive(s);return {index,cells};}
 // Retain the opening pace; accelerate progressively at 90s and 120s without jumps.
 const interval=s=>{const ms=Math.max(0,Number(s.elapsed)||0);const standard=Math.max(350,ms<=60000?850-ms*.0025:ms<=90000?700-(ms-60000)*.0019:ms<=120000?643-(ms-90000)*.0028:559-(ms-120000)*.0035);return s.mode==='power'&&ms>180000?Math.max(300,350-(ms-180000)/600):standard;};
-const ALPHABET='.012345abcdefABCDEF#*ghijklmnopqr';
-function encode(b){return b.flat().map(v=>!v?'.':v.stone?'#':v.rainbow?'*':v.medusa?'mnopqr'[v.kind]:v.shuffle?'ghijkl'[v.kind]:v.charged?(v.spin?'ABCDEF':'abcdef')[v.kind]:String(v.kind)).join('');}
-function decode(code){if(typeof code!=='string'||code.length!==W*H||[...code].some(c=>!ALPHABET.includes(c)))throw Error('Invalid tower snapshot');return Array.from({length:H},(_,r)=>Array.from({length:W},(_,c)=>{const v=code[r*W+c];return v==='.'?null:v==='#'?{kind:0,stone:true}:v==='*'?{...tile(0),rainbow:true}:/[m-r]/.test(v)?{...tile(v.charCodeAt(0)-109),medusa:true}:/[g-l]/.test(v)?{...tile(v.charCodeAt(0)-103),shuffle:true}:/[A-F]/.test(v)?tile(v.charCodeAt(0)-65,true,true):/[a-f]/.test(v)?tile(v.charCodeAt(0)-97,true):tile(Number(v));}));}
+const ALPHABET='.012345abcdefABCDEF#*ghijklmnopqrSTUVWX';
+function encode(b){return b.flat().map(v=>!v?'.':v.stone?'#':v.rainbow?'*':v.medusa?'mnopqr'[v.kind]:v.shuffle?(v.shuffleAttack?'STUVWX':'ghijkl')[v.kind]:v.charged?(v.spin?'ABCDEF':'abcdef')[v.kind]:String(v.kind)).join('');}
+function decode(code){if(typeof code!=='string'||code.length!==W*H||[...code].some(c=>!ALPHABET.includes(c)))throw Error('Invalid tower snapshot');return Array.from({length:H},(_,r)=>Array.from({length:W},(_,c)=>{const v=code[r*W+c];return v==='.'?null:v==='#'?{kind:0,stone:true}:v==='*'?{...tile(0),rainbow:true}:/[m-r]/.test(v)?{...tile(v.charCodeAt(0)-109),medusa:true}:/[S-X]/.test(v)?{...tile(v.charCodeAt(0)-83),shuffle:true,shuffleAttack:true}:/[g-l]/.test(v)?{...tile(v.charCodeAt(0)-103),shuffle:true}:/[A-F]/.test(v)?tile(v.charCodeAt(0)-65,true,true):/[a-f]/.test(v)?tile(v.charCodeAt(0)-97,true):tile(Number(v));}));}
 function nearWord(board){for(let r=0;r<H;r++)for(let c=0;c<W;c++)for(const [dr,dc] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){let hits=0,holes=0;for(let i=0;i<6;i++){const y=r+i*dr,x=c+i*dc;if(!valid(y,x)){hits=-99;break;}const v=board[y][x];if(!v)holes++;else if(letter(v)==='GRIDDI'[i])hits++;else{hits=-99;break;}}if(hits===5&&holes===1)return true;}return false;}
 function packet(s,seq=0){return {q:seq,b:encode(s.board),n:s.placed,a:s.attack>0?1:0,g:s.words,p:s.vault.length,o:s.status==='over'?1:0,w:s.waves.filter(w=>w.words).map(w=>({b:encode(w.before),c:w.wordCells,x:w.explosionCells,m:w.words})),h:nearWord(s.board)?1:0};}
 function createDuel(seed=Date.now()){return {players:[create(seed,'duel'),create(seed,'duel')],events:[],seq:0,pending:[],elapsed:0,result:null};}
