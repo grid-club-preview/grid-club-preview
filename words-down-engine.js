@@ -67,21 +67,23 @@ function commit(p,s,placements){const result=inspect(p,s,placements);if(!result.
 function replay(p,commits){if(!Array.isArray(commits)||commits.length>15)throw Error('Invalid history');const s=create(p);for(const c of commits){if(!commit(p,s,c).ok)throw Error('Invalid committed word');}return s;}
 const bonusFor=p=>p.version>=3?NEW_BONUS:BONUS;
 const LEVELS=Object.freeze([
- {name:'First words',reward:0,ratio:.50,budget:15,blocked:0},
- {name:'Making connections',reward:0,ratio:.65,budget:15,blocked:0},
- {name:'Every point counts',reward:2,ratio:.85,budget:15,blocked:0},
- {name:'Less is more',reward:2,ratio:.85,budget:12,blocked:0},
- {name:'Restricted grid',reward:5,ratio:.95,budget:12,blocked:4},
- {name:'Word efficiency',reward:10,ratio:1,budget:11,blocked:7}
+ {name:'First words',reward:0,stages:3,ratio:.85,budget:15,blocked:0},
+ {name:'Making connections',reward:0,stages:3,ratio:.90,budget:15,blocked:0},
+ {name:'Every point counts',reward:2,stages:5,ratio:.95,budget:15,blocked:0},
+ {name:'Less is more',reward:2,stages:4,ratio:.95,budget:12,blocked:0},
+ {name:'Restricted grid',reward:5,stages:6,ratio:1,budget:12,blocked:4},
+ {name:'Word efficiency',reward:10,stages:4,ratio:1,budget:11,blocked:7}
 ]);
 function witnessState(p,limit=TOTAL){const s=create(p);for(const word of p.witness){if(s.commits.reduce((n,c)=>n+c.length,0)+word.length>limit)break;const rack=s.rack.slice();const moves=word.map(t=>{const i=rack.findIndex(id=>p.letters[id]===t.letter);if(i<0)throw Error('Missing witness tile');return {index:t.index,tile:rack.splice(i,1)[0]};});if(!commit(p,s,moves).ok)throw Error('Invalid witness');}return s;}
 function tuned(seed,ratio,budget,blocked,mode){const p=generate('2026-12-09',seed);p.mode=mode;p.maxLetters=budget;p.blocked=[];if(mode==='free'&&ratio===.50){const low=shuffle(p.weights.map((v,i)=>v<3?i:-1).filter(i=>i>=0),rng(hash(seed+':easy-values')));for(const i of low.slice(0,8))p.weights[i]=3;}if(mode==='free'&&ratio===1){const high=shuffle(p.weights.map((v,i)=>v>=3?i:-1).filter(i=>i>=0),rng(hash(seed+':hard-values')));for(const i of high.slice(0,6))p.weights[i]=2;}const witness=witnessState(p,budget);p.target=Math.max(5,Math.floor(witness.score*ratio/5)*5);if(blocked){const occupied=new Set(p.witness.flat().map(t=>t.index));p.blocked=shuffle(Array.from({length:36},(_,i)=>i).filter(i=>!occupied.has(i)),rng(hash(seed+':walls'))).slice(0,blocked);}return p;}
 function free(seed,tier){if(!['easy','medium','hard'].includes(tier)||typeof seed!=='string'||seed.length>100)throw Error('Invalid free puzzle');return tuned('words-down-free-v1:'+tier+':'+seed,{easy:.50,medium:.85,hard:1}[tier],15,tier==='hard'?4:0,'free');}
-function level(n,stage){if(!Number.isInteger(n)||n<1||n>LEVELS.length||!Number.isInteger(stage)||stage<1||stage>3)throw Error('Invalid level');const l=LEVELS[n-1];const p=tuned('words-down-level-v1:'+n+':'+stage,l.ratio,l.budget,l.blocked,'level');p.level=n;p.stage=stage;return p;}
+// An opening move can score at most the highest complete row or column.
+function openingCeiling(p){return Math.max(...Array.from({length:6},(_,i)=>p.weights.slice(i*6,i*6+6).reduce((a,b)=>a+b,0)),...Array.from({length:6},(_,i)=>Array.from({length:6},(_,j)=>p.weights[j*6+i]).reduce((a,b)=>a+b,0)));}
+function level(n,stage){const l=LEVELS[n-1];if(!Number.isInteger(n)||!l||!Number.isInteger(stage)||stage<1||stage>l.stages)throw Error('Invalid level');for(let attempt=0;attempt<100;attempt++){const p=tuned('words-down-level-v1:'+n+':'+stage+(attempt?':retry:'+attempt:''),l.ratio,l.budget,l.blocked,'level'),max=openingCeiling(p),w=witnessState(p,l.budget);if(w.score<=max)continue;p.target=Math.max(p.target,max+1);p.level=n;p.stage=stage;return p;}throw Error('No solvable multi-word level');}
 const finalScore=(p,s)=>p.version>=2?p.target-s.score:s.score;
 const achieved=(p,s)=>p.version>=2?finalScore(p,s)<=0:true;
 // Future ranked play: only completed, successful, bonus-free results are eligible.
 const isRankable=r=>r?.version>=3&&r.completed===true&&r.achieved===true&&Number.isInteger(r.used)&&r.used>=3&&r.used<=TOTAL&&Number.isFinite(r.earnedPoints)&&Number.isFinite(r.target)&&r.earnedPoints>=r.target&&Number.isFinite(r.elapsed)&&r.elapsed>=0;
 const compareRankedResults=(a,b)=>a.used-b.used||b.earnedPoints-a.earnedPoints||a.elapsed-b.elapsed;
-root.WordsDownEngine=Object.freeze({LEVELS,level,free,witnessState,isRankable,compareRankedResults,daily,create,inspect,commit,replay,finalScore,achieved,bonusFor,TARGET_START,BALANCE_START,BONUS,TOTAL});
+root.WordsDownEngine=Object.freeze({LEVELS,level,openingCeiling,free,witnessState,isRankable,compareRankedResults,daily,create,inspect,commit,replay,finalScore,achieved,bonusFor,TARGET_START,BALANCE_START,BONUS,TOTAL});
 })(globalThis);
