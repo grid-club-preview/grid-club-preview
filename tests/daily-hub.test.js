@@ -24,5 +24,11 @@ const test=function(src,check){
  root.GridAccountBetaLocked=true;check(!J.openHub(),'locked account');root.GridAccountBetaLocked=false;
  now+=86400000;root.interval();check($('gcHubHomeCount').textContent==='0 of 6 complete'&&$('gcHubAllDone').hidden,'UTC rollover');
  J.openHub();tile('wordsDown').onclick();check(J.backToHub('wordsDown'),'edge back');J.closeHub();J.clearHubOrigin();root.WordsDownApp.openDaily();$('wdBack').onclick();check(opened.at(-1)==='original:wordsDown','ordinary game menu back unchanged');
+ root.GridClubCredits={weeklyMode:()=>true};root.GridAccountBetaKind='account';const weekly={week_start:'2026-12-07',days:['2026-12-09'],milestones:[{days:5,reward:10},{days:7,reward:10}],awarded:[]};root.GridAuthoritativeWalletSession={state:()=>({weekly_reward:weekly}),profile:async()=>({weekly_reward:weekly})};
+ J.renderWeeklyPanels();const panel=$('gcHubWeekly');check(!panel.hidden,'weekly panel available in hub');check(panel.children[1].textContent==='Complete any challenge today','compact instruction');check(panel.children[4].textContent==='4 more days to your next reward','compact progress copy');check(panel.children[2].children[2].dataset.done==='true','server date tick');
+ for(const id of ['dotDailyWeekly','pipeDailyWeekly','wrDailyWeekly','gzDailyWeekly','boDailyWeekly','wdDailyWeekly'])check($(id).hidden&&$(id).children.length===0,'no weekly panel in '+id);
+ root.GridAccountBetaKind='guest';J.renderWeeklyPanels();check(panel.children.length===1&&panel.children[0].textContent==='Create an account to earn Daily challenge rewards','guest invitation retained');
+ root.GridAccountBetaKind='account';weekly.days=['2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11'];weekly.awarded=[{days:5,reward:10}];J.renderWeeklyPanels();check(panel.children[3].children[0].dataset.earned==='true'&&panel.children[4].textContent==='2 more days to your next reward','milestone progress retained');
+
 };
 test(fs.readFileSync(path.join(__dirname,'..','daily-journey.js'),'utf8'),(v,m)=>assert.ok(v,m));console.log('Daily hub simulation passed');
