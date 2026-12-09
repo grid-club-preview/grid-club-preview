@@ -1,7 +1,7 @@
 /* Griddi v0.10.102 · Compact Head2Head results */
 const CACHE='gridclub-pwa-v0.10.102';
 const APP_FILES=[
-  './account-beta.css?v=0.10.102','./friends.js?v=0.10.102','./beta-wallet.js?v=0.10.102','./authoritative-wallet.js?v=0.10.102','./arcade-wallet-client.js?v=0.10.102','./puzzle-wallet-client.js?v=0.10.102','./beta-cutover-client.js?v=0.10.102','./challenge-hub.js?v=0.10.102','./challenge-friends.css?v=0.10.102','./challenge-friends.js?v=0.10.102',
+  './account-beta.css?v=0.10.102','./friends.js?v=0.10.102','./beta-wallet.js?v=0.10.102','./authoritative-wallet.js?v=0.10.102','./arcade-wallet-client.js?v=0.10.102','./puzzle-wallet-client.js?v=0.10.102','./beta-cutover-client.js?v=0.10.102','./challenge-hub.js?v=0.10.102','./challenge-trial.js?v=0.10.102','./challenge-friends.css?v=0.10.102','./challenge-friends.js?v=0.10.102',
   './backend-config.js?v=0.10.102','./account-beta-config.js?v=0.10.102','./player-storage.js?v=0.10.102','./preview-migration.js?v=0.10.102','./accounts-credits.js?v=0.10.102','./account-beta-core.js?v=0.10.102','./account-beta-runtime.js?v=0.10.102',
   './arcade-home.css?v=0.10.102','./arcade-home.js?v=0.10.102',
   './starting-grid.css?v=0.10.102','./starting-grid-engine.js?v=0.10.102','./starting-grid-head2head.js?v=0.10.102','./starting-grid.js?v=0.10.102',
