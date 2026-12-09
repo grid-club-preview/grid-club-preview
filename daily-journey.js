@@ -48,7 +48,7 @@
  };
  let hubOrigin=null,hubKey='',hubMounted=false;
  const weeklyMode=(d=date())=>root.GridClubCredits?.weeklyMode?.(d)===true;
- const weeklyHosts=['gcHubWeekly','dotDailyWeekly','pipeDailyWeekly','wrDailyWeekly','gzDailyWeekly','boDailyWeekly','wdDailyWeekly'];
+ const weeklyHosts=['gcHubWeekly'];
  let weeklyRequest=null,weeklyFetchedAt=0;
  function weekStart(d=date()){const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()-((t.getUTCDay()+6)%7));return t.toISOString().slice(0,10);}
  function renderWeeklyPanels(){
@@ -58,12 +58,11 @@
      const host=el(id);if(!host)continue;host.hidden=!enabled;if(!enabled)continue;
      const key=JSON.stringify([account,week,days,awarded,milestones,!!state,fresh]);if(host.dataset.weeklyKey===key)continue;host.dataset.weeklyKey=key;
      if(!account){host.replaceChildren(node('p','Create an account to earn Daily challenge rewards','gcWeeklyGuest'));continue;}
-     const title=node('strong','Weekly Rewards'),copy=node('p','Complete a Daily Challenge successfully on different days this week.','gcWeeklyCopy');
+     const title=node('strong','Weekly Rewards'),copy=node('p','Complete any challenge today','gcWeeklyCopy');
      const strip=node('div',undefined,'gcWeeklyDays');for(let i=0;i<7;i++){const t=new Date(week+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+i);const d=t.toISOString().slice(0,10),done=days.includes(d),cell=node('span',undefined,'gcWeeklyDay');cell.dataset.done=String(done);cell.setAttribute('aria-label',d+(done?' complete':' not complete'));cell.append(node('small',['M','T','W','T','F','S','S'][i]),node('b',done?'✓':'○'));strip.append(cell);}
      const rewards=node('div',undefined,'gcWeeklyMilestones');for(const m of milestones){const earned=awarded.some(a=>a.days===m.days),tile=node('div',undefined,'gcWeeklyMilestone');tile.dataset.earned=String(earned);tile.append(node('strong',(earned?'✓ ':'')+m.reward+' ◉'),node('small',m.days+' days · '+(earned?'Awarded':'Locked')));rewards.append(tile);}
-     const next=milestones.find(m=>!awarded.some(a=>a.days===m.days)),status=node('p',!state||!fresh?'Weekly progress will appear after server confirmation.':next?(Math.max(0,next.days-days.length)+' more day'+(next.days-days.length===1?'':'s')+' to your next reward.'):'Weekly rewards earned ✓','gcWeeklyCopy');
+     const next=milestones.find(m=>!awarded.some(a=>a.days===m.days)),status=node('p',!state||!fresh?'Weekly progress will appear after server confirmation.':next?(Math.max(0,next.days-days.length)+' more day'+(next.days-days.length===1?'':'s')+' to your next reward'):'Weekly rewards earned ✓','gcWeeklyCopy');
      host.replaceChildren(title,copy,strip,rewards,status);
-     if(id==='wdDailyWeekly'&&date()<'2026-12-09')host.append(node('p','Verified Words Down Daily Challenges start on 9 December.','gcWeeklyCopy'));
    }
  }
  function refreshWeekly(){
