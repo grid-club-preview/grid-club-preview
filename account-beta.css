@@ -70,3 +70,5 @@
 .abMyGriddi .gcSocialFriendRow .gcSocialActions{justify-content:flex-end}
 .abMyGriddi #gcInboxStatus{margin:0;padding:0 18px 18px}
 @media(max-width:340px){.abMyGriddi .gcSocialFriendRow .gcSocialAction{padding-inline:8px}}
+
+.abMyGriddi #gcInboxList .gcSocialFriendRow .gcSocialActions{max-width:150px;justify-content:flex-end}.abMyGriddi #gcInboxList .gcSocialFriendRow .gcSocialAction{white-space:normal;text-align:center}

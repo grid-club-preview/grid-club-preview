@@ -70,7 +70,7 @@ function mount(who,client){
      await rpc('remove',args(incoming));
     },true)];
    }else if(n.kind==='head2head_beaten'&&uuid.test(n.object_id||'')){buttons=[action('Race again ›',async()=>{if(!n.read_at)await rpc('mark_read',{id:n.id});root.location.assign('./starting-grid.html?head2head='+encodeURIComponent(n.object_id));},true)];if(!n.read_at)buttons.push(action('Mark read',()=>rpc('mark_read',{id:n.id}),true));}else if(n.kind.startsWith('challenge_')&&n.object_id&&uuid.test(n.object_id)){buttons=[action('View challenge',async()=>{await rpc('mark_read',{id:n.id});root.location.assign('./challenge-friends.html?challenge_id='+encodeURIComponent(n.object_id));},true)];}else if(!n.read_at)buttons=[action('Mark read',()=>rpc('mark_read',{id:n.id}),true)];
-   row(target,n.username,labels[n.kind]||'Notification',buttons);
+   row(target,n.username,labels[n.kind]||'Notification',buttons,true);
   }
  }
  async function refresh(force=false){

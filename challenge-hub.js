@@ -8,6 +8,20 @@ const inviteKey='griddi-challenge-invite-v1';
 const el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const btn=(text,click,cls='abSecondary')=>{const b=el('button',text,cls);b.type='button';b.onclick=click;return b;};
 const stamp=()=>root.crypto.randomUUID();
+function remaining(deadline,now=Date.now()){
+ const ms=Date.parse(deadline)-now;if(!Number.isFinite(ms))return 'Deadline unavailable';
+ if(ms<=0)return 'Time expired';
+ const minutes=Math.ceil(ms/60000),days=Math.floor(minutes/1440),hours=Math.floor(minutes%1440/60),mins=minutes%60;
+ return (days?days+'d '+hours+'h':hours?hours+'h '+mins+'m':mins+'m')+' left';
+}
+function gameResult(game,result){
+ if(!result||result.primary_score==null)return '';
+ const seconds=v=>(Number(v)/1000).toFixed(1)+'s';
+ return game==='dot'?seconds(result.primary_score):game==='blocks'?result.primary_score+' moves · '+seconds(result.secondary_score):String(result.primary_score);
+}
+function gameStanding(player,position){return player?.games?.find(g=>Number(g.game)===Number(position));}
+function gameProgress(standings,position){return (standings||[]).filter(p=>gameStanding(p,position)?.rank!=null).length;}
+function placeText(r,finished){return r?.rank==null?'':r.rank+'/'+finished+' · '+r.points+' pts';}
 const date=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?'Deadline unavailable':d.toLocaleString([], {dateStyle:'medium',timeStyle:'short'});};
 function remember(){
  try{const u=new URL(root.location.href),t=u.searchParams.get('invite');if(t&&uuid.test(t)){root.sessionStorage.setItem(inviteKey,t);u.searchParams.delete('invite');root.history.replaceState(null,'',u.pathname+u.search+u.hash);}}catch(_){}
@@ -28,8 +42,8 @@ function mount(who,client,composer){
  const hub=$('cfHub'),form=$('cfForm'),pane=$('cfHubList'),heading=$('cfHubListTitle'),body=$('cfHubListBody'),status=$('cfHubStatus'),back=$('cfHubBack'),create=$('cfCreate');
  if(!hub||!form||!pane||!heading||!body||!status||!back||!create)return null;
  const rpc=portal(who,client),registered=who.kind==='account'&&!!client;
- let settings=null,mode='hub',pending=false,request=null,viewEpoch=0,trialGame=null,trialReturn=null;
- function disposeTrial(){trialGame?.dispose();trialGame=null;trialReturn=null;}
+ let settings=null,mode='hub',pending=false,request=null,viewEpoch=0,trialGame=null,trialReturn=null,countdown=null;
+ function disposeTrial(){trialGame?.dispose();trialGame=null;trialReturn=null;if(countdown!==null){root.clearInterval(countdown);countdown=null;}}
  const pendingKey='griddi-challenge-create-v1:'+who.playerId;
  const say=t=>{status.textContent=t;status.hidden=!t;};
  const safe=()=>!root.GridAccountBetaLocked&&root.GridAccountPinnedPlayer===who.playerId;
@@ -53,15 +67,32 @@ function mount(who,client,composer){
  async function details(id){
   const k=showPane('Challenge details');body.append(el('p','Loading challenge…','abHint'));
   const x=await rpc('get',{challenge_id:id});if(!safe()||viewEpoch!==k)return;
-  heading.textContent=x.title;body.replaceChildren(el('p','Deadline: '+date(x.deadline),'abHint'),el('p',x.membership==='invited'?entryText(x):'Status: '+x.status,'abHint'));
+  heading.textContent=x.title;body.replaceChildren();
+  const meta=el('div',undefined,'cfDetailMeta');
+  const clock=el('strong',x.status==='complete'?'Completed':x.status==='ended'?'Time expired':remaining(x.deadline),'cfCountdown');
+  if(x.status==='active'){clock.title=date(x.deadline);countdown=root.setInterval(()=>{if(viewEpoch===k)clock.textContent=remaining(x.deadline);},1000);}
+  meta.append(clock);if(x.membership==='invited')meta.append(el('small',entryText(x),'abHint'));body.append(meta);
+  const standings=x.standings||[],mine=standings.find(p=>p.player_id===who.playerId);
+  const expected=(x.members||[]).filter(m=>m.status==='accepted'||m.status==='invited').length;
   for(const g of x.games||[]){
-   const row=el('div',undefined,'cfParticipant');row.append(el('strong',(names[g.game]||g.game)+' · '+g.difficulty));
-   if(g.attempt?.state==='verified'){const result=g.game==='dot'?(g.attempt.primary_score/1000).toFixed(1)+'s':g.attempt.primary_score+' moves · '+(g.attempt.secondary_score/1000).toFixed(1)+'s';row.append(el('p','✓ Completed · '+result,'abHint'));}
-   else if(ready()&&settings.trial&&x.membership==='accepted'&&x.status==='active'&&['dot','blocks'].includes(g.game)&&root.GridChallengeTrial){
+   const row=el('div',undefined,'cfParticipant cfGameResult'),verified=g.attempt?.state==='verified';
+   const mark=el('span',verified?'✓':'','cfCompletionMark'+(verified?' isComplete':''));mark.setAttribute('aria-label',verified?'Completed':'Not completed');
+   const copy=el('div',undefined,'cfGameCopy');copy.append(el('strong',names[g.game]||g.game));
+   const finished=gameProgress(standings,g.position),rank=gameStanding(mine,g.position);
+   const result=verified?gameResult(g.game,g.attempt):x.status==='complete'||x.status==='ended'?'Not completed':'Still to complete';
+   copy.append(el('small',result,'abHint'));
+   if(x.membership==='accepted'){
+    const progress=el('small',finished+' of '+expected+' finished'+(x.status==='active'?' · '+Math.max(0,expected-finished)+' outstanding':''),'cfGameProgress');
+    copy.append(progress);
+   }
+   row.append(mark,copy);
+   if(verified&&rank?.rank!=null)row.append(el('strong',placeText(rank,finished),'cfGameRank'));
+   if(verified)row.setAttribute('aria-label',(names[g.game]||g.game)+' Completed');
+   else if(!verified&&ready()&&settings.trial&&x.membership==='accepted'&&x.status==='active'&&['dot','blocks'].includes(g.game)&&root.GridChallengeTrial){
     row.append(btn(g.attempt?.state==='started'?'Continue ›':'Play ›',()=>void run(async()=>{
      const k0=viewEpoch;const a=await rpc('start_attempt',{challenge_id:x.id,game_id:g.id});
      if(!safe()||k0!==viewEpoch)return;
-     const k=showPane((names[g.game]||g.game)+' · '+g.difficulty);mode='game';trialReturn=x.id;
+     const k=showPane(names[g.game]||g.game);mode='game';trialReturn=x.id;
      back.setAttribute('aria-label','Back to challenge');
      trialGame=root.GridChallengeTrial.mount({container:body,attempt:a,who,client,active:()=>safe()&&viewEpoch===k,onComplete:async()=>{if(safe()&&viewEpoch===k)await details(x.id);}});
     }),'cfPrimary'));
@@ -73,13 +104,24 @@ function mount(who,client,composer){
    const decline=btn('Decline invitation',()=>void run(async()=>{await rpc('decline',{challenge_id:x.id,member_id:x.member_id});await list('invites');}));accept.disabled=decline.disabled=!ready();body.append(accept,decline);return;
   }
   if(x.membership!=='accepted')return;
+  body.append(el('h3',x.status==='complete'?'Final standings':'Standings'));
+  if(!standings.length)body.append(el('p','No verified results yet.','abHint'));
+  else {
+   const table=el('div',undefined,'cfStandings');
+   for(const [i,p] of standings.entries()){
+    const r=el('details',undefined,'cfStanding'),summary=el('summary');
+    const rank=1+standings.filter(q=>Number(q.total)>Number(p.total)).length;
+    summary.append(el('span',String(rank),'cfStandingPlace'),el('strong',p.username),el('strong',p.total+' pts','cfStandingPoints'));
+    r.append(summary);
+    for(const g of x.games||[]){const result=gameStanding(p,g.position),finished=gameProgress(standings,g.position),line=el('div',undefined,'cfStandingGame');line.append(el('span',names[g.game]||g.game));const score=gameResult(g.game,result);line.append(el('small',result?.rank!=null?[score,placeText(result,finished)].filter(Boolean).join(' · '):'Not completed','abHint'));r.append(line);}
+    table.append(r);
+   }
+   body.append(table,el('small',x.status==='complete'?'Tap a player to see individual game results.':'Running standings · tap a player for game results','abHint'));
+  }
   body.append(el('h3','Participants'));
   for(const m of x.members||[]){const r=el('div',undefined,'cfParticipant');r.append(el('strong',m.username||'Invitation link seat'),el('p',m.status+' · '+(Number(m.cost)===0?'Free':m.payer==='host'?'Host sponsored':m.payer==='free'?'Free':'Self funded'),'abHint'));if(m.token)r.append(btn('Share invitation link',share(m.token)));if(x.host_id===who.playerId&&m.status==='invited'&&x.status==='active'){const b=btn('Cancel invitation',()=>void run(async()=>{await rpc('cancel_invite',{challenge_id:x.id,member_id:m.id});await details(x.id);}));b.disabled=!ready();r.append(b);}body.append(r);}
-  body.append(el('h3','Standings'));
-  if(!x.standings?.length)body.append(el('p','No verified results yet.','abHint'));
-  else for(const p of x.standings)body.append(el('p',p.username+' · '+p.total+' pts'));
   if(x.status==='ended'){const b=btn('Finalise challenge',()=>void run(async()=>{await rpc('finalise',{challenge_id:x.id});await details(x.id);}));b.disabled=!ready();body.append(b);}
-  if(x.status==='complete'){const b=btn('Rematch · ◉ '+(settings?.rematch_price??10)+' per paid player',()=>showForm(x));b.disabled=!ready();body.append(b);}
+  if(x.status==='complete'){const b=btn(settings?.trial?'Rematch ›':'Rematch · ◉ '+(settings?.rematch_price??10)+' per paid player',()=>showForm(x));b.disabled=!ready();body.append(b);}
   if(x.status==='active'&&!settings?.trial)body.append(el('p','Challenge game entry opens once the individual games are integrated.','abHint'));
  }
  async function list(kind){
@@ -89,7 +131,7 @@ function mount(who,client,composer){
   const rows=await rpc('list');if(!safe()||viewEpoch!==k)return;
   const filtered=rows.filter(x=>kind==='active'?x.membership==='accepted'&&x.status==='active':kind==='invites'?x.membership==='invited'&&x.status==='active':x.membership==='accepted'&&x.status!=='active');
   body.replaceChildren();if(!filtered.length)body.append(el('p',kind==='active'?'No active challenges yet.':kind==='invites'?'No outstanding invitations.':'No completed challenges yet.','abHint'));
-  for(const x of filtered){const r=el('div',undefined,'cfParticipant');r.append(el('strong',x.title),el('p','Host: '+x.host_username+' · '+date(x.deadline),'abHint'));if(kind==='invites')r.append(el('p',entryText(x),'abHint'));r.append(btn('View challenge ›',()=>void run(()=>details(x.id))));body.append(r);}
+  for(const x of filtered){const r=el('div',undefined,'cfParticipant');r.append(el('strong',x.title),el('p','Host: '+x.host_username+' · '+(x.status==='complete'?'Completed':x.status==='ended'?'Time expired':remaining(x.deadline)),'abHint'));if(kind==='invites')r.append(el('p',entryText(x),'abHint'));r.append(btn('View challenge ›',()=>void run(()=>details(x.id))));body.append(r);}
  }
  async function submit(payload){
   if(!ready())throw Error('Challenge entry is not yet enabled.');
@@ -126,5 +168,5 @@ function mount(who,client,composer){
  return Object.freeze({review,settings:()=>settings,ready});
 }
 root.GridChallengeHub=Object.freeze({mount,portal,remember});
-if(typeof module==='object'&&module.exports)module.exports={portal};
+if(typeof module==='object'&&module.exports)module.exports={portal,remaining,gameResult,gameStanding,gameProgress,placeText};
 })(globalThis);
