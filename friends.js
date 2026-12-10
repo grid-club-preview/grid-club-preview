@@ -6,6 +6,7 @@ const el=id=>doc.getElementById(id);
 const make=(tag,text,cls)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const linkKey='griddi-friend-invite-v1';
+const labels={friend_request:'Friend request',friend_accepted:'Friend request accepted',challenge_invite:'Challenge invitation',challenge_accepted:'Challenge accepted',challenge_complete:'Challenge completed',challenge_reminder:'Challenge reminder',duel_invite:'Duel invitation',head2head_beaten:'Went Head2Head and beat your time.'};
 function rememberLink(){
  try{const u=new URL(root.location.href),token=u.searchParams.get('friend');if(token&&uuid.test(token)){root.sessionStorage.setItem(linkKey,token);u.searchParams.delete('friend');root.history.replaceState(null,'',u.pathname+u.search+u.hash);}}catch(_){}
 }
@@ -21,6 +22,15 @@ function mount(who,client){
  }
  if(panel){el('gcFriendsGuest').hidden=true;el('gcFriendsBody').hidden=false;inbox.hidden=false;}
  let pending=false,refreshing=null,disposed=false,epoch=0;
+ const noticeToggle=el('gcHomeNoticeToggle'),preview=el('gcHomeNoticePreview'),previewItems=el('gcHomeNoticeItems');
+ function closePreview(focus=false){if(!preview||!noticeToggle)return;preview.hidden=true;if(noticeToggle.textContent==='0')noticeToggle.hidden=true;noticeToggle.setAttribute('aria-expanded','false');if(focus&&!noticeToggle.hidden)noticeToggle.focus();}
+ if(noticeToggle&&preview){
+  noticeToggle.onclick=()=>{if(!current())return;if(!preview.hidden){closePreview();return;}preview.hidden=false;noticeToggle.setAttribute('aria-expanded','true');void refresh(true);};
+  el('gcHomeNoticeClose').onclick=()=>closePreview(true);
+  doc.addEventListener('click',e=>{if(!preview.hidden&&!preview.contains(e.target)&&!noticeToggle.contains(e.target))closePreview();});
+  doc.addEventListener('keydown',e=>{if(e.key==='Escape'&&!preview.hidden)closePreview(true);});
+ }
+ if(inbox&&new URL(root.location.href).searchParams.get('inbox')==='1'){inbox.open=true;root.requestAnimationFrame(()=>inbox.scrollIntoView({block:'start'}));}
  const current=()=>!disposed&&!root.GridAccountBetaLocked&&root.GridAccountPinnedPlayer===who.playerId;
  const check=async()=>{if(!current())throw Error('Account changed.');const {data,error}=await client.auth.getSession();if(error||data.session?.user?.id!==who.playerId||data.session.user.is_anonymous!==false)throw Error('Account changed.');};
  async function rpc(action,args={}){
@@ -52,14 +62,22 @@ function mount(who,client){
   el('gcFriendsCount').textContent=String(list.filter(p=>p.status==='accepted').length);
  }
  function renderNotices(list,friends=[]){
-  const unread=list.filter(n=>!n.read_at).length;
-  if(home){home.textContent=unread?'My Griddi · '+unread:'My Griddi';home.setAttribute('aria-label',unread?'My Griddi, '+unread+' unread notifications':'My Griddi');}
+  const unseen=list.filter(n=>!n.read_at),unread=unseen.length;
+  if(home){home.textContent='My Griddi';home.setAttribute('aria-label','My Griddi');}
+  if(noticeToggle&&previewItems){
+   noticeToggle.hidden=unread===0&&preview.hidden;
+   noticeToggle.textContent=unread>99?'99+':String(unread);
+   noticeToggle.setAttribute('aria-label',unread+' unread notification'+(unread===1?'':'s'));
+   previewItems.replaceChildren();
+   if(!unread)previewItems.append(make('p','No unread notifications.','gcHomeNoticeEmpty'));
+   else for(const n of unseen.slice(0,6)){const item=make('div',undefined,'gcHomeNoticeItem');item.append(make('strong',n.username||'Griddi'),make('small',labels[n.kind]||'Notification'));previewItems.append(item);}
+   if(unread>6)previewItems.append(make('small','+'+(unread-6)+' more unread','gcHomeNoticeEmpty'));
+  }
   if(arcade){arcade.classList.toggle('gcSocialUnread',unread>0);arcade.setAttribute('aria-label',unread?'My Griddi, '+unread+' unread notifications':'My Griddi');}
   if(!inbox)return;
   el('gcInboxCount').textContent=String(unread);
   const target=el('gcInboxList');target.replaceChildren();
   if(!list.length)target.append(make('p','No notifications yet.','abHint'));
-  const labels={friend_request:'Friend request',friend_accepted:'Friend request accepted',challenge_invite:'Challenge invitation',challenge_accepted:'Challenge accepted',challenge_complete:'Challenge completed',challenge_reminder:'Challenge reminder',duel_invite:'Duel invitation',head2head_beaten:'Went Head2Head and beat your time.'};
   for(const n of list){
    const incoming=n.kind==='friend_request'&&friends.find(p=>p.player_id===n.actor&&p.status==='pending'&&!p.outgoing);
    let buttons=[];
