@@ -61,18 +61,18 @@ function candidate(tier,seed,attempt=0){
  const weighted=choices.flatMap(c=>Array(c.weight).fill(c));if(!weighted.length)break;const selected=choose(r,weighted);s=selected.next;seen.add(key(s));witness.unshift(selected.inverse);}
  p.start=s;p.witness=witness;validate(p);return p;
 }
-function generate(tier,seed,{attempts=32,maxNodes=24000,maxMs=120,exactRequired=false}={}){
+function generate(tier,seed,{attempts=128,maxNodes=24000,exactRequired=false}={}){
  const cfg=TIERS[tier];if(!cfg)throw Error('Unknown difficulty');let best=null;
- // Candidate selection is deterministic: node budgets only, never wall time. maxMs is intentionally not used in selection.
+ // Candidate selection is deterministic: node budgets only, never wall time.
  for(let i=0;i<attempts;i++){const p=candidate(tier,seed,i);if(complete(p,p.start))continue;const lb=lowerBound(p,p.start);if(lb<cfg.min)continue;
  const result=solve(p,{maxNodes,maxMs:Infinity,maxDepth:Math.min(cfg.max,p.witness.length),upperBound:p.witness.length});
  const path=result.solution||p.witness,m=metrics(p,path);
  if(!complete(p,replay(p,path))||m.length<cfg.min||m.length>cfg.max||m.rotations<cfg.rotations)continue;
  if(exactRequired&&result.status!=='optimal')continue;
  p.assessment={...m,minimum:result.minimum,lowerBound:result.lowerBound,status:result.status,nodes:result.nodes};p.witness=path;
- if(result.status==='optimal')return p;if(!best||m.transportLowerBound>best.assessment.transportLowerBound)best=p;
+ if(result.status==='optimal')return p;if(!best||result.lowerBound>best.assessment.lowerBound||result.lowerBound===best.assessment.lowerBound&&m.disruptions>best.assessment.disruptions)best=p;
  // On large grids a verified upper bound and admissible lower bound are acceptable, never labelled minimum.
- if(best&&i>=3&&cfg.size===5)return best;
+ if(best&&i>=3&&cfg.size>=4)return best;
  }if(best)return best;throw Error('No suitable puzzle within generation budget');
 }
 function manual(size,targets,start){return validate({version:VERSION,tier:'tutorial',topology:square(size),targets:targets.slice(),start:start.slice()});}
