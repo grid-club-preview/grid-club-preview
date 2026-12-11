@@ -208,36 +208,40 @@ function campaignText(s){
 
 const DAILY_KEY='gridclub-word-rescue-daily-v1';
 let dailyRun=null,dailyBusy=false,dailyBoardRequest=0;
+const SINGLE_RESCUE_START='2026-12-14';
+const dailyStageCount=d=>d>=SINGLE_RESCUE_START?1:3;
 function tripleSpec(day,index){
  const n=Math.floor(Date.parse(day+'T00:00:00Z')/86400000),modes=['tide','raft','sinking'];
  const order=n%2===0?modes:[modes[0],modes[2],modes[1]];
- const mode=order[((n%3)+index)%3];
- let seed=2166136261;for(const ch of 'word-daily-v1:'+day+':'+index){seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;}
+ const single=dailyStageCount(day)===1;
+ let seed=2166136261;for(const ch of (single?'word-daily-v2:':'word-daily-v1:')+day+':'+index){seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;}
+ const mode=single?modes[seed%3]:order[((n%3)+index)%3];
  return {mode,seed:seed||1};
 }
-function tripleTotal(stages){const lengths=new Set(stages.flatMap(x=>x.lengths||[]));return {rescues:stages.filter(x=>x.won).length,score:stages.reduce((n,x)=>n+x.score,0)+[5,6,7].reduce((n,l)=>n+(lengths.has(l)?(l-4)*10:0),0),elapsedMs:stages.reduce((n,x)=>n+x.elapsedMs,0)};}
+function tripleTotal(stages,day){const lengths=new Set(stages.flatMap(x=>x.lengths||[]));return {rescues:stages.filter(x=>x.won).length,score:stages.reduce((n,x)=>n+x.score,0)+(dailyStageCount(day)===1?0:[5,6,7].reduce((n,l)=>n+(lengths.has(l)?(l-4)*10:0),0)),elapsedMs:stages.reduce((n,x)=>n+x.elapsedMs,0)};}
 function dailyRecords(){try{return JSON.parse(safeGet(DAILY_KEY)||'{}')||{};}catch(_){return {};}}
 function dailyStored(){return dailyRecords()[day()]||null;}
 function storeDaily(run){if(run.practice)return true;const all=dailyRecords();all[run.day]=run;return safeSave(DAILY_KEY,all);}
 function dailyStatus(run){return run?.verified?'Your result is on the leaderboard':run?.pending?'Result saved. Leaderboard submission pending.':'Personal result only. '+(run?.rankReason||'Online verification unavailable.');}
-function dailyMenu(){globalThis.GridClubDailyJourney?.closeResult('wordRescue');
+function dailyMenu(retry=true){globalThis.GridClubDailyJourney?.closeResult('wordRescue');
  globalThis.GridClubVault?.show('wrCampaignVault',{earned:0}); if(state?.daily&&screen==='play'&&!state.won&&!state.expired){unrank('Round paused.');save();}
  else if(screen==='play'&&!state?.won&&!state?.expired){unrank();save();}
  stop();screen='daily';$('wrFreePicker').hidden=true;globalThis.GridJustPlayAccess.leave('wordRescue');boardRequest++;$('wrMenu').hidden=true;$('wrPlay').hidden=true;$('wrCampaign').hidden=true;$('wrLeaderboard').hidden=true;$('wrStats').hidden=true;$('wrDaily').hidden=false;$('wrRules').hidden=true;$('wrInfo').hidden=true;
- const run=dailyStored(),total=tripleTotal(run?.stages||[]);
+ const run=dailyStored(),total=tripleTotal(run?.stages||[],day()),count=dailyStageCount(day());
+ $('wrDailyTitle').textContent=count===1?modeName(tripleSpec(day(),0).mode):'Triple Rescue';$('wrDailyDescription').textContent=count===1?'Save Gridda and score as many points as possible.':'Three rescues. Save Gridda as often as you can. Find 5, 6 and 7-letter words for one-time bonuses of 10, 20 and 30 points.';
  $('wrDailyDate').textContent=day();$('wrDailyPlay').textContent=run?.completed?'Practise today’s rescue':run?'Continue today’s rescue':'Play today’s rescue';$('wrDailyPlay').classList.toggle('wrActionMain',!run?.completed);
- $('wrDailySummary').textContent=run?.completed?total.rescues+'/3 saved · '+total.score+' points':'';
+ $('wrDailySummary').textContent=run?.completed?total.rescues+'/'+count+' saved · '+total.score+' points':'';
  const list=$('wrDailyStages');list.replaceChildren();
- for(let i=0;i<3;i++){const result=run?.stages?.[i],row=document.createElement('div');row.className='wrDailyStage';const title=document.createElement('strong'),detail=document.createElement('span');title.textContent=(i+1)+'. '+modeName(tripleSpec(day(),i).mode);detail.textContent=result?(result.won?'✓ Saved':'✕ Failed')+' · '+result.score: 'Waiting';row.append(title,detail);list.append(row);}
+ for(let i=0;i<count;i++){const result=run?.stages?.[i],row=document.createElement('div');row.className='wrDailyStage';const title=document.createElement('strong'),detail=document.createElement('span');title.textContent=(count===1?'':(i+1)+'. ')+modeName(tripleSpec(day(),i).mode);detail.textContent=result?(result.won?'✓ Saved':'✕ Failed')+' · '+result.score: 'Waiting';row.append(title,detail);list.append(row);}
  $('wrDailyConfirmation').hidden=!run?.completed&&!run?.pending;$('wrDailyConfirmation').textContent=run?.completed||run?.pending?dailyStatus(run):'';
  globalThis.GridClubDailyJourney.update('wordRescue',!!run?.completed,'wrDailyNext','wrDailyTomorrow','wrDailyHome');
- refreshDailyBoard();
+ refreshDailyBoard();if(retry&&run?.pending&&!dailyBusy){dailyRun=run;void retryDailyPending();}
 }
 async function refreshDailyBoard(){
  const request=++dailyBoardRequest,list=$('wrDailyRows');list.replaceChildren();$('wrDailyRank').textContent='Loading rankings…';
  if(!rankedReady()){$('wrDailyRank').textContent='Leaderboard unavailable offline.';return;}
  try{const requestedDay=day(),result=await globalThis.GridRanked.call('word_daily_board',{day:requestedDay});if(screen!=='daily'||request!==dailyBoardRequest||day()!==requestedDay)return;
- for(const row of result.entries||[]){const tr=document.createElement('tr');for(const v of [row.rank<=3?['🥇','🥈','🥉'][row.rank-1]:row.rank,(row.name||'Player')+(row.isYou?' (You)':''),row.rescues+'/3',row.score]){const td=document.createElement('td');td.textContent=v;tr.append(td);}list.append(tr);}
+ for(const row of result.entries||[]){const tr=document.createElement('tr');for(const v of [row.rank<=3?['🥇','🥈','🥉'][row.rank-1]:row.rank,(row.name||'Player')+(row.isYou?' (You)':''),row.rescues+'/'+dailyStageCount(requestedDay),row.score]){const td=document.createElement('td');td.textContent=v;tr.append(td);}list.append(tr);}
  $('wrDailyRank').textContent=result.yourRank?'Your position: '+result.yourRank+' of '+result.total:result.total?'Players: '+result.total:'No ranked rescues yet today.';
  }catch(_){if(screen==='daily'&&request===dailyBoardRequest)$('wrDailyRank').textContent='Could not load rankings. Try Refresh.';}
 }
@@ -247,13 +251,13 @@ function startDaily(){
  if(existing?.completed)dailyRun={day:day(),stages:[],practice:true,eligible:false};
  else dailyRun=existing||{day:day(),stages:[],eligible:true,practice:false};
  if(!dailyRun.practice&&saved?.daily?.day===dailyRun.day&&saved.daily.index===dailyRun.stages.length){dailyRun.eligible=false;storeDaily(dailyRun);return begin(saved.mode,true);}
- if(dailyRun.stages.length>=3){dailyMenu();return;}
+ if(dailyRun.stages.length>=dailyStageCount(dailyRun.day)){dailyMenu();return;}
  storeDaily(dailyRun);nextDailyStage();
 }
 function nextDailyStage(){
  if(!dailyRun||dailyRun.day!==day())return dailyMenu();
  if(dailyRun.pending){void retryDailyPending();$('wrRankConfirmation').hidden=false;$('wrRankConfirmation').textContent='Previous rescue awaiting verification. Retry when connected.';return;}
- if(dailyRun.stages.length>=3)return dailyMenu();
+ if(dailyRun.stages.length>=dailyStageCount(dailyRun.day))return dailyMenu();
  const index=dailyRun.stages.length,spec=tripleSpec(dailyRun.day,index);
  begin(spec.mode,false,null,{day:dailyRun.day,index,seed:spec.seed,practice:dailyRun.practice});
 }
@@ -275,10 +279,10 @@ function startDailyTimer(){
  });
 }
 function syncWordDailyResult(){
- const final=!!(state?.daily&&dailyRun?.completed),complete=final&&!dailyRun.practice,ready=complete&&!dailyBusy&&!vaultPending()&&!vaultAnimation;
+ const final=!!(state?.daily&&dailyRun?.completed),complete=final&&!dailyRun.practice,ready=complete&&(!dailyBusy||credits?.weeklyMode?.(dailyRun.day))&&!vaultPending()&&!vaultAnimation;
  $('wrResult').dataset.dailyFinal=String(final);
  $('wrResultModes').disabled=final&&!dailyRun.practice&&!ready;
- if(complete){$('wrRankConfirmation').hidden=false;$('wrRankConfirmation').textContent=dailyBusy?'Submitting your result…':dailyStatus(dailyRun);}
+ if(complete){$('wrRankConfirmation').hidden=false;$('wrRankConfirmation').textContent=dailyBusy?'Result saved · verifying…':dailyStatus(dailyRun);}
  globalThis.GridClubDailyJourney.update('wordRescue',ready,'wrResultNextDaily','wrResultDailyDone','wrResultHome');
  if(!final&&dailyRun?.pending){$('wrRankConfirmation').hidden=false;$('wrRankConfirmation').textContent=dailyBusy?'Submitting your result…':dailyStatus(dailyRun);}
  if(final){
@@ -291,7 +295,7 @@ function finishDaily(run){
  const result={mode:run.mode,won:run.won,score:run.score,elapsedMs:Math.round(run.elapsedMs),lengths:[...new Set(run.words.map(w=>w.word.length))]};
  if(dailyRun.stages.length!==meta.index)return;
  dailyRun.stages.push(result);
- const final=meta.index===2,total=tripleTotal(dailyRun.stages);
+ const final=meta.index===dailyStageCount(meta.day)-1,total=tripleTotal(dailyRun.stages,meta.day);
  if(final){dailyRun.completed=true;dailyRun.verified=false;}
  const saved=storeDaily(dailyRun);
  if(final&&!dailyRun.practice&&saved&&!serverWallet()&&!credits?.weeklyMode?.(meta.day)){const amount=[0,3,6,10][total.rescues];if(amount){const award=globalThis.GridClubCredits?.award('club:word:daily:'+meta.day,amount,'word-daily');dailyRun.credits=award?.awarded||0;storeDaily(dailyRun);}}
@@ -302,18 +306,18 @@ function finishDaily(run){
 }
 async function retryDailyPending(){
  const active=dailyRun?.day===day()&&!dailyRun.practice?dailyRun:dailyStored();
- if(!active?.pending||dailyBusy||!rankedReady()||active.day!==day())return;
- dailyBusy=true;let timeout;
+ if(!active?.pending||dailyBusy||!rankedReady()||active.day!==day()||globalThis.GridAccountBetaLocked)return;
+ dailyBusy=true;let timeout;const pinned=globalThis.GridAccountPinnedPlayer;const stillCurrent=()=>!globalThis.GridAccountBetaLocked&&globalThis.GridAccountPinnedPlayer===pinned;
  try{
    const payload=active.pending,submit=()=>globalThis.GridRanked.call('word_daily_submit',payload);
    const reply=await Promise.race([submit().catch(()=>submit()),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Connection timeout')),12000);})]);
-   if(reply.verified!==true)throw Error('HTTP 409 · Not verified');
-   if(payload.index===2){active.verified=true;if(serverWallet()){const reward=reply.walletReward??await credits.verifiedDaily('word',active.day);active.credits=credits?.weeklyMode?.(active.day)?0:reward.reward||0;active.creditPending=!!reward.pending;}}
+   if(!stillCurrent())return;if(reply.verified!==true)throw Error('HTTP 409 · Not verified');
+   if(payload.index===dailyStageCount(active.day)-1){active.verified=true;if(serverWallet()&&!credits?.weeklyMode?.(active.day)){const reward=reply.walletReward??await Promise.race([credits.verifiedDaily('word',active.day),new Promise(resolve=>setTimeout(()=>resolve({pending:true}),1500))]);active.credits=reward.reward||0;active.creditPending=!!reward.pending;}else if(credits?.weeklyMode?.(active.day)){active.credits=0;active.creditPending=false;}}
    delete active.pending;
  }catch(error){
-   const detail=String(error?.message||error);
+   if(!stillCurrent())return;const detail=String(error?.message||error);
    if(/HTTP 4\d\d/.test(detail)&&!(/HTTP (401|429)/.test(detail))){active.eligible=false;active.rankReason=/timing/i.test(detail)?'Timing verification failed.':'Leaderboard submission could not be verified.';delete active.pending;}
- }finally{clearTimeout(timeout);storeDaily(active);dailyBusy=false;if(screen==='daily'){dailyMenu();}else if(screen==='play'&&state?.daily){$('wrTryAgain').disabled=false;syncWordDailyResult();if(serverWallet()&&active.completed&&active.credits&&!active.vaultFilled){globalThis.GridClubDailyJourney.closeResult('wordRescue');showDailyResult();}if(active.pending){$('wrRankConfirmation').hidden=false;$('wrRankConfirmation').textContent=dailyStatus(active);}}}
+ }finally{clearTimeout(timeout);dailyBusy=false;if(!stillCurrent())return;storeDaily(active);if(screen==='daily'){dailyMenu(false);}else if(screen==='play'&&state?.daily){$('wrTryAgain').disabled=false;syncWordDailyResult();if(serverWallet()&&active.completed&&active.credits&&!active.vaultFilled){globalThis.GridClubDailyJourney.closeResult('wordRescue');showDailyResult();}if(active.pending){$('wrRankConfirmation').hidden=false;$('wrRankConfirmation').textContent=dailyStatus(active);}}}
 }
 
 let vaultAnimation=false;
@@ -324,21 +328,22 @@ function viewTriple(){
  $('wrResultModes').textContent=show?'‹ Back':'View results';
  $('wrResultOutcome').hidden=show;$('wrResultText').hidden=show;
  if(!show)return;
- panel.replaceChildren();const totals=tripleTotal(dailyRun.stages);
+ panel.replaceChildren();const totals=tripleTotal(dailyRun.stages,dailyRun.day);
  for(const result of dailyRun.stages){const row=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('span');row.className='wrDailyStage';name.textContent=modeName(result.mode);detail.textContent=(result.won?'✓ Saved':'✕ Failed')+' · '+result.score+' pts';row.append(name,detail);panel.append(row);}
- const bonus=document.createElement('p');bonus.textContent='Word bonuses: +'+(totals.score-dailyRun.stages.reduce((n,r)=>n+r.score,0))+' points';panel.append(bonus);
+ if(dailyStageCount(dailyRun.day)===3){const bonus=document.createElement('p');bonus.textContent='Word bonuses: +'+(totals.score-dailyRun.stages.reduce((n,r)=>n+r.score,0))+' points';panel.append(bonus);}
 }
 function showDailyResult(){
  if(!state?.daily||!dailyRun?.completed||dailyRun.practice)return false;
- const active=dailyRun,total=tripleTotal(active.stages),amount=vaultPending()?active.credits:0;
+ const active=dailyRun,total=tripleTotal(active.stages,active.day),amount=vaultPending()?active.credits:0;
  $('wrResult').hidden=true;
- return globalThis.GridClubDailyJourney.showResult('wordRescue',{day:active.day,detail:'Daily Challenge complete · '+total.rescues+'/3 saved · '+total.score+' points',statusSource:'wrRankConfirmation',earned:amount,balance:balance(),wallet:'wrWallet',getBalance:balance,canCollect:()=>performance.now()>=resultReadyAt,
+ return globalThis.GridClubDailyJourney.showResult('wordRescue',{day:active.day,detail:'Daily Challenge complete · '+total.rescues+'/'+dailyStageCount(active.day)+' saved · '+total.score+' points',statusSource:'wrRankConfirmation',earned:amount,balance:balance(),wallet:'wrWallet',getBalance:balance,canCollect:()=>performance.now()>=resultReadyAt,
  onBoard:()=>{dailyMenu();requestAnimationFrame(()=>$('wrDailyRows').scrollIntoView({block:'center'}));},
  onCollected:()=>{active.vaultFilled=true;storeDaily(active);vaultAnimation=false;if(dailyRun===active&&state?.daily&&screen==='play')syncWordDailyResult();}});
 }
 function dailyObjective(s){
  const stages=[...(dailyRun?.stages||[]).slice(0,s.daily.index),{won:s.won,score:s.score,elapsedMs:s.elapsedMs,lengths:s.words.map(w=>w.word.length)}];
- const total=tripleTotal(stages),lengths=new Set(stages.flatMap(x=>x.lengths||[]));
+ const total=tripleTotal(stages,s.daily.day),lengths=new Set(stages.flatMap(x=>x.lengths||[]));
+ if(dailyStageCount(s.daily.day)===1)return modeName(s.mode)+' · Daily Challenge';
  return 'Rescue '+(s.daily.index+1)+'/3 · Bonuses '+[5,6,7].map(l=>l+' '+(lengths.has(l)?'✓':'○')).join(' · ')+' · '+total.score+' total pts';
 }
 
@@ -747,12 +752,12 @@ $('wrNewTide').onclick=()=>begin('tide');
 $('wrNewSinking').onclick=()=>begin('sinking');
 $('wrNewRaft').onclick=()=>begin('raft');
 $('wrContinue').onclick=()=>begin('tide',true);
-$('wrTryAgain').onclick=()=>{if(screen!=='play'||!state||!(state.won||state.expired)||performance.now()<resultReadyAt)return;safeDel(KEY);if(state.daily){if(dailyBusy||vaultAnimation)return;if(vaultPending())return;return dailyRun?.stages.length===3?dailyMenu():nextDailyStage();}const c=state.campaign;if(!c)return begin(state.mode);if(!state.won)return begin(c.mode,false,campaignSpec(c.level,c.stage));if(!campaignProgress()[stageKey(c.level,c.stage)])return campaignMenu(c.level);if(c.stage<3)return begin(campaignMode(c.level,c.stage+1),false,campaignSpec(c.level,c.stage+1));if(c.level<15){const next=campaignSpec(c.level+1,1);return begin(next.mode,false,next);}campaignMenu();};
+$('wrTryAgain').onclick=()=>{if(screen!=='play'||!state||!(state.won||state.expired)||performance.now()<resultReadyAt)return;safeDel(KEY);if(state.daily){if(dailyBusy||vaultAnimation)return;if(vaultPending())return;return dailyRun?.stages.length===dailyStageCount(dailyRun?.day)?dailyMenu():nextDailyStage();}const c=state.campaign;if(!c)return begin(state.mode);if(!state.won)return begin(c.mode,false,campaignSpec(c.level,c.stage));if(!campaignProgress()[stageKey(c.level,c.stage)])return campaignMenu(c.level);if(c.stage<3)return begin(campaignMode(c.level,c.stage+1),false,campaignSpec(c.level,c.stage+1));if(c.level<15){const next=campaignSpec(c.level+1,1);return begin(next.mode,false,next);}campaignMenu();};
 $('wrResultModes').onclick=()=>{
  if(state?.daily){
    if(!dailyRun?.completed)return dailyMenu();
    if(dailyRun.practice)return viewTriple();
-   if(dailyBusy||vaultPending()||vaultAnimation)return;
+   if((dailyBusy&&!credits?.weeklyMode?.(dailyRun.day))||vaultPending()||vaultAnimation)return;
    safeDel(KEY);dailyMenu();globalThis.scrollTo?.(0,0);return;
  }
  return state?.campaign?campaignMenu():menu();
@@ -812,5 +817,6 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('pagehide',event=>{if(event.persisted){save();return;}if(rankStarting||state?.rankEligible&&!state.won)unrank('The game was closed during the round.');save();stop();});
 window.addEventListener('pageshow',()=>{if(!root.hidden&&screen==='play'&&!rulesOpen&&timer!==null)tick();});
 window.addEventListener('online',()=>{void retryDailyPending();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)void retryDailyPending();});
 globalThis.WordRescueApp=Object.freeze({open,menu,begin,back,readState:readState,dailyMenu,openDaily:()=>{home.hidden=true;root.hidden=false;dailyMenu();},home:homeScreen});
 })();
