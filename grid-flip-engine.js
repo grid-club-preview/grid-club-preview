@@ -107,10 +107,10 @@ const V1=root.GridFlipEngine,TIERS=Object.freeze({
  medium:{size:4,steps:18,colors:1,slots:2,walls:2,fixed:0,locks:0,min:7},
  hard:{size:4,steps:24,colors:2,slots:2,walls:3,fixed:0,pair:false,locks:1,min:9},
  expert:{size:5,steps:34,colors:2,slots:4,walls:5,fixed:0,pair:true,locks:3,min:12},
- fiendish:{size:5,steps:48,colors:2,slots:5,walls:7,fixed:0,pair:true,locks:4,min:15}
+ fiendish:{size:4,steps:34,colors:2,slots:2,walls:2,fixed:0,pair:true,locks:1,min:9,freeze:true}
 });
 const slot=(m,d)=>(m>>>(3*d))&7,put=(m,d,v)=>(m&~(7<<(3*d)))|(v<<(3*d)),colour=v=>v===0?0:(v-1)%2+1,fixed=v=>v===3||v===4,keyPiece=v=>v===5||v===6;
-const UNLOCKED=4096,unlocked=s=>!!(s[0]&UNLOCKED),lockedPiece=(p,s,v)=>fixed(v)&&(!p.keyPair||!unlocked(s)),canRotate=(p,s,i)=>!p.locks[i]&&!p.blocked[i]&&!(p.keyPair&&!unlocked(s)&&[0,1,2,3].some(d=>fixed(slot(s[i],d))));
+const UNLOCKED=4096,unlocked=s=>!!(s[0]&UNLOCKED),lockedPiece=(p,s,v)=>fixed(v)&&(!p.keyPair||!unlocked(s)),frozen=(p,s,i)=>!!p.freezeMatched&&matched(p,s,i),canRotate=(p,s,i)=>!frozen(p,s,i)&&!p.locks[i]&&!p.blocked[i]&&!(p.keyPair&&!unlocked(s)&&[0,1,2,3].some(d=>fixed(slot(s[i],d))));
 function contact(p,s){return s.some((m,i)=>[0,1,2,3].some(d=>{const j=p.topology.neighbors[i][d];return fixed(slot(m,d))&&j>=0&&!(p.walls[i]&(1<<d))&&keyPiece(slot(s[j],(d+2)%4));}));}
 function release(p,s){if(p.keyPair&&!unlocked(s)&&contact(p,s))s[0]|=UNLOCKED;return s;}
 const counts=m=>{const a=[0,0];for(let d=0;d<4;d++){const c=colour(slot(m,d));if(c)a[c-1]++;}return a;};
@@ -122,7 +122,7 @@ function apply(p,s,a){
  if(a.type==='rotate'){if(!canRotate(p,s,i))return null;const n=rotate(m)|(m&UNLOCKED);if(n===m)return null;out[i]=n;return release(p,out);}
  if(a.type!=='flip'||!Number.isInteger(d)||d<0||d>3)return null;
  const v=slot(m,d),j=p.topology.neighbors[i][d],o=(d+2)%4;
- if(!v||lockedPiece(p,s,v)||j<0||(p.walls[i]&(1<<d))||(p.blocked[j]&(1<<o))||slot(s[j],o))return null;
+ if(!v||frozen(p,s,i)||lockedPiece(p,s,v)||j<0||frozen(p,s,j)||(p.walls[i]&(1<<d))||(p.blocked[j]&(1<<o))||slot(s[j],o))return null;
  out[i]=put(m,d,0);out[j]=put(s[j],o,v);return release(p,out);
 }
 function actions(p,s){const a=[];for(let i=0;i<s.length;i++){for(const x of [{type:'rotate',cell:i},...Array.from({length:4},(_,dir)=>({type:'flip',cell:i,dir}))])if(apply(p,s,x))a.push(x);}return a;}
@@ -146,15 +146,15 @@ function candidate(tier,seed,attempt){
  const goal=ids.map(i=>{let m=0;const available=shuffle(r,[0,1,2,3].filter(d=>!(blocked[i]&(1<<d))));const qty=tier==='beginner'?1+Math.floor(r()*2):Math.floor(r()*(available.length+1));for(const d of available.slice(0,qty))m=put(m,d,cfg.colors===2&&r()<.45?2:1);return m;});
  const pieces=ids.flatMap(i=>[0,1,2,3].filter(d=>slot(goal[i],d)).map(d=>[i,d]));
  for(const [i,d] of shuffle(r,pieces).slice(0,cfg.fixed))goal[i]=put(goal[i],d,slot(goal[i],d)+2);
- const p={version:2,tier,seed:String(seed),topology:t,blocked,walls,locks,targets:goal.map(counts),start:goal.slice()};
+ const p={version:2,tier,seed:String(seed),topology:t,blocked,walls,locks,targets:goal.map(counts),start:goal.slice()};const strict={...p,freezeMatched:!!cfg.freeze};
  let s=goal.slice(),witness=[],seen=new Set([key(s)]);
  for(let step=0;step<cfg.steps;step++){
  const choices=[];for(const a of actions(p,s)){let prev,inverse;if(a.type==='flip'){prev=apply(p,s,a);inverse={type:'flip',cell:t.neighbors[a.cell][a.dir],dir:(a.dir+2)%4};}else{if(tier==='beginner')continue;prev=s.slice();prev[a.cell]=rotate(s[a.cell],3);inverse=a;}
- if(seen.has(key(prev))||key(apply(p,prev,inverse)||[])!==key(s))continue;
+ if(seen.has(key(prev))||key(apply(strict,prev,inverse)||[])!==key(s))continue;
  // Prefer displacement early; allow rotations and redistribution later.
  const lb=lowerBound(p,prev),progress=lb-lowerBound(p,s),weight=a.type==='flip'?3:2;choices.push({prev,inverse,weight:weight+(progress>0?12:0)});}
  if(!choices.length)break;const pool=choices.flatMap(x=>Array(x.weight).fill(x)),x=pool[Math.floor(r()*pool.length)];s=x.prev;seen.add(key(s));witness.unshift(x.inverse);}
- p.start=s;p.witness=witness;validate(p);
+ p.start=s;p.witness=witness;if(cfg.freeze)p.freezeMatched=true;validate(p);
  const first=witness.findIndex((_,i)=>complete(p,replay(p,witness.slice(0,i+1))));if(first>=0)p.witness=witness.slice(0,first+1);
  return p;
 }
@@ -166,15 +166,16 @@ function generate(tier,seed){const cfg=TIERS[tier];if(!cfg)throw Error('Unknown 
  if(!best)throw Error('No suitable puzzle; try again');return best;
 }
 function tutorial(){const list=V1.tutorials().map(q=>validate({version:2,tier:'tutorial',label:q.label,topology:q.topology,blocked:q.start.map(()=>0),walls:q.start.map(()=>0),locks:q.start.map(()=>false),targets:q.targets.map(n=>[n,0]),start:q.start.map(m=>{let a=0;for(let d=0;d<4;d++)if(m&(1<<d))a=put(a,d,1);return a;}),witness:q.witness}));const topology=V1.square(3),start=Array(9).fill(0),targets=Array.from({length:9},()=>[0,0]);start[4]=put(0,1,3);start[5]=put(0,2,6);targets[5]=[1,1];const p=validate({version:2,tier:'tutorial',label:'Lock and key',topology,start,targets,blocked:Array(9).fill(0),walls:Array(9).fill(0),locks:Array(9).fill(false),keyPair:true,witness:[{type:'rotate',cell:5},{type:'rotate',cell:5},{type:'flip',cell:4,dir:1}]});list.push(p);return list;}
+function searchFrozen(p,s,{maxNodes=12000,maxDepth=60,maxMs=180}={}){const start=Date.now(),seen=new Map();let nodes=0,aborted=false;const rank=x=>lowerBound(p,x),route=[];function dfs(x,depth){if(++nodes>maxNodes||Date.now()-start>maxMs){aborted=true;return false;}if(complete(p,x))return true;if(depth===0||rank(x)>depth)return false;const id=key(x);if((seen.get(id)??-1)>=depth)return false;seen.set(id,depth);const choices=actions(p,x).map(a=>({a,next:apply(p,x,a)})).sort((a,b)=>rank(a.next)-rank(b.next));for(const {a,next} of choices){route.push(a);if(dfs(next,depth-1))return true;route.pop();if(aborted)return false;}return false;}return dfs(s,maxDepth)?route.slice():[];}
 function hintPlan(p,s,trail){
  const boardKey=s=>key(s.map((m,i)=>i===0?m&4095:m)),exact=new Map(),relaxed=new Map();let at=p.start.slice();
  for(let i=0;i<p.witness.length;i++){exact.set(key(at),i);relaxed.set(boardKey(at),i);at=apply(p,at,p.witness[i]);}
  const index=s=>exact.get(key(s))??(unlocked(s)?relaxed.get(boardKey(s)):undefined);
- if(complete(p,s))return [];const direct=index(s);if(direct!==undefined)return p.witness.slice(direct);
+ if(complete(p,s))return [];const direct=index(s);if(direct!==undefined)return p.witness.slice(direct);if(p.freezeMatched)return searchFrozen(p,s);
  let prev=p.start.slice(),last=0,offset=0;for(let i=0;i<trail.length;i++){prev=apply(p,prev,trail[i]);if(!prev)throw Error('Invalid hint history');const hit=index(prev);if(hit!==undefined){last=i+1;offset=hit;}}
  if(key(prev)!==key(s))throw Error('Hint history does not match current board');
  const route=[];for(const a of trail.slice(last).reverse()){if(a.type==='rotate')route.push(a,a,a);else route.push({type:'flip',cell:p.topology.neighbors[a.cell][a.dir],dir:(a.dir+2)%4});}
  return route.concat(p.witness.slice(offset));
 }
-root.GridFlipAdvancedEngine=Object.freeze({TIERS,slot,put,colour,fixed,keyPiece,unlocked,lockedPiece,canRotate,contact,counts,matched,complete,apply,actions,replay,validate,generate,tutorial,lowerBound,key,hintPlan});
+root.GridFlipAdvancedEngine=Object.freeze({TIERS,slot,put,colour,fixed,keyPiece,unlocked,lockedPiece,frozen,canRotate,contact,counts,matched,complete,apply,actions,replay,validate,generate,tutorial,lowerBound,key,hintPlan});
 })(typeof globalThis!=='undefined'?globalThis:this);
