@@ -97,3 +97,78 @@ function tutorials(){
 const api=Object.freeze({VERSION,TIERS,square,validate,count,rotateMask,apply,moves,complete,replay,lowerBound,rotationRequired,solve,generate,candidate,metrics,manual,tutorials});
 root.GridFlipEngine=api;if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
+
+
+/* Grid Flip v2: colour-aware slots and reversible restrictions. */
+(function(root){'use strict';
+const V1=root.GridFlipEngine,TIERS=Object.freeze({
+ beginner:{size:3,steps:5,colors:1,slots:0,walls:0,fixed:0,locks:0,min:3},
+ easy:{size:3,steps:10,colors:1,slots:0,walls:0,fixed:0,locks:0,min:5},
+ medium:{size:4,steps:18,colors:1,slots:2,walls:2,fixed:0,locks:0,min:7},
+ hard:{size:4,steps:24,colors:2,slots:2,walls:3,fixed:2,locks:1,min:9},
+ expert:{size:5,steps:34,colors:2,slots:4,walls:5,fixed:3,locks:3,min:12},
+ fiendish:{size:5,steps:48,colors:2,slots:5,walls:7,fixed:4,locks:4,min:15}
+});
+const slot=(m,d)=>(m>>>(3*d))&7,put=(m,d,v)=>(m&~(7<<(3*d)))|(v<<(3*d)),colour=v=>v===0?0:(v-1)%2+1,fixed=v=>v>=3;
+const counts=m=>{const a=[0,0];for(let d=0;d<4;d++){const c=colour(slot(m,d));if(c)a[c-1]++;}return a;};
+const equal=(a,b)=>a[0]===b[0]&&a[1]===b[1],matched=(p,s,i)=>equal(counts(s[i]),p.targets[i]),complete=(p,s)=>s.every((_,i)=>matched(p,s,i));
+const rotate=(m,k=1)=>{let n=0;for(let d=0;d<4;d++)n=put(n,(d+k)%4,slot(m,d));return n;};
+function apply(p,s,a){
+ const i=a.cell,d=a.dir;if(!Number.isInteger(i)||i<0||i>=s.length)return null;
+ const m=s[i],out=s.slice();
+ if(a.type==='rotate'){if(p.locks[i]||p.blocked[i])return null;const n=rotate(m);if(n===m)return null;out[i]=n;return out;}
+ if(a.type!=='flip'||!Number.isInteger(d)||d<0||d>3)return null;
+ const v=slot(m,d),j=p.topology.neighbors[i][d],o=(d+2)%4;
+ if(!v||fixed(v)||j<0||(p.walls[i]&(1<<d))||(p.blocked[j]&(1<<o))||slot(s[j],o))return null;
+ out[i]=put(m,d,0);out[j]=put(s[j],o,v);return out;
+}
+function actions(p,s){const a=[];for(let i=0;i<s.length;i++){for(const x of [{type:'rotate',cell:i},...Array.from({length:4},(_,dir)=>({type:'flip',cell:i,dir}))])if(apply(p,s,x))a.push(x);}return a;}
+const key=s=>s.join(',');
+function replay(p,path,s=p.start){s=s.slice();for(const a of path){s=apply(p,s,a);if(!s)throw Error('Illegal witness');}return s;}
+function validate(p){
+ const t=p.topology,n=t.size*t.size;
+ if(t.kind!=='square'||n!==p.start.length||![p.targets,p.blocked,p.walls,p.locks].every(a=>a.length===n))throw Error('Invalid puzzle');
+ const total=[0,0],target=[0,0];for(let i=0;i<n;i++){if(!Number.isInteger(p.start[i])||p.start[i]<0||p.start[i]>4095||!Number.isInteger(p.blocked[i])||p.blocked[i]<0||p.blocked[i]>15||!Number.isInteger(p.walls[i])||p.walls[i]<0||p.walls[i]>15||typeof p.locks[i]!=='boolean'||p.targets[i].length!==2||p.targets[i].some(x=>!Number.isInteger(x)||x<0))throw Error('Invalid cell');let capacity=4;for(let d=0;d<4;d++){const v=slot(p.start[i],d);if(v>4)throw Error('Invalid piece');if(p.blocked[i]&(1<<d)){capacity--;if(v)throw Error('Occupied blocked slot');}const j=t.neighbors[i][d];if((p.walls[i]&(1<<d))&&(j<0||!(p.walls[j]&(1<<((d+2)%4)))))throw Error('Asymmetric wall');}const c=counts(p.start[i]);for(let k=0;k<2;k++){total[k]+=c[k];target[k]+=p.targets[i][k];}if(p.targets[i][0]+p.targets[i][1]>capacity)throw Error('Impossible target');}
+ if(!equal(total,target))throw Error('Nonconserved colour totals');return p;
+}
+function rng(seed){let x=2166136261;for(const c of String(seed)){x^=c.charCodeAt(0);x=Math.imul(x,16777619);}if(!x)x=1;return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;};}
+function shuffle(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function lowerBound(p,s){const n=p.topology.size;let total=0;for(let c=0;c<2;c++){const diff=s.map((m,i)=>counts(m)[c]-p.targets[i][c]);let row=0,col=0,dist=0;for(let k=0;k<n-1;k++){for(let j=0;j<n;j++){row+=diff[k*n+j];col+=diff[j*n+k];}dist+=Math.abs(row)+Math.abs(col);}total+=Math.max(dist,diff.reduce((a,x)=>a+Math.max(0,x),0));}return total;}
+function candidate(tier,seed,attempt){
+ const cfg=TIERS[tier],r=rng('gridflip-v2:'+tier+':'+seed+':'+attempt),t=V1.square(cfg.size),n=t.neighbors.length,ids=Array.from({length:n},(_,i)=>i),blocked=ids.map(()=>0),walls=ids.map(()=>0),locks=ids.map(()=>false);
+ for(const i of shuffle(r,ids).slice(0,cfg.slots))blocked[i]=1<<Math.floor(r()*4);
+ const edges=ids.flatMap(i=>[1,2].filter(d=>t.neighbors[i][d]>=0).map(d=>[i,d]));
+ for(const [i,d] of shuffle(r,edges).slice(0,cfg.walls)){const j=t.neighbors[i][d];walls[i]|=1<<d;walls[j]|=1<<((d+2)%4);}
+ for(const i of shuffle(r,ids.filter(i=>!blocked[i])).slice(0,cfg.locks))locks[i]=true;
+ const goal=ids.map(i=>{let m=0;const available=shuffle(r,[0,1,2,3].filter(d=>!(blocked[i]&(1<<d))));const qty=tier==='beginner'?1+Math.floor(r()*2):Math.floor(r()*(available.length+1));for(const d of available.slice(0,qty))m=put(m,d,cfg.colors===2&&r()<.45?2:1);return m;});
+ const pieces=ids.flatMap(i=>[0,1,2,3].filter(d=>slot(goal[i],d)).map(d=>[i,d]));
+ for(const [i,d] of shuffle(r,pieces).slice(0,cfg.fixed))goal[i]=put(goal[i],d,slot(goal[i],d)+2);
+ const p={version:2,tier,seed:String(seed),topology:t,blocked,walls,locks,targets:goal.map(counts),start:goal.slice()};
+ let s=goal.slice(),witness=[],seen=new Set([key(s)]);
+ for(let step=0;step<cfg.steps;step++){
+ const choices=[];for(const a of actions(p,s)){let prev,inverse;if(a.type==='flip'){prev=apply(p,s,a);inverse={type:'flip',cell:t.neighbors[a.cell][a.dir],dir:(a.dir+2)%4};}else{if(tier==='beginner')continue;prev=s.slice();prev[a.cell]=rotate(s[a.cell],3);inverse=a;}
+ if(seen.has(key(prev))||key(apply(p,prev,inverse)||[])!==key(s))continue;
+ // Prefer displacement early; allow rotations and redistribution later.
+ const lb=lowerBound(p,prev),progress=lb-lowerBound(p,s),weight=a.type==='flip'?3:2;choices.push({prev,inverse,weight:weight+(progress>0?12:0)});}
+ if(!choices.length)break;const pool=choices.flatMap(x=>Array(x.weight).fill(x)),x=pool[Math.floor(r()*pool.length)];s=x.prev;seen.add(key(s));witness.unshift(x.inverse);}
+ p.start=s;p.witness=witness;validate(p);
+ const first=witness.findIndex((_,i)=>complete(p,replay(p,witness.slice(0,i+1))));if(first>=0)p.witness=witness.slice(0,first+1);
+ return p;
+}
+function generate(tier,seed){const cfg=TIERS[tier];if(!cfg)throw Error('Unknown difficulty');let best=null,bestScore=-Infinity;
+ for(let attempt=0;attempt<32;attempt++){const p=candidate(tier,seed,attempt),lb=lowerBound(p,p.start),colourOnly=p.start.filter((m,i)=>{const a=counts(m),b=p.targets[i];return a[0]+a[1]===b[0]+b[1]&&!equal(a,b);}).length,rotations=p.witness.filter(a=>a.type==='rotate').length;
+ if(complete(p,p.start)||!complete(p,replay(p,p.witness))||lb<cfg.min||cfg.colors===2&&(!colourOnly||!rotations))continue;
+ const score=lb*3+colourOnly*4+rotations;if(score>bestScore){best=p;bestScore=score;}if(lb>=cfg.min+2&&(!cfg.colors||cfg.colors===1||colourOnly>=2)&&rotations>=Math.floor(cfg.steps/7))break;}
+ if(!best)throw Error('No suitable puzzle; try again');return best;
+}
+function tutorial(){return V1.tutorials().map(q=>validate({version:2,tier:'tutorial',label:q.label,topology:q.topology,blocked:q.start.map(()=>0),walls:q.start.map(()=>0),locks:q.start.map(()=>false),targets:q.targets.map(n=>[n,0]),start:q.start.map(m=>{let a=0;for(let d=0;d<4;d++)if(m&(1<<d))a=put(a,d,1);return a;}),witness:q.witness}));}
+function hintPlan(p,s,trail){
+ const witnessStates=new Map();let at=p.start.slice();for(let i=0;i<p.witness.length;i++){witnessStates.set(key(at),i);at=apply(p,at,p.witness[i]);}
+ if(complete(p,s))return [];if(witnessStates.has(key(s)))return p.witness.slice(witnessStates.get(key(s)));
+ let prev=p.start.slice(),last=0;for(let i=0;i<trail.length;i++){prev=apply(p,prev,trail[i]);if(!prev)throw Error('Invalid hint history');if(witnessStates.has(key(prev)))last=i+1;}
+ if(key(prev)!==key(s))throw Error('Hint history does not match current board');
+ const base=replay(p,trail.slice(0,last)),route=[];for(const a of trail.slice(last).reverse()){if(a.type==='rotate')route.push(a,a,a);else route.push({type:'flip',cell:p.topology.neighbors[a.cell][a.dir],dir:(a.dir+2)%4});}
+ return route.concat(p.witness.slice(witnessStates.get(key(base))??0));
+}
+root.GridFlipAdvancedEngine=Object.freeze({TIERS,slot,put,colour,fixed,counts,matched,complete,apply,actions,replay,validate,generate,tutorial,lowerBound,key,hintPlan});
+})(typeof globalThis!=='undefined'?globalThis:this);
