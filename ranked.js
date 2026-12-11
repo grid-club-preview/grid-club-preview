@@ -51,10 +51,10 @@
     if((window.GridAccountLabActive||window.GridAccountBetaActive)){
       const {data:{session},error}=await sb.auth.getSession();
       if(window.GridAccountBetaLocked||error||session?.user.id!==pinned)throw new Error('Account changed; discard ranked response');
-      if(data.verified&&window.GridClubCredits?.serverMode?.()){const game=action==='zero_daily_submit'?'zero':action==='blocks_daily_submit'?'blocks':action==='submit'?'dot':action==='pipe_submit'?'pipe':action==='word_daily_submit'&&data.stages?.length===3?'word':null;if(game)data.walletReward=await window.GridClubCredits.verifiedDaily(game,payload.day||new Date().toISOString().slice(0,10));}
+      if(data.verified&&window.GridClubCredits?.serverMode?.()){const game=action==='zero_daily_submit'?'zero':action==='blocks_daily_submit'?'blocks':action==='submit'?'dot':action==='pipe_submit'?'pipe':action==='word_daily_submit'&&(data.completed===true||data.stages?.length===(payload.day>='2026-12-14'?1:3))?'word':null;if(game){const day=payload.day||new Date().toISOString().slice(0,10);if(game==='word'&&window.GridClubCredits.weeklyMode?.(day)){void Promise.resolve().then(()=>window.GridAuthoritativeWalletSession?.profile?.()).then(()=>window.GridClubDailyJourney?.renderWeeklyPanels?.()).catch(()=>{});}else data.walletReward=await window.GridClubCredits.verifiedDaily(game,day);}}
       if(action==='zero_daily_submit'&&data.verified&&!window.GridClubCredits?.weeklyMode?.(payload.day))window.GridSecureWallet?.queueZeroDaily(payload.day);
       if(data.verified){
-        const game=action==='submit'?'dot':action==='pipe_submit'?'pipe':action==='word_daily_submit'&&data.stages?.length===3?'word':null;
+        const game=action==='submit'?'dot':action==='pipe_submit'?'pipe':action==='word_daily_submit'&&(data.completed===true||data.stages?.length===(payload.day>='2026-12-14'?1:3))?'word':null;
         if(game&&!window.GridClubCredits?.weeklyMode?.(payload.day))window.GridSecureWallet?.queueReward(game,payload.day||new Date().toISOString().slice(0,10));
         if(action==='zero_level_submit'&&Number.isInteger(data.level))window.GridSecureWallet?.queueReward('zero-level',data.level);
       }
