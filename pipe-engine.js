@@ -505,7 +505,11 @@ function dailyV3(day){
 // Daily v4: accessible rotation, independent of Free Play difficulty.
 const DAILY_V4_START='2026-12-09';
 const DAILY_V4_ROTATION=Object.freeze([[5,'beginner','any'],[6,'apprentice','all'],[6,'apprentice','any'],[5,'beginner','all'],[6,'apprentice','any'],[7,'advanced','any'],[6,'apprentice','all']]);
+// Proposed cutover; release must deploy matching browser and verifier before this UTC date.
+const DAILY_V5_START='2026-12-14';
+const DAILY_V5_ROTATION=Object.freeze([[6,'apprentice','all'],[6,'apprentice','any'],[7,'advanced','all'],[6,'apprentice','all'],[7,'advanced','any'],[6,'apprentice','all'],[7,'advanced','all']]);
 function dailySpec(day){
+ if(day>=DAILY_V5_START){const [size,tier,objective]=DAILY_V5_ROTATION[Math.floor((Date.parse(day+'T00:00:00Z')-Date.parse(DAILY_V5_START+'T00:00:00Z'))/86400000)%7];return {size,tier,objective};}
  if(day>=DAILY_V4_START){const [size,tier,objective]=DAILY_V4_ROTATION[Math.floor((Date.parse(day+'T00:00:00Z')-Date.parse(DAILY_V4_START+'T00:00:00Z'))/86400000)%7];return {size,tier,objective};}
  if(day>=DAILY_V3_START){const offset=Math.floor((Date.parse(day+'T00:00:00Z')-Date.parse(DAILY_V3_START+'T00:00:00Z'))/86400000);return {size:7,tier:offset%2===0?'advanced':'expert',objective:['any','all','all','any'][offset%4]};}
  if(day>=DAILY_V2_START)return {size:7,objective:'all'};
@@ -527,6 +531,25 @@ function dailyV4(day){
  }
  throw Error('Daily v4 board failed validation');
 }
+// Intermediate daily: no 5×5 introductory puzzles, more displaced
+// essential pipes and longer routes, without importing Expert congestion.
+function dailyV5(day){
+ const {size,tier,objective}=dailySpec(day),all=objective==='all',base=hashSeed('gridclub-pipe-daily-v5:'+day);
+ for(let attempt=0;attempt<48;attempt++){
+   const seed=(base+Math.imul(attempt,2654435761))>>>0;
+   try{
+     const mode=size===6?(seed%3===0?'stagger':'path'):(seed%2?'multiple':'advancedFree');
+     const solvedBoard=network({size,mode,seed,complexity:3,fixedCount:size===6?1:2,walls:size===7?1:0,decoys:all?0:2,blocks:size===7?2:1,requireAllFlow:all});
+     const trial=scramble(solvedBoard,seed^0x5137af83,size===6?36:52);
+     if(evaluate(trial.board).solved||!evaluate(solvedBoard).solved||hasShortWin(trial.board,3))continue;
+     const required=solvedBoard.filter(t=>t.kind==='pipe'&&!t.fixed&&!t.decoy).length;
+     const wrong=solvedBoard.filter((t,i)=>t.kind==='pipe'&&!t.fixed&&!t.decoy&&(trial.board[i].kind!=='pipe'||trial.board[i].mask!==t.mask)).length;
+     if(required<(size===6?7:10)||wrong<(size===6?5:8))continue;
+     return rotatePuzzle({mode:'daily',day,dailyVersion:5,size,seed,freeTier:tier,freeObjective:objective,requireAllFlow:all,timerMs:null,...trial,solvedBoard,initialMoves:trial.solutionMoves.length,difficultyMetrics:{requiredPipes:required,displacedPipes:wrong}},orientationForRandom(seed));
+   }catch(_){}
+ }
+ throw Error('Daily v5 board failed validation');
+}
 function daily(day){
  if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||
    Number.isNaN(Date.parse(day+'T00:00:00Z')))throw Error('Invalid UTC day');
@@ -534,6 +557,10 @@ function daily(day){
    const cached=dailyCache.get(day);
    return {...cached,board:clone(cached.board),solvedBoard:clone(cached.solvedBoard),
      solutionMoves:cached.solutionMoves.map(m=>({...m}))};
+ }
+ if(day>=DAILY_V5_START){
+   const p=dailyV5(day);dailyCache.set(day,p);
+   return {...p,board:clone(p.board),solvedBoard:clone(p.solvedBoard),solutionMoves:p.solutionMoves.map(m=>({...m}))};
  }
  if(day>=DAILY_V4_START){
    const p=dailyV4(day);dailyCache.set(day,p);
@@ -684,5 +711,5 @@ function freePlay(size,seed,objective='all',tier=size===5?'beginner':size===6?'a
  return puzzle;
 }
 function validateBoard(b){const size=sizeOf(b);return !!size&&b.every(t=>t&&['empty','wall','block','pipe','source','sink'].includes(t.kind)&&Number.isInteger(t.mask)&&t.mask>=0&&t.mask<=15&&typeof t.fixed==='boolean'&&(t.kind==='pipe'||t.kind==='source'||t.kind==='sink'||t.mask===0))&&[1,2].includes(b.filter(t=>t.kind==='source').length)&&[1,2].includes(b.filter(t=>t.kind==='sink').length);}
-return Object.freeze({SIZE,MAX_LEVEL,MOVE_CAPS_V9,MOVE_CAPS_V10,TIMED_TRIALS_V10,DAILY_V2_START,DAILY_V3_START,DAILY_V4_START,dailySpec,N,E,S,W,DIRECTIONS,STAGES,stageCount,objectiveForLevel,sizeOf,at,id,adjacent,direction,clone,rng,get,random,freePlay,daily,hashSeed,stageOf,timerFor,moveLimitFor,move,canMove,straightSlidePath,legalMoves,evaluate,traceLeak,validateBoard,signature});
+return Object.freeze({SIZE,MAX_LEVEL,MOVE_CAPS_V9,MOVE_CAPS_V10,TIMED_TRIALS_V10,DAILY_V2_START,DAILY_V3_START,DAILY_V4_START,DAILY_V5_START,dailySpec,N,E,S,W,DIRECTIONS,STAGES,stageCount,objectiveForLevel,sizeOf,at,id,adjacent,direction,clone,rng,get,random,freePlay,daily,hashSeed,stageOf,timerFor,moveLimitFor,move,canMove,straightSlidePath,legalMoves,evaluate,traceLeak,validateBoard,signature});
 });
