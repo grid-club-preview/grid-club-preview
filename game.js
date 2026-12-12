@@ -691,55 +691,7 @@
   function roundedRect(x,y,w,h,r,color) {
     ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
   }
-  function draw() {
-    if (!game || !side) return;
-    ctx.clearRect(0,0,side,side);
-    roundedRect(0,0,side,side,16,'#0e1424');
-    const cell = side/size;
-    for(let y=0;y<size;y++)for(let x=0;x<size;x++) {
-      const inset=cell*.035;
-      const p={x,y};
-      if(core.isBlocked(game.level,p)) {
-        roundedRect(x*cell+inset,y*cell+inset,cell-2*inset,cell-2*inset,Math.max(2,cell*.12),'#101826');
-        ctx.save();ctx.strokeStyle='#43516a';ctx.lineWidth=Math.max(1,cell*.035);
-        ctx.globalAlpha=.65;
-        const cx=(x+.5)*cell,cy=(y+.5)*cell,r=cell*.15;
-        ctx.beginPath();ctx.moveTo(cx-r,cy-r);ctx.lineTo(cx+r,cy+r);
-        ctx.moveTo(cx+r,cy-r);ctx.lineTo(cx-r,cy+r);ctx.stroke();ctx.restore();
-      } else {
-        roundedRect(x*cell+inset,y*cell+inset,cell-2*inset,cell-2*inset,Math.max(2,cell*.12),'#253147');
-      }
-    }
-    for(const [id,path] of Object.entries(game.paths)) {
-      if(!path?.length)continue;
-      ctx.beginPath();path.forEach((p,i)=>i?ctx.lineTo((p.x+.5)*cell,(p.y+.5)*cell):ctx.moveTo((p.x+.5)*cell,(p.y+.5)*cell));
-      ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=cell*.30;
-      ctx.strokeStyle=colours[Number(id)%colours.length];ctx.globalAlpha=.92;ctx.stroke();ctx.globalAlpha=1;
-      if(path.length>1 && !core.connected(game,Number(id))) {
-        const tip=path[path.length-1];ctx.beginPath();ctx.arc((tip.x+.5)*cell,(tip.y+.5)*cell,cell*.14,0,Math.PI*2);
-        ctx.fillStyle='#ffffff';ctx.fill();
-      }
-    }
-    if(hintPreview && hintUntil > Date.now() && !game.paused && !game.finishedAt) {
-      ctx.save();ctx.beginPath();
-      hintPreview.cells.forEach((p,i)=>i?ctx.lineTo((p.x+.5)*cell,(p.y+.5)*cell):ctx.moveTo((p.x+.5)*cell,(p.y+.5)*cell));
-      ctx.strokeStyle='#ffffff';ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=Math.max(3,cell*.13);
-      ctx.setLineDash([cell*.19,cell*.14]);ctx.stroke();ctx.restore();
-    }
-    for(const pair of game.level.pairs)for(const p of [pair.a,pair.b]) {
-      const x=(p.x+.5)*cell,y=(p.y+.5)*cell,r=cell*.29;
-      ctx.beginPath();ctx.arc(x,y,r*1.31,0,Math.PI*2);
-      ctx.fillStyle=colours[pair.id%colours.length];ctx.globalAlpha=.2;ctx.fill();ctx.globalAlpha=1;
-      ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
-      ctx.fillStyle=colours[pair.id%colours.length];ctx.fill();
-      ctx.beginPath();ctx.arc(x-r*.1,y-r*.16,r*.2,0,Math.PI*2);ctx.fillStyle='#ffffff55';ctx.fill();
-      // Optional accessibility feature: numeric labels on all pairs, off by default.
-      if(showDotNumbers) {
-        ctx.fillStyle='#101624';ctx.font=`800 ${Math.max(9,cell*.31)}px system-ui`;
-        ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(pair.id+1),x,y+1);
-      }
-    }
-  }
+  function draw() { globalThis.GridPuzzleBoards.drawDot({ctx,side,size,game,core,colours,showDotNumbers,hintPreview,hintUntil}); }
   function pickHeadline(info, stats) {
     const recent = stats.games.dotTrails.headlines || [];
     let candidates = groups.general.slice();

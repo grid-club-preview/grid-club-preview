@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 const doc=root.document,$=id=>doc.getElementById(id);
-const names={dot:'Dot Trails',pipe:'Pipe Shift',zero:'Zero Down',blocks:'Blocks Out',word:'Word Rescue',starting_grid:'Starting Grid',towers:'Towers',power_towers:'Power Towers'};
+const names={dot:'Dot Trails',pipe:'Pipe Shift',zero:'Zero Down',blocks:'Blocks Out',word:'Word Rescue',wordsdown:'Words Down',starting_grid:'Starting Grid',towers:'Towers',power_towers:'Power Towers'};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const inviteKey='griddi-challenge-invite-v1';
 const el=(tag,text,cls)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -17,7 +17,10 @@ function remaining(deadline,now=Date.now()){
 function gameResult(game,result){
  if(!result||result.primary_score==null)return '';
  const seconds=v=>(Number(v)/1000).toFixed(1)+'s';
- return game==='dot'?seconds(result.primary_score):game==='blocks'?result.primary_score+' moves · '+seconds(result.secondary_score):String(result.primary_score);
+ const primary=Number(result.primary_score);
+ if(game==='word')return (primary<1000000?'Rescued':'Not rescued')+' · '+(100000-primary%1000000)+' points';
+ if(game==='wordsdown')return Math.floor(primary/100000)+' letters · '+(10000-primary%100000)+' points · '+seconds(result.secondary_score);
+ return ['dot','zero'].includes(game)?seconds(primary):['blocks','pipe'].includes(game)?primary+' moves · '+seconds(result.secondary_score):String(primary);
 }
 function gameStanding(player,position){return player?.games?.find(g=>Number(g.game)===Number(position));}
 function gameProgress(standings,position){return (standings||[]).filter(p=>gameStanding(p,position)?.rank!=null).length;}
@@ -82,19 +85,21 @@ function mount(who,client,composer){
    const result=verified?gameResult(g.game,g.attempt):x.status==='complete'||x.status==='ended'?'Not completed':'Still to complete';
    copy.append(el('small',result,'abHint'));
    if(x.membership==='accepted'){
-    const progress=el('small',finished+' of '+expected+' finished'+(x.status==='active'?' · '+Math.max(0,expected-finished)+' outstanding':''),'cfGameProgress');
+    const left=Math.max(0,expected-finished);
+    const progress=el('small',expected>0&&left===0?'All players finished':x.status==='active'?left+' of '+expected+' players left to play':finished+' of '+expected+' players finished','cfGameProgress');
     copy.append(progress);
    }
    row.append(mark,copy);
    if(verified&&rank?.rank!=null)row.append(el('strong',placeText(rank,finished),'cfGameRank'));
    if(verified)row.setAttribute('aria-label',(names[g.game]||g.game)+' Completed');
-   else if(!verified&&ready()&&settings.trial&&x.membership==='accepted'&&x.status==='active'&&['dot','blocks'].includes(g.game)&&root.GridChallengeTrial){
+   else if(!verified&&ready()&&settings.trial&&x.membership==='accepted'&&x.status==='active'&&((['dot','blocks'].includes(g.game)&&root.GridChallengeTrial)||(g.engine_version==='griddi-challenge-v2'&&root.GridChallengeExpanded))){
     row.append(btn(g.attempt?.state==='started'?'Continue ›':'Play ›',()=>void run(async()=>{
      const k0=viewEpoch;const a=await rpc('start_attempt',{challenge_id:x.id,game_id:g.id});
      if(!safe()||k0!==viewEpoch)return;
      const k=showPane(names[g.game]||g.game);mode='game';trialReturn=x.id;
      back.setAttribute('aria-label','Back to challenge');
-     trialGame=root.GridChallengeTrial.mount({container:body,attempt:a,who,client,active:()=>safe()&&viewEpoch===k,onComplete:async()=>{if(safe()&&viewEpoch===k)await details(x.id);}});
+     const adapter=a.engine_version==='griddi-challenge-v2'?root.GridChallengeExpanded:root.GridChallengeTrial;
+     trialGame=adapter.mount({container:body,attempt:a,who,client,active:()=>safe()&&viewEpoch===k,onComplete:async()=>{if(safe()&&viewEpoch===k)await details(x.id);}});
     }),'cfPrimary'));
    }
    body.append(row);
@@ -105,13 +110,32 @@ function mount(who,client,composer){
   }
   if(x.membership!=='accepted')return;
   body.append(el('h3',x.status==='complete'?'Final standings':'Standings'));
+  if(x.status==='complete'&&standings.length&&Number(standings[0].total)>0){
+   const winners=standings.filter(p=>Number(p.total)===Number(standings[0].total));
+   const celebration=el('div',undefined,'cfWinnerBanner');
+   const trophy=el('span','🏆','cfWinnerTrophy');trophy.setAttribute('aria-hidden','true');
+   const copy=el('div',undefined,'cfWinnerCopy');
+   const mine=winners.some(p=>p.player_id===who.playerId);
+   copy.append(el('small',winners.length>1?'Joint winners':mine?'You won!':'Challenge winner','cfWinnerLabel'),el('strong',winners.map(p=>p.username).join(' & ')),el('small',winners[0].total+' pts','cfWinnerScore'));
+   celebration.append(trophy,copy);body.append(celebration);
+  }
   if(!standings.length)body.append(el('p','No verified results yet.','abHint'));
   else {
    const table=el('div',undefined,'cfStandings');
    for(const [i,p] of standings.entries()){
     const r=el('details',undefined,'cfStanding'),summary=el('summary');
     const rank=1+standings.filter(q=>Number(q.total)>Number(p.total)).length;
-    summary.append(el('span',String(rank),'cfStandingPlace'),el('strong',p.username),el('strong',p.total+' pts','cfStandingPoints'));
+    const awarded=x.status==='complete'&&Number(p.total)>0&&rank<=3;
+    const winner=awarded&&rank===1,shared=winner&&standings.filter(q=>Number(q.total)===Number(p.total)).length>1;
+    const place=el('span',String(rank),'cfStandingPlace');
+    if(awarded){
+     r.classList.add('cfPodium','cfPodium'+rank);
+     const trophy=el('span','🏆','cfPodiumTrophy');trophy.setAttribute('aria-hidden','true');
+     place.append(trophy);
+    }
+    const name=el('span',undefined,'cfStandingName');name.append(el('strong',p.username));
+    if(winner)name.append(el('small',shared?'Joint winner':'Winner','cfWinnerLabel'));
+    summary.append(place,name,el('strong',p.total+' pts','cfStandingPoints'));
     r.append(summary);
     for(const g of x.games||[]){const result=gameStanding(p,g.position),finished=gameProgress(standings,g.position),line=el('div',undefined,'cfStandingGame');line.append(el('span',names[g.game]||g.game));const score=gameResult(g.game,result);line.append(el('small',result?.rank!=null?[score,placeText(result,finished)].filter(Boolean).join(' · '):'Not completed','abHint'));r.append(line);}
     table.append(r);

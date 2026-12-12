@@ -8,6 +8,7 @@ const games=[
  {id:'zero',name:'Zero Down',icon:'0',choices:['Beginner','Apprentice','Medium','Hard','Expert','Fiendish']},
  {id:'blocks',name:'Blocks Out',icon:'▦',choices:['Beginner','Easy','Medium','Hard','Expert','Fiendish']},
  {id:'word',name:'Word Rescue',icon:'W',choices:['Standard']},
+ {id:'wordsdown',name:'Words Down',icon:'▤',choices:['Easy','Medium','Hard']},
  {id:'starting_grid',name:'Starting Grid',icon:'🏁',choices:['Existing circuit','Custom circuit']},
  {id:'towers',name:'Towers',icon:'▥',choices:['Standard']},
  {id:'power_towers',name:'Power Towers',icon:'ϟ',choices:['Standard']}
@@ -40,7 +41,7 @@ function mount(who,client){
  }
  function renderGames(){
   const list=$('cfSelectedGames'),picker=$('cfGamePicker');list.replaceChildren();picker.replaceChildren();
-  if(rematch){for(const config of selected.values())list.append(node('p',(games.find(g=>g.id===config.game)?.name||config.game)+' · '+config.difficulty));picker.append(node('small','Rematch uses the same game configurations.','abHint'));return;}
+  if(rematch){for(const config of selected.values())list.append(node('p',(games.find(g=>g.id===config.game)?.name||config.game)+' · '+config.difficulty));picker.append(node('small','Rematch keeps the game choices and difficulties.','abHint'));return;}
   for(const g of availableGames()){const add=button(g.icon+'  '+g.name,()=>{if(selected.size>=maxGames()||selected.has(g.id))return;selected.set(g.id,{game:g.id,difficulty:g.choices[0],circuit:'beginner',car:'club',laps:2,corners:10,feature:'none',profile:'balanced',gearCount:2});renderGames();update();},'cfGamePick');add.disabled=selected.has(g.id)||selected.size>=maxGames();picker.append(add);}
   if(!selected.size)list.append(node('p','Select up to '+maxGames()+' different games from the available catalogue.','abHint'));
   for(const [id,config] of selected){const g=availableGames().find(x=>x.id===id),card=node('div',undefined,'cfSelected'),head=node('div',undefined,'cfGameHead');head.append(node('strong',g.icon+'  '+g.name),button('Remove',()=>{selected.delete(id);renderGames();update();},'cfSmall'));card.append(head);
@@ -82,7 +83,7 @@ function mount(who,client){
  };
  function openComposer(previous,serverSettings){
   settings=serverSettings;rematch=previous;selected.clear();participants.splice(0);$('cfUsername').value='';selectMethod('cfMethodFriends');name.value=previous?('Rematch: '+previous.title).slice(0,60):'';duration.value='72';free.checked=false;free.disabled=!!settings&&!settings.free_available;free.closest('label').hidden=!!settings?.trial;
-  $('cfEntryPolicy').textContent=settings?.trial?'Free restricted beta trial. No Club Credits or weekly hosting allowance used.':price()+' Club Credits per paid participant. '+(rematch?'Rematch uses the same games. ':'Rematches: '+(settings?.rematch_price??10)+' credits per paid participant. ')+'No prizes.';
+  $('cfEntryPolicy').textContent=settings?.trial?'Free restricted beta trial. No Club Credits or weekly hosting allowance used.':price()+' Club Credits per paid participant. '+(rematch?'Rematch keeps the game choices. ':'Rematches: '+(settings?.rematch_price??10)+' credits per paid participant. ')+'No prizes.';
   if(previous){for(const g of previous.games||[])selected.set(g.game,{game:g.game,difficulty:g.difficulty});for(const m of previous.members||[]){if(m.status==='accepted'&&m.id!==previous.member_id&&m.username&&participants.length<maxParticipants()-1)participants.push({username:m.username,sponsor:true});}}
   renderGames();renderParticipants();update();
  }

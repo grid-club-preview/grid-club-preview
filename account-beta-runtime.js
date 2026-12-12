@@ -25,32 +25,72 @@ function client(){
  return root.supabase.createClient(config.supabaseUrl,config.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,flowType:'pkce',storageKey:preview?migration.AUTH:'griddi-beta-auth:'+config.supabaseUrl}});
 }
 function loadScript(src){return new Promise((ok,bad)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>bad(Error('Unable to load '+src));document.body.append(s);});}
+// Keep account/game contents private during suspension, without hiding the recovery UI.
+let resumeCover=null;
+function cover(message,retry=null,reload=false){
+ if(!resumeCover){
+   const n=document.createElement('div');n.id='griddiResumeCover';n.hidden=true;
+   n.setAttribute('role','region');n.setAttribute('aria-label','Griddi session check');
+   const logo=document.createElement('img');logo.src='icons/griddi-concept2-mint.svg';logo.alt='Griddi';
+   const status=document.createElement('p');status.id='griddiResumeStatus';status.setAttribute('role','status');
+   const again=document.createElement('button');again.id='griddiResumeRetry';again.type='button';again.textContent='Retry';
+   const restart=document.createElement('button');restart.id='griddiResumeReload';restart.type='button';restart.textContent='Reload Griddi';restart.onclick=()=>location.reload();
+   n.append(logo,status,again,restart);document.body.append(n);resumeCover=n;
+ }
+ document.documentElement.classList.add('griddi-resume-shield');
+ document.body.inert=!retry&&!reload;
+ resumeCover.hidden=false;
+ $('griddiResumeStatus').textContent=message;
+ $('griddiResumeRetry').hidden=!retry;$('griddiResumeRetry').onclick=retry;
+ $('griddiResumeReload').hidden=!reload;
+}
+function uncover(){
+ if(root.GridAccountBetaLocked)return;
+ if(resumeCover)resumeCover.hidden=true;
+ document.documentElement.classList.remove('griddi-resume-shield');
+ document.body.inert=false;
+}
 function lock(){
  if(root.GridAccountBetaLocked)return;
  root.GridAccountBetaLocked=true;
  root.GridBetaWalletSession?.stop();root.GridArcadeWalletSession?.dispose();root.GridPuzzleWalletSession?.stop();root.GridAuthoritativeWalletSession?.stop();
- document.body.inert=true;
- // Hide existing game state immediately. Reload instead of changing namespace mid-game.
- document.documentElement.style.visibility='hidden';
+ cover('Your account has changed. Reopening Griddi…',null,true);
  location.replace(new URL('my-griddi.html',location.href).href);
 }
 function installResumeShield(who){
- let epoch=0,ready=false;
- const hide=()=>{epoch++;document.body.inert=true;document.documentElement.style.visibility='hidden';};
+ let epoch=0,ready=false,shielded=false,checking=false;
+ const hide=()=>{epoch++;checking=false;shielded=true;cover('');};
+ const current=token=>token===epoch&&!document.hidden&&!root.GridAccountBetaLocked;
+ const restore=()=>{shielded=false;uncover();};
  async function check(){
-   const token=++epoch;document.body.inert=true;document.documentElement.style.visibility='hidden';
+   if(!ready||document.hidden||root.GridAccountBetaLocked||!shielded||checking)return;
+   checking=true;const token=++epoch;let timeout;
+   cover('Reconnecting to Griddi…');
    try{
-     if(preview&&navigator.onLine===false){const cached=migration.offlineIdentity(local);if(cached?.playerId===who.playerId&&cached.kind===who.kind){if(token===epoch&&!document.hidden){document.documentElement.style.visibility='';document.body.inert=false;}return;}lock();return;}
-     const {data,error}=await root.GridAccountBetaClient.auth.getSession();
-     if(token!==epoch||document.hidden||root.GridAccountBetaLocked)return;
-     if(error||data.session?.user?.id!==who.playerId){lock();return;}
-     document.documentElement.style.visibility='';document.body.inert=false;
-   }catch(_){if(token===epoch)lock();}
+     if(preview&&navigator.onLine===false){
+       const cached=migration.offlineIdentity(local);
+       if(!current(token))return;
+       if(cached?.playerId===who.playerId&&cached.kind===who.kind){restore();return;}
+       lock();return;
+     }
+     const {data,error}=await Promise.race([
+       root.GridAccountBetaClient.auth.getSession(),
+       new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Session check timed out')),8000);})
+     ]);
+     if(!current(token))return;
+     if(error)throw error;
+     if(data.session?.user?.id!==who.playerId||(data.session.user.is_anonymous===false?'account':'guest')!==who.kind){lock();return;}
+     restore();
+   }catch(_){
+     if(current(token))cover('Unable to reconnect. Your game is protected.',()=>void check(),true);
+   }finally{clearTimeout(timeout);if(token===epoch)checking=false;}
  }
  addEventListener('pagehide',hide);
- addEventListener('pageshow',e=>{if(ready&&e.persisted)void check();});
+ addEventListener('pageshow',()=>{if(ready)void check();});
+ addEventListener('focus',()=>{if(ready)void check();});
+ addEventListener('online',()=>{if(ready)void check();});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();else if(ready)void check();});
- return ()=>{ready=true;if(document.hidden)hide();else void check();};
+ return ()=>{ready=true;hide();if(!document.hidden)void check();};
 }
 function setIdentity(who){
  root.GridAccountBetaActive=true;root.GridAccountPinnedPlayer=who.playerId;root.GridAccountBetaKind=who.kind;
